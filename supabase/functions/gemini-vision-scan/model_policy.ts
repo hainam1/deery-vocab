@@ -1,8 +1,8 @@
 import type { EntitlementTier } from "../_shared/entitlements.ts";
 
 export const DEFAULT_GEMINI_MODELS = {
-  free: "gemini-3.8-flash",
-  pro: "gemini-3.8-flash",
+  free: "gemini-3.5-flash-lite",
+  pro: "gemini-3.5-flash-lite",
   proFallback: null,
 } as const;
 

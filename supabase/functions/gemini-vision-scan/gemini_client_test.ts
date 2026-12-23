@@ -5,6 +5,7 @@ import {
   buildGenerationConfig,
   classifyGeminiQuotaError,
   fetchGeminiModelChain,
+  GeminiChainError,
   GeminiCircuitOpenError,
   type GeminiCircuitPermit,
   type GeminiHealthStore,
@@ -55,6 +56,38 @@ test("P6 can redirect Gemini traffic to an explicit stub base URL", async () => 
   assert.deepEqual(calls, [
     `http://127.0.0.1:8787/v1beta/models/${FREE_MODEL}:generateContent?key=stub-key`,
   ]);
+});
+
+test("a response body that stalls after its headers still times out", async () => {
+  const chain = fetchGeminiModelChain({
+    apiKey: "test-key",
+    scanId: "scan-stalled-body",
+    modelPolicy: FREE_POLICY,
+    createRequestBody: (model) => ({ model }),
+    fetcher: (_input, init) =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              init?.signal?.addEventListener(
+                "abort",
+                () => controller.error(init.signal?.reason),
+              );
+            },
+          }),
+        ),
+      ),
+    sleep: () => Promise.resolve(),
+    attemptTimeoutMs: 5,
+    logger: silentLogger,
+  });
+
+  await assert.rejects(
+    chain,
+    (error: unknown) =>
+      error instanceof GeminiChainError && error.kind === "timeout" &&
+      error.upstreamAttempts === 2,
+  );
 });
 
 test("a successful but unusable scan response is retried once", async () => {

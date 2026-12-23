@@ -24,7 +24,7 @@ Tính năng **AI Scan** sử dụng gateway tương thích OpenAI của **Vilao*
 > [!NOTE]
 > Do quy ước gateway kế thừa từ upstream, tên biến secret trên Supabase Edge Function đại diện cho consumer key của Vilao là **`GEMINI_API_KEY`**.
 > - `GEMINI_BASE_URL`: mặc định là `https://api.vilao.ai/v1`
-> - `GEMINI_MODEL`: mặc định là `gemini-3.8-flash`
+> - `GEMINI_MODEL`: mặc định là `gemini-3.5-flash-lite`
 
 ### Cách 1: Qua Supabase CLI (Khuyến nghị)
 
@@ -114,7 +114,7 @@ serve(async (req) => {
         "Authorization": `Bearer ${CHATBOT_API_KEY}`,
       },
       body: JSON.stringify({
-        model: "gemini-3.8-flash",
+        model: "gemini-3.5-flash-lite",
         messages: [
           { role: "system", content: "You are Capy, a chill and helpful English vocabulary learning assistant." },
           { role: "user", content: message },
@@ -194,7 +194,7 @@ Future<String> sendChatMessage(String prompt) async {
       'Authorization': 'Bearer $apiKey',
     },
     body: jsonEncode({
-      'model': 'gemini-3.8-flash',
+      'model': 'gemini-3.5-flash-lite',
       'messages': [
         {'role': 'user', 'content': prompt}
       ],

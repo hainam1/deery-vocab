@@ -208,7 +208,16 @@ export async function fetchGemini(
       signal: controller.signal,
       body: JSON.stringify(options.requestBody),
     });
-    return { response };
+    // The gateway sends headers seconds before the body, so read the body while
+    // the timeout is still armed; otherwise a stalled body would hang the scan.
+    const body = await response.arrayBuffer();
+    return {
+      response: new Response(body.byteLength > 0 ? body : null, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      }),
+    };
   } catch (error) {
     throw new GeminiAttemptError(timedOut ? "timeout" : "network", error);
   } finally {

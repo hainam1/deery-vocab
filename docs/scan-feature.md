@@ -868,7 +868,7 @@ Edge runtime dùng:
 ```text
 GEMINI_API_KEY             required (Vilao consumer API key)
 GEMINI_BASE_URL            optional; defaults to https://api.vilao.ai/v1
-GEMINI_MODEL               optional; defaults to gemini-3.8-flash
+GEMINI_MODEL               optional; defaults to gemini-3.5-flash-lite
 SUPABASE_URL               required cho auth, entitlement, ledger và health
 SUPABASE_SERVICE_ROLE_KEY  required cho entitlement, ledger và health
 SUPABASE_ANON_KEY          hoặc publishable key format, required cho auth

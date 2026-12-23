@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   DEFAULT_BOUNDING_BOX_RATIO,
+  normalizeBoundingBox,
   shrinkBoundingBox,
 } from "./bounding_box.ts";
 
@@ -52,4 +53,17 @@ test("clamps a malformed full box before shrinking it", () => {
 test("rejects ratios outside the shrink range", () => {
   assert.throws(() => shrinkBoundingBox({ x: 0, y: 0, w: 10, h: 10 }, 0));
   assert.throws(() => shrinkBoundingBox({ x: 0, y: 0, w: 10, h: 10 }, 1.1));
+});
+
+test("unwraps a box the model nested one level too deep", () => {
+  assert.deepEqual(
+    normalizeBoundingBox({ box_2d: [[127, 169, 824, 876]] }),
+    { x: 169, y: 127, w: 707, h: 697 },
+  );
+});
+
+test("rejects a box with missing or non-numeric edges", () => {
+  assert.equal(normalizeBoundingBox({ box_2d: [1, 2, 3] }), null);
+  assert.equal(normalizeBoundingBox({ box_2d: [1, 2, null, 4] }), null);
+  assert.equal(normalizeBoundingBox({ box_2d: [[]] }), null);
 });

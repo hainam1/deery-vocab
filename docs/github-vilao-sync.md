@@ -1,6 +1,6 @@
 # GitHub AI-scan sync — 2026-09-12
 
-Status: **local integration verified; deployment and live scan pending**.
+Status: **local integration and local live scan verified (see 2026-12-23); deployment pending**.
 
 ## Source and recovery
 
@@ -25,7 +25,7 @@ circuit breaker from the incoming branch remain active.
 | --- | --- |
 | `GEMINI_API_KEY` | Existing Vilao consumer key; server only |
 | `GEMINI_BASE_URL` | Default `https://api.vilao.ai/v1`; highest URL priority |
-| `GEMINI_MODEL` | Default `gemini-3.8-flash`; used for both Free and Pro on Vilao |
+| `GEMINI_MODEL` | Default `gemini-3.5-flash-lite` since 2026-12-23 (was `gemini-3.8-flash`); used for both Free and Pro on Vilao |
 | `GEMINI_API_BASE_URL` | Explicit native Gemini/P6 override, only when `GEMINI_BASE_URL` is absent; leave unset for default Vilao |
 | `GEMINI_FREE_MODEL` / `GEMINI_PRO_MODEL` / `GEMINI_PRO_FALLBACK_MODEL` | Only used in explicitly configured native Gemini mode |
 
@@ -90,3 +90,22 @@ behind `LIBRARY_SYNC_ENABLED=false` by default and user consent.
 Web scan durability remains an upstream gap: the repository has a WASM SQLite
 adapter, but the Web scan flow still uses memory. No device data was installed,
 deleted, uploaded or modified during verification.
+
+## Live check — 2026-12-23 (local stack only, nothing deployed)
+
+- The Vilao key in the local `.env` is valid, but Vilao answers `403 Please
+  subscribe to model in the API Key` for `gemini-3.8-flash`. `GET /models` lists
+  only `gemini-3.5-flash-lite` for this key. The key stored in the hosted
+  project was not checked and may differ.
+- The owner approved switching: the source default and the local `.env` now use
+  `gemini-3.5-flash-lite`. The full flow works: web UI → gateway → handler →
+  Vilao → ledger → labels on the photo. To return to 3.8, subscribe the key to
+  it in Vilao and set `GEMINI_MODEL`.
+- Fixed from live responses: boxes nested as `[[ymin,xmin,ymax,xmax]]` are
+  unwrapped; an unreadable detection is dropped instead of making the app reject
+  every word; the 35 s attempt timeout now also covers the response body.
+- Malformed JSON with `finish_reason=stop` (1 of 18 live scans) is now retried
+  once within the two-attempt cap; a second failure still returns
+  `truncated_response`. Answers cut off by the token limit are not retried.
+- `deno test`: 83 passed. The hosted function v41 does not contain these fixes. If the
+  hosted project sets `GEMINI_MODEL`, that secret overrides the new default.

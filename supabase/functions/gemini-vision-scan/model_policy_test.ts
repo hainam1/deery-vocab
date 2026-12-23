@@ -9,15 +9,15 @@ import {
 
 const noSecrets = () => undefined;
 
-test("defaults Free and Pro to gemini-3.8-flash with no fallback", () => {
+test("defaults Free and Pro to gemini-3.5-flash-lite with no fallback", () => {
   assert.deepEqual(resolveModelPolicy("free", noSecrets), {
     tier: "free",
-    primaryModel: "gemini-3.8-flash",
+    primaryModel: "gemini-3.5-flash-lite",
     fallbackModel: null,
   });
   assert.deepEqual(resolveModelPolicy("pro", noSecrets), {
     tier: "pro",
-    primaryModel: "gemini-3.8-flash",
+    primaryModel: "gemini-3.5-flash-lite",
     fallbackModel: null,
   });
 });

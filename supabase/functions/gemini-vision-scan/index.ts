@@ -220,6 +220,36 @@ function shrinkDetectedWordBox(word: unknown): unknown {
   };
 }
 
+/**
+ * The app rejects a whole scan when one word lacks its text or box, so an
+ * unreadable detection is dropped here instead of failing every other word.
+ */
+function keepReadableDetections<T>(words: readonly T[]): T[] {
+  return words.filter((item) => {
+    if (!item || typeof item !== "object") return false;
+    const { word, phonetic, meaning_vi } = item as Record<string, unknown>;
+    return typeof word === "string" && word.trim() !== "" &&
+      typeof phonetic === "string" && typeof meaning_vi === "string" &&
+      normalizeBoundingBox(item) !== null;
+  });
+}
+
+async function hasReadableDetection(response: Response): Promise<boolean> {
+  if (!await isUsableScanGatewayResponse(response.clone())) return false;
+  let finishReason: unknown;
+  try {
+    const answer = readScanGatewayResponse(await response.json());
+    finishReason = answer.finishReason;
+    const words = JSON.parse(answer.rawText)?.words;
+    return !Array.isArray(words) ||
+      keepReadableDetections(words.map(normalizeDetectedWordFields)).length > 0;
+  } catch {
+    // A finished answer with broken JSON is worth one retry. An answer cut off
+    // by the token limit would only be cut off again.
+    return String(finishReason).toLowerCase() !== "stop";
+  }
+}
+
 function usesHierarchyRanking(requestUrl: string): boolean {
   if (HIERARCHY_RANKING_OVERRIDE === "true") return true;
   if (HIERARCHY_RANKING_OVERRIDE === "false") return false;
@@ -428,7 +458,7 @@ Deno.serve(async (req) => {
       scheduleBackgroundTask: (task) => EdgeRuntime.waitUntil(task),
       apiBaseUrl: SCAN_GATEWAY.openAi ? undefined : SCAN_GATEWAY.baseUrl,
       openAiBaseUrl: SCAN_GATEWAY.openAi ? SCAN_GATEWAY.baseUrl : undefined,
-      validateSuccessfulResponse: isUsableScanGatewayResponse,
+      validateSuccessfulResponse: hasReadableDetection,
     });
     const {
       response: geminiRes,
@@ -624,6 +654,19 @@ Deno.serve(async (req) => {
     const hierarchyRankingEnabled = usesHierarchyRanking(req.url);
     let rankingMetrics: DetectionRankingMetrics | null = null;
     if (Array.isArray(parsed.words)) {
+      const returnedCount = parsed.words.length;
+      parsed.words = keepReadableDetections(parsed.words);
+      if (parsed.words.length < returnedCount) {
+        console.warn(
+          "Gemini detections dropped",
+          JSON.stringify({
+            scanId,
+            model,
+            returnedCount,
+            readableCount: parsed.words.length,
+          }),
+        );
+      }
       // Select using Gemini's full boxes, then shrink exactly once before the
       // response reaches Flutter or local persistence.
       const ranking = hierarchyRankingEnabled

@@ -100,7 +100,7 @@ deno test --config supabase/functions/gemini-vision-scan/deno.json --node-module
 
 AI Scan mặc định gọi Vilao qua Edge Function. Server tiếp tục dùng
 `GEMINI_API_KEY` cho Vilao consumer key, `GEMINI_BASE_URL` (mặc định
-`https://api.vilao.ai/v1`) và `GEMINI_MODEL` (mặc định `gemini-3.8-flash`).
+`https://api.vilao.ai/v1`) và `GEMINI_MODEL` (mặc định `gemini-3.5-flash-lite`).
 Các biến này chỉ thuộc server; xem [báo cáo đồng bộ](docs/github-vilao-sync.md)
 để biết thứ tự ưu tiên cấu hình và trạng thái deploy.
 

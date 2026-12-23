@@ -20,16 +20,22 @@ export function normalizeBoundingBox(raw: unknown): BoundingBox | null {
   };
 
   // Case 1: box_2d: [ymin, xmin, ymax, xmax] (or box: [ymin, xmin, ymax, xmax])
-  const candidateArray = Array.isArray(record.box_2d)
+  const outerArray = Array.isArray(record.box_2d)
     ? record.box_2d
     : Array.isArray(record.box)
     ? record.box
     : null;
+  // Without an enforced response schema the model sometimes returns [[...]].
+  const candidateArray = outerArray?.length === 1 && Array.isArray(outerArray[0])
+    ? outerArray[0]
+    : outerArray;
 
   if (candidateArray && candidateArray.length >= 4) {
-    const [ymin, xmin, ymax, xmax] = candidateArray.map((v) =>
-      typeof v === "number" && Number.isFinite(v) ? v : 0
-    );
+    const edges = candidateArray.slice(0, 4);
+    if (!edges.every((v) => typeof v === "number" && Number.isFinite(v))) {
+      return null;
+    }
+    const [ymin, xmin, ymax, xmax] = edges as number[];
     const top = Math.max(MIN_COORDINATE, Math.min(MAX_COORDINATE, Math.min(ymin, ymax)));
     const bottom = Math.max(MIN_COORDINATE, Math.min(MAX_COORDINATE, Math.max(ymin, ymax)));
     const left = Math.max(MIN_COORDINATE, Math.min(MAX_COORDINATE, Math.min(xmin, xmax)));

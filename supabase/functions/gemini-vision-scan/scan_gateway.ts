@@ -2,7 +2,7 @@ import type { EntitlementTier } from "../_shared/entitlements.ts";
 import { type GeminiModelPolicy, resolveModelPolicy } from "./model_policy.ts";
 
 export const DEFAULT_VILAO_BASE_URL = "https://api.vilao.ai/v1";
-export const DEFAULT_VILAO_MODEL = "gemini-3.8-flash";
+export const DEFAULT_VILAO_MODEL = "gemini-3.5-flash-lite";
 
 type EnvironmentReader = (name: string) => string | undefined;
 

@@ -51,7 +51,7 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
           "Bearer fixture-vilao-key",
         );
         const body = JSON.parse(String(init?.body));
-        assert.equal(body.model, "gemini-3.8-flash");
+        assert.equal(body.model, "gemini-3.5-flash-lite");
         assert.match(body.messages[0].content[0].text, /schema_version/);
         const content = queuedGatewayContents.shift() ?? JSON.stringify({
           schema_version: 2,
@@ -152,7 +152,7 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
       const response = await handler(request(requestId));
       assert.equal(response.status, 200);
       const body = await response.json();
-      assert.equal(body.model_used, "gemini-3.8-flash");
+      assert.equal(body.model_used, "gemini-3.5-flash-lite");
       assert.equal(body.service_tier, tier);
       assert.equal(body.request_id, requestId);
       assert.equal(body.schema_version, 2);
@@ -200,6 +200,55 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
     assert.equal((await emptyResult.json()).error, "empty_response");
     assert.equal(completions.at(-1)?.status, "failed");
     assert.equal(completions.at(-1)?.error_code, "empty_response");
+
+    const detection = (id: string, word: string, box: unknown) => ({
+      number: 1,
+      id,
+      kind: "object",
+      parent_id: null,
+      word,
+      phonetic: "/x/",
+      meaning_vi: "nghĩa",
+      box_2d: box,
+    });
+    // One unreadable detection must not cost the user the whole scan.
+    queuedGatewayContents.push(JSON.stringify({
+      schema_version: 2,
+      words: [
+        detection("d1", "laptop", [[127, 169, 824, 876]]),
+        detection("d2", "pen", null),
+        { ...detection("d3", "cup", [1, 1, 90, 90]), phonetic: null },
+      ],
+    }));
+    const partial = await handler(request(crypto.randomUUID()));
+    assert.equal(partial.status, 200);
+    const partialBody = await partial.json();
+    assert.deepEqual(
+      partialBody.words.map((word: { word: string }) => word.word),
+      ["laptop"],
+    );
+    assert.deepEqual(partialBody.words[0].box, { x: 434, y: 389, w: 177, h: 174 });
+
+    // Broken JSON from a finished answer is a one-off slip, so it is retried.
+    queuedGatewayContents.push('{"schema_version":2,"words":[{"number":1,');
+    const repaired = await handler(request(crypto.randomUUID()));
+    assert.equal(repaired.status, 200);
+    assert.equal((await repaired.json()).words[0].word, "cup");
+
+    // A second broken answer keeps its precise error.
+    queuedGatewayContents.push("{broken", "{broken");
+    const broken = await handler(request(crypto.randomUUID()));
+    assert.equal(broken.status, 422);
+    assert.equal((await broken.json()).error, "truncated_response");
+
+    // No readable detection at all is retried like an empty result.
+    queuedGatewayContents.push(JSON.stringify({
+      schema_version: 2,
+      words: [detection("d1", "pen", null)],
+    }));
+    const retried = await handler(request(crypto.randomUUID()));
+    assert.equal(retried.status, 200);
+    assert.equal((await retried.json()).words[0].word, "cup");
 
     const beforeUnauthorized = calls.length;
     const unauthorized = await handler(
