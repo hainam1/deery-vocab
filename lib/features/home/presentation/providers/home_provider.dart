@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../notifications/data/datasources/notification_supabase_datasource.dart';
 import '../../data/datasources/user_supabase_datasource.dart';
+import '../../../../core/i18n/tr.dart';
 
 typedef HomeProfileStream = Stream<Map<String, dynamic>?> Function(
   String userId,
@@ -43,10 +44,10 @@ class HomeState {
     final displayName = profile['display_name'];
     final updatedAt = DateTime.tryParse('${profile['updated_at'] ?? ''}');
     if (displayName is! String || displayName.trim().isEmpty) {
-      throw const FormatException('Hồ sơ chưa có tên hiển thị hợp lệ.');
+      throw FormatException(tr('Hồ sơ chưa có tên hiển thị hợp lệ.'));
     }
     if (updatedAt == null) {
-      throw const FormatException('Hồ sơ chưa có thời gian cập nhật hợp lệ.');
+      throw FormatException(tr('Hồ sơ chưa có thời gian cập nhật hợp lệ.'));
     }
     return HomeState(
       userId: userId,
@@ -168,7 +169,7 @@ final homeNotificationStreamProvider = Provider<HomeNotificationStream>((_) {
 final homeProvider = StreamProvider.autoDispose<HomeState>((ref) async* {
   final session = ref.watch(authProvider).asData?.value;
   if (session == null) {
-    throw StateError('Bạn cần đăng nhập để mở Trang chủ.');
+    throw StateError(tr('Bạn cần đăng nhập để mở Trang chủ.'));
   }
 
   yield* streamHomeState(
@@ -242,5 +243,5 @@ int _nonNegativeInt(Object? value, String field) {
     final integer = value.toInt();
     if (integer >= 0 && integer == value) return integer;
   }
-  throw FormatException('$field phải là số nguyên không âm.');
+  throw FormatException(tr('{0} phải là số nguyên không âm.', [field]));
 }

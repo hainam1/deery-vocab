@@ -25,6 +25,7 @@ import '../../../ai_scan/presentation/widgets/emoji_picker_dialog.dart';
 import '../../../ai_scan/presentation/widgets/vocab_canvas_overlay.dart';
 import '../../../mini_games/application/lesson_question_builder.dart';
 import '../../../mini_games/application/lesson_session_controller.dart';
+import '../../../../core/i18n/tr.dart';
 part 'storage_album_photos.dart';
 part 'storage_album_albums.dart';
 part 'storage_album_recovery.dart';
@@ -71,11 +72,11 @@ class _SelectedPhotoVocabularyScreenState
             _SelectedPhotoVocabularyHeader(count: widget.notes.length),
             Expanded(
               child: widget.notes.isEmpty
-                  ? const _StateMessage(
-                      key: Key('library-selected-vocabulary-empty'),
+                  ? _StateMessage(
+                      key: const Key('library-selected-vocabulary-empty'),
                       icon: Icons.menu_book_outlined,
-                      title: 'Chưa có ảnh được chọn',
-                      message: 'Quay lại Thư viện và chọn ít nhất một ảnh.',
+                      title: tr('Chưa có ảnh được chọn'),
+                      message: tr('Quay lại Thư viện và chọn ít nhất một ảnh.'),
                     )
                   : ListView.separated(
                       key: const Key('library-selected-vocabulary-list'),
@@ -120,7 +121,7 @@ class _SelectedPhotoVocabularyHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       header: true,
-      label: 'Xem từ vựng ($count ảnh)',
+      label: tr('Xem từ vựng ({0} ảnh)', [count]),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: Container(
@@ -149,7 +150,7 @@ class _SelectedPhotoVocabularyHeader extends StatelessWidget {
                     dimension: 48,
                     child: StickerButton(
                       key: const Key('library-selected-vocabulary-back'),
-                      semanticLabel: 'Quay lại Thư viện',
+                      semanticLabel: tr('Quay lại Thư viện'),
                       icon: const Icon(Icons.arrow_back_rounded, size: 22),
                       surfaceColor: Colors.white,
                       padding: const EdgeInsets.all(10),
@@ -166,7 +167,7 @@ class _SelectedPhotoVocabularyHeader extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Xem từ vựng ($count)',
+                      tr('Xem từ vựng ({0})', [count]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -192,7 +193,7 @@ class _SelectedPhotoVocabularyHeader extends StatelessWidget {
                       border: Border.all(color: AppColors.ink, width: 1.8),
                     ),
                     child: Text(
-                      '$count ảnh',
+                      tr('{0} ảnh', [count]),
                       style: const TextStyle(
                         color: AppColors.ink,
                         fontFamily: 'Nunito',
@@ -486,9 +487,9 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
             child: _StateMessage(
               key: const Key('library-error-state'),
               icon: Icons.storage_rounded,
-              title: 'Không thể đọc thư viện',
-              message: 'Dữ liệu trên máy chưa tải được. Hãy thử lại.',
-              actionLabel: 'Thử lại',
+              title: tr('Không thể đọc thư viện'),
+              message: tr('Dữ liệu trên máy chưa tải được. Hãy thử lại.'),
+              actionLabel: tr('Thử lại'),
               onAction: () => ref.invalidate(libraryPhotoNotesProvider),
             ),
           ),
@@ -498,10 +499,10 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
                 child: _StateMessage(
                   key: const Key('library-empty-state'),
                   icon: Icons.photo_library_outlined,
-                  title: 'Chưa có bài quét nào',
-                  message:
-                      'Quét một bức ảnh; kết quả sẽ tự lưu để bạn xem lại khi không có mạng.',
-                  actionLabel: 'Quét ảnh đầu tiên',
+                  title: tr('Chưa có bài quét nào'),
+                  message: tr(
+                      'Quét một bức ảnh; kết quả sẽ tự lưu để bạn xem lại khi không có mạng.'),
+                  actionLabel: tr('Quét ảnh đầu tiên'),
                   onAction: () => context.push('/scan'),
                 ),
               );
@@ -603,7 +604,7 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Ảnh đã xóa ($filteredTrashCount)',
+                    tr('Ảnh đã xóa ({0})', [filteredTrashCount]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -630,19 +631,19 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
             child: _StateMessage(
               key: const Key('library-trash-error'),
               icon: Icons.delete_outline_rounded,
-              title: 'Không thể đọc thùng rác',
-              message: 'Dữ liệu local chưa đọc được. Hãy thử lại.',
-              actionLabel: 'Thử lại',
+              title: tr('Không thể đọc thùng rác'),
+              message: tr('Dữ liệu local chưa đọc được. Hãy thử lại.'),
+              actionLabel: tr('Thử lại'),
               onAction: () => ref.invalidate(libraryTrashPhotoNotesProvider),
             ),
           ),
           data: (items) {
             if (items.isEmpty) {
-              return const SliverToBoxAdapter(
+              return SliverToBoxAdapter(
                 child: Center(
                   child: Text(
-                    'Chưa có ảnh nào trong Thùng rác 🧹',
-                    style: TextStyle(
+                    tr('Chưa có ảnh nào trong Thùng rác 🧹'),
+                    style: const TextStyle(
                       color: AppColors.mutedInk,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -859,8 +860,8 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       if (selectedNotes.isEmpty) {
         showTopNotification(
           context,
-          const SnackBar(
-            content: Text('Các Album đã chọn chưa có ảnh để xem từ vựng.'),
+          SnackBar(
+            content: Text(tr('Các Album đã chọn chưa có ảnh để xem từ vựng.')),
           ),
         );
         return;
@@ -876,8 +877,8 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(
-            content: Text('Không thể mở từ vựng của các Album đã chọn.'),
+          SnackBar(
+            content: Text(tr('Không thể mở từ vựng của các Album đã chọn.')),
           ),
         );
       }
@@ -926,7 +927,7 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(content: Text('Không thể đọc danh sách Album.')),
+          SnackBar(content: Text(tr('Không thể đọc danh sách Album.'))),
         );
       }
     } finally {
@@ -998,14 +999,15 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       });
       showTopNotification(
         context,
-        SnackBar(content: Text('Đã thêm $count ảnh vào ${album.name}.')),
+        SnackBar(
+            content: Text(tr('Đã thêm {0} ảnh vào {1}.', [count, album.name]))),
       );
     } catch (_) {
       if (!mounted) return;
       setState(() => _albumActionBusy = false);
       showTopNotification(
         context,
-        const SnackBar(content: Text('Không thể thêm ảnh vào Album.')),
+        SnackBar(content: Text(tr('Không thể thêm ảnh vào Album.'))),
       );
     }
   }
@@ -1060,9 +1062,9 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
           SnackBar(
             content: Text(
               selectedIds.isEmpty
-                  ? 'Đã tạo Album “${draft.name}”.'
-                  : 'Đã tạo Album “${draft.name}” và thêm '
-                      '${selectedIds.length} ảnh.',
+                  ? tr('Đã tạo Album “{0}”.', [draft.name])
+                  : tr('Đã tạo Album “{0}” và thêm {1} ảnh.',
+                      [draft.name, selectedIds.length]),
             ),
           ),
         );
@@ -1072,7 +1074,7 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
         setState(() => _albumActionBusy = false);
         showTopNotification(
           context,
-          const SnackBar(content: Text('Không thể tạo Album.')),
+          SnackBar(content: Text(tr('Không thể tạo Album.'))),
         );
       }
     }
@@ -1093,7 +1095,7 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(content: Text('Không thể cập nhật Album yêu thích.')),
+          SnackBar(content: Text(tr('Không thể cập nhật Album yêu thích.'))),
         );
       }
     } finally {
@@ -1115,14 +1117,14 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
   Future<void> _deleteAlbums(List<Album> albums) async {
     if (_albumActionBusy || albums.isEmpty) return;
     final albumLabel = albums.length == 1
-        ? 'Album “${albums.single.name}”'
-        : '${albums.length} Album đã chọn';
+        ? tr('Album “{0}”', [albums.single.name])
+        : tr('{0} Album đã chọn', [albums.length]);
     final confirmed = await _showLibraryConfirmation(
       context: context,
-      title: 'Xóa $albumLabel?',
-      message:
-          'Album sẽ bị xóa nhưng các Photo Note bên trong vẫn được giữ trong Thư viện.',
-      confirmLabel: 'Xóa Album',
+      title: tr('Xóa {0}?', [albumLabel]),
+      message: tr(
+          'Album sẽ bị xóa nhưng các Photo Note bên trong vẫn được giữ trong Thư viện.'),
+      confirmLabel: tr('Xóa Album'),
       confirmKey: const Key('library-delete-album-confirm'),
       confirmColor: _libraryDangerColor,
     );
@@ -1142,14 +1144,14 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
         });
         showTopNotification(
           context,
-          SnackBar(content: Text('Đã xóa $albumLabel.')),
+          SnackBar(content: Text(tr('Đã xóa {0}.', [albumLabel]))),
         );
       }
     } catch (_) {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(content: Text('Không thể xóa Album.')),
+          SnackBar(content: Text(tr('Không thể xóa Album.'))),
         );
       }
     } finally {
@@ -1172,8 +1174,9 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(
-            content: Text('Đã gỡ ảnh khỏi Album; ảnh vẫn còn trong Thư viện.'),
+          SnackBar(
+            content:
+                Text(tr('Đã gỡ ảnh khỏi Album; ảnh vẫn còn trong Thư viện.')),
           ),
         );
       }
@@ -1181,7 +1184,7 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(content: Text('Không thể gỡ ảnh khỏi Album.')),
+          SnackBar(content: Text(tr('Không thể gỡ ảnh khỏi Album.'))),
         );
       }
     } finally {
@@ -1195,10 +1198,10 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
   ) async {
     final confirmed = await _showLibraryConfirmation(
       context: context,
-      title: 'Chuyển bài vào thùng rác?',
-      message:
-          'Bài sẽ không còn trong Thư viện chính. Bạn có thể khôi phục trong 30 ngày trước khi yêu cầu xóa vĩnh viễn.',
-      confirmLabel: 'Xác nhận',
+      title: tr('Chuyển bài vào thùng rác?'),
+      message: tr(
+          'Bài sẽ không còn trong Thư viện chính. Bạn có thể khôi phục trong 30 ngày trước khi yêu cầu xóa vĩnh viễn.'),
+      confirmLabel: tr('Xác nhận'),
       confirmKey: const Key('library-trash-confirm-action'),
       confirmColor: _libraryDangerColor,
     );
@@ -1215,15 +1218,15 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       if (context.mounted) {
         showTopNotification(
           context,
-          const SnackBar(content: Text('Đã chuyển bài vào thùng rác.')),
+          SnackBar(content: Text(tr('Đã chuyển bài vào thùng rác.'))),
         );
       }
     } catch (_) {
       if (context.mounted) {
         showTopNotification(
           context,
-          const SnackBar(
-            content: Text('Không thể chuyển bài vào thùng rác.'),
+          SnackBar(
+            content: Text(tr('Không thể chuyển bài vào thùng rác.')),
           ),
         );
       }
@@ -1286,7 +1289,7 @@ Future<bool> _showLibraryConfirmation({
           actions: [
             StickerButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              text: 'Hủy',
+              text: tr('Hủy'),
               fontSize: 13,
               padding: const EdgeInsets.symmetric(
                 horizontal: 16,

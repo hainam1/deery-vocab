@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../providers/onboarding_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class Step3RoleSelector extends ConsumerWidget {
   const Step3RoleSelector({super.key});
@@ -15,15 +16,15 @@ class Step3RoleSelector extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(
+        SizedBox(
           height: 0,
-          child: Text('Bạn sử dụng ứng dụng với vai trò nào?',
-              style: TextStyle(fontSize: 0)),
+          child: Text(tr('Bạn sử dụng ứng dụng với vai trò nào?'),
+              style: const TextStyle(fontSize: 0)),
         ),
         // Step Title Header
-        const Text(
-          '4. Bạn sử dụng app với vai trò nào? 👥',
-          style: TextStyle(
+        Text(
+          tr('4. Bạn sử dụng app với vai trò nào? 👥'),
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
@@ -35,8 +36,8 @@ class Step3RoleSelector extends ConsumerWidget {
         // Role Option 1: Personal
         _RoleOptionCard(
           key: const Key('role-personal-card'),
-          title: 'Cá nhân học tập',
-          subtitle: 'Tự luyện từ vựng, chơi game & kết bạn',
+          title: tr('Cá nhân học tập'),
+          subtitle: tr('Tự luyện từ vựng, chơi game & kết bạn'),
           icon: Icons.person_rounded,
           iconBadgeColor: const Color(0xFFDDD6FE),
           selected: state.data.accountRole == 'personal',
@@ -49,8 +50,8 @@ class Step3RoleSelector extends ConsumerWidget {
         // Role Option 2: Teacher
         _RoleOptionCard(
           key: const Key('role-teacher-card'),
-          title: 'Giáo viên / Quản lý lớp',
-          subtitle: 'Tạo lớp sau khi tài khoản được xác minh',
+          title: tr('Giáo viên / Quản lý lớp'),
+          subtitle: tr('Tạo lớp sau khi tài khoản được xác minh'),
           icon: Icons.school_rounded,
           iconBadgeColor: AppColors.mint,
           selected: state.data.accountRole == 'teacher',

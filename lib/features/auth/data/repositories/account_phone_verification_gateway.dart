@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/services/supabase_service.dart';
 import '../../domain/account_phone.dart';
+import '../../../../core/i18n/tr.dart';
 
 class AccountPhoneVerificationException implements Exception {
   const AccountPhoneVerificationException(this.message);
@@ -49,13 +50,13 @@ class SupabaseAccountPhoneVerificationGateway
     final normalized = normalizeAccountPhone(phone);
     final ownerId = _client.auth.currentUser?.id;
     if (normalized == null) {
-      throw const AccountPhoneVerificationException(
-        'Số điện thoại phải có mã quốc gia, ví dụ +84987654321.',
+      throw AccountPhoneVerificationException(
+        tr('Số điện thoại phải có mã quốc gia, ví dụ +84987654321.'),
       );
     }
     if (ownerId == null) {
-      throw const AccountPhoneVerificationException(
-        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      throw AccountPhoneVerificationException(
+        tr('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'),
       );
     }
     if (verifiedPhone == normalized) return;
@@ -69,8 +70,8 @@ class SupabaseAccountPhoneVerificationGateway
       );
       if (_client.auth.currentUser?.id != ownerId ||
           response.user?.id != ownerId) {
-        throw const AccountPhoneVerificationException(
-          'Tài khoản đã thay đổi. Vui lòng thực hiện lại.',
+        throw AccountPhoneVerificationException(
+          tr('Tài khoản đã thay đổi. Vui lòng thực hiện lại.'),
         );
       }
     } on AccountPhoneVerificationException {
@@ -78,8 +79,8 @@ class SupabaseAccountPhoneVerificationGateway
     } on AuthException catch (error) {
       throw AccountPhoneVerificationException(_messageFor(error));
     } catch (_) {
-      throw const AccountPhoneVerificationException(
-        'Không thể gửi mã SMS lúc này. Vui lòng thử lại.',
+      throw AccountPhoneVerificationException(
+        tr('Không thể gửi mã SMS lúc này. Vui lòng thử lại.'),
       );
     }
   }
@@ -90,13 +91,13 @@ class SupabaseAccountPhoneVerificationGateway
     final token = code.trim();
     final ownerId = _client.auth.currentUser?.id;
     if (normalized == null || !RegExp(r'^\d{6}$').hasMatch(token)) {
-      throw const AccountPhoneVerificationException(
-        'Mã xác nhận phải gồm đúng 6 số.',
+      throw AccountPhoneVerificationException(
+        tr('Mã xác nhận phải gồm đúng 6 số.'),
       );
     }
     if (ownerId == null) {
-      throw const AccountPhoneVerificationException(
-        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      throw AccountPhoneVerificationException(
+        tr('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'),
       );
     }
     try {
@@ -115,8 +116,8 @@ class SupabaseAccountPhoneVerificationGateway
           user?.id != ownerId ||
           user?.phoneConfirmedAt == null ||
           responsePhone != normalized) {
-        throw const AccountPhoneVerificationException(
-          'Máy chủ chưa xác nhận số điện thoại này.',
+        throw AccountPhoneVerificationException(
+          tr('Máy chủ chưa xác nhận số điện thoại này.'),
         );
       }
       await _client.rpc('sync_my_verified_phone');
@@ -125,8 +126,8 @@ class SupabaseAccountPhoneVerificationGateway
     } on AuthException catch (error) {
       throw AccountPhoneVerificationException(_messageFor(error));
     } catch (_) {
-      throw const AccountPhoneVerificationException(
-        'Mã xác nhận không đúng hoặc đã hết hạn.',
+      throw AccountPhoneVerificationException(
+        tr('Mã xác nhận không đúng hoặc đã hết hạn.'),
       );
     }
   }
@@ -135,12 +136,12 @@ class SupabaseAccountPhoneVerificationGateway
     if (error.statusCode == '429' ||
         error.code == 'over_request_rate_limit' ||
         error.code == 'over_sms_send_rate_limit') {
-      return 'Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.';
+      return tr('Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.');
     }
     if (error.code == 'otp_expired') {
-      return 'Mã xác nhận không đúng hoặc đã hết hạn.';
+      return tr('Mã xác nhận không đúng hoặc đã hết hạn.');
     }
-    return 'Không thể xác nhận số điện thoại lúc này. Vui lòng thử lại.';
+    return tr('Không thể xác nhận số điện thoại lúc này. Vui lòng thử lại.');
   }
 }
 

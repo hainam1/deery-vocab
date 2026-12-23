@@ -22,8 +22,11 @@ class _LibraryStorageSummaryCard extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${value.localMediaCount}/${value.totalMediaCount} ảnh trên máy • '
-                  '${_formatBytes(value.localMediaBytes)}',
+                  tr('{0}/{1} ảnh trên máy • {2}', [
+                    value.localMediaCount,
+                    value.totalMediaCount,
+                    _formatBytes(value.localMediaBytes)
+                  ]),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -86,7 +89,7 @@ class _MediaRecoveryBanner extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Kiểm tra ảnh trên máy',
+                          tr('Kiểm tra ảnh trên máy'),
                           style:
                               Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w800,
@@ -94,7 +97,8 @@ class _MediaRecoveryBanner extends StatelessWidget {
                                   ),
                         ),
                         Text(
-                          '$count mục cần xử lý hoặc có thể khôi phục',
+                          tr('{0} mục cần xử lý hoặc có thể khôi phục',
+                              [count]),
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
@@ -139,31 +143,31 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
         children: [
           Text(
-            'Khôi phục ảnh cục bộ',
+            tr('Khôi phục ảnh cục bộ'),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Chỉ quản lý ảnh trong vùng riêng của ứng dụng. Bài học, JSON và từ vựng không bị xóa ở đây.',
+          Text(
+            tr('Chỉ quản lý ảnh trong vùng riêng của ứng dụng. Bài học, JSON và từ vựng không bị xóa ở đây.'),
           ),
           if (missingCount > 0) ...[
             const SizedBox(height: 16),
             _RecoveryInfoCard(
               key: const Key('library-media-missing-info'),
               icon: Icons.broken_image_outlined,
-              title: '$missingCount ảnh được tham chiếu đang thiếu',
-              message:
-                  'Bài và từ vựng vẫn dùng offline. Mẫu liên quan bị loại khỏi tập train để AI không học từ dữ liệu thiếu.',
+              title: tr('{0} ảnh được tham chiếu đang thiếu', [missingCount]),
+              message: tr(
+                  'Bài và từ vựng vẫn dùng offline. Mẫu liên quan bị loại khỏi tập train để AI không học từ dữ liệu thiếu.'),
             ),
           ],
           if (orphans.isNotEmpty) ...[
             const SizedBox(height: 20),
             _RecoveryHeading(
-              title: 'Ảnh chưa gắn với bài (${orphans.length})',
+              title: tr('Ảnh chưa gắn với bài ({0})', [orphans.length]),
               description:
-                  'Cách ly để giữ ảnh thêm 30 ngày trước khi ứng dụng xóa.',
+                  tr('Cách ly để giữ ảnh thêm 30 ngày trước khi ứng dụng xóa.'),
             ),
             ...orphans.map(
               (path) => _RecoveryFileCard(
@@ -173,7 +177,7 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
                   key: Key('library-quarantine-$path'),
                   onPressed: _busy ? null : () => _confirmQuarantine(path),
                   icon: const Icon(Icons.inventory_2_outlined, size: 14),
-                  text: 'Cách ly',
+                  text: tr('Cách ly'),
                   fontSize: 12,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -186,15 +190,15 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
           if (_snapshot.quarantined.isNotEmpty) ...[
             const SizedBox(height: 20),
             _RecoveryHeading(
-              title: 'Đang cách ly (${_snapshot.quarantined.length})',
-              description: 'Có thể khôi phục hoặc xóa vĩnh viễn ngay.',
+              title: tr('Đang cách ly ({0})', [_snapshot.quarantined.length]),
+              description: tr('Có thể khôi phục hoặc xóa vĩnh viễn ngay.'),
             ),
             ..._snapshot.quarantined.map(
               (entry) => _RecoveryFileCard(
                 key: Key('library-quarantined-${entry.relativePath}'),
                 filename: _mediaFilename(entry.relativePath),
-                subtitle:
-                    'Giữ đến ${_formatDate(entry.purgeEligibleAt.toLocal())}',
+                subtitle: tr('Giữ đến {0}',
+                    [_formatDate(entry.purgeEligibleAt.toLocal())]),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -206,7 +210,7 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
                       surfaceColor: const Color(0xFFEAF9DF),
                       textColor: AppColors.duoGreen,
                       icon: const Icon(Icons.restore_rounded, size: 14),
-                      text: 'Khôi phục',
+                      text: tr('Khôi phục'),
                       fontSize: 12,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -221,7 +225,7 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
                       surfaceColor: const Color(0xFFFFEEF0),
                       textColor: const Color(0xFFB3261E),
                       icon: const Icon(Icons.delete_forever_outlined, size: 14),
-                      text: 'Xóa ngay',
+                      text: tr('Xóa ngay'),
                       fontSize: 12,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -235,10 +239,10 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
           ],
           if (!_snapshot.hasFindings) ...[
             const SizedBox(height: 36),
-            const _RecoveryInfoCard(
+            _RecoveryInfoCard(
               icon: Icons.check_circle_outline_rounded,
-              title: 'Ảnh cục bộ đang ổn',
-              message: 'Không còn mục nào cần xử lý.',
+              title: tr('Ảnh cục bộ đang ổn'),
+              message: tr('Không còn mục nào cần xử lý.'),
             ),
           ],
         ],
@@ -248,10 +252,10 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
 
   Future<void> _confirmQuarantine(String path) async {
     final confirmed = await _confirm(
-      title: 'Cách ly ảnh này?',
-      message:
-          'Ảnh chưa gắn với bài sẽ được chuyển sang vùng cách ly. Bạn có 30 ngày để khôi phục trước khi ảnh bị xóa tự động.',
-      actionLabel: 'Cách ly',
+      title: tr('Cách ly ảnh này?'),
+      message: tr(
+          'Ảnh chưa gắn với bài sẽ được chuyển sang vùng cách ly. Bạn có 30 ngày để khôi phục trước khi ảnh bị xóa tự động.'),
+      actionLabel: tr('Cách ly'),
     );
     if (confirmed) {
       await _runAction(
@@ -259,28 +263,28 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
           path,
           now: DateTime.now().toUtc(),
         ),
-        successMessage: 'Đã cách ly ảnh trong 30 ngày.',
+        successMessage: tr('Đã cách ly ảnh trong 30 ngày.'),
       );
     }
   }
 
   Future<void> _restore(String path) => _runAction(
         (service) => service.restore(path),
-        successMessage: 'Đã khôi phục ảnh về bộ nhớ ứng dụng.',
+        successMessage: tr('Đã khôi phục ảnh về bộ nhớ ứng dụng.'),
       );
 
   Future<void> _confirmDelete(String path) async {
     final confirmed = await _confirm(
-      title: 'Xóa ảnh vĩnh viễn?',
-      message:
-          'Ảnh này sẽ bị xóa khỏi thiết bị và không thể khôi phục. Bài học và từ vựng không bị ảnh hưởng.',
-      actionLabel: 'Xóa vĩnh viễn',
+      title: tr('Xóa ảnh vĩnh viễn?'),
+      message: tr(
+          'Ảnh này sẽ bị xóa khỏi thiết bị và không thể khôi phục. Bài học và từ vựng không bị ảnh hưởng.'),
+      actionLabel: tr('Xóa vĩnh viễn'),
       destructive: true,
     );
     if (confirmed) {
       await _runAction(
         (service) => service.deleteQuarantined(path),
-        successMessage: 'Đã xóa ảnh khỏi thiết bị.',
+        successMessage: tr('Đã xóa ảnh khỏi thiết bị.'),
       );
     }
   }
@@ -300,7 +304,7 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
             actions: [
               StickerButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                text: 'Hủy',
+                text: tr('Hủy'),
                 fontSize: 13,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -350,8 +354,8 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
       if (!mounted) return;
       showTopNotification(
         context,
-        const SnackBar(
-          content: Text('Không thể xử lý ảnh lúc này. Hãy thử lại.'),
+        SnackBar(
+          content: Text(tr('Không thể xử lý ảnh lúc này. Hãy thử lại.')),
         ),
       );
     } finally {

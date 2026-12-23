@@ -60,6 +60,30 @@ class AppTheme {
     ),
   );
 
+  /// Same ink outline as the Settings dialogs, for every plain dialog.
+  static const _dialogTheme = DialogThemeData(
+    backgroundColor: AppColors.softWhite,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(24)),
+      side: BorderSide(color: AppColors.ink, width: 2.5),
+    ),
+    titleTextStyle: TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: 20,
+      height: 1.2,
+      fontWeight: FontWeight.w900,
+      color: AppColors.ink,
+    ),
+    contentTextStyle: TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: 15,
+      height: 1.45,
+      fontWeight: FontWeight.w600,
+      color: AppColors.mutedInk,
+    ),
+  );
+
   static ThemeData get light => ThemeData(
         useMaterial3: true,
         fontFamily: 'Nunito',
@@ -67,6 +91,7 @@ class AppTheme {
         colorSchemeSeed: AppColors.duoGreen,
         scaffoldBackgroundColor: AppColors.paleGold,
         pageTransitionsTheme: _softTransitionsTheme,
+        dialogTheme: _dialogTheme,
       );
 
   static ThemeData get dark => ThemeData(

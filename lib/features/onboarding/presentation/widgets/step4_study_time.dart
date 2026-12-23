@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../providers/onboarding_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class Step4StudyTime extends ConsumerStatefulWidget {
   const Step4StudyTime({super.key});
@@ -113,14 +114,15 @@ class _Step4StudyTimeState extends ConsumerState<Step4StudyTime> {
     final customDisplayRange = _customRange ??
         (isCustomSelected
             ? '$currentStartTime - $currentEndTime'
-            : 'Tự chọn khung giờ');
+            : tr('Tự chọn khung giờ'));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(
+        SizedBox(
           height: 0,
-          child: Text('Chọn giờ học hằng ngày', style: TextStyle(fontSize: 0)),
+          child: Text(tr('Chọn giờ học hằng ngày'),
+              style: const TextStyle(fontSize: 0)),
         ),
         SizedBox(
           height: 0,
@@ -131,9 +133,9 @@ class _Step4StudyTimeState extends ConsumerState<Step4StudyTime> {
           child: Text(currentEndTime, style: const TextStyle(fontSize: 0)),
         ),
         // Step Title Header
-        const Text(
-          '5. Khung giờ học hàng ngày của bạn? ⏰',
-          style: TextStyle(
+        Text(
+          tr('5. Khung giờ học hàng ngày của bạn? ⏰'),
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
@@ -164,7 +166,7 @@ class _Step4StudyTimeState extends ConsumerState<Step4StudyTime> {
             return _TimeSlotCard(
               key: index == 3 ? const Key('study-time-picker-button') : null,
               icon: slot['icon']!,
-              title: slot['title']!,
+              title: tr(slot['title']!),
               range: slot['range']!,
               isSelected: isSelected,
               enabled: !state.isBusy,
@@ -272,9 +274,9 @@ class _CustomTimeSlotCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Tùy chỉnh khung giờ',
-                        style: TextStyle(
+                      Text(
+                        tr('Tùy chỉnh khung giờ'),
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
                           color: AppColors.ink,
@@ -505,9 +507,9 @@ class __CustomTimePickerBottomSheetState
           const SizedBox(height: 16),
 
           // Modal Title
-          const Text(
-            'Tùy chỉnh khung giờ học ⏰',
-            style: TextStyle(
+          Text(
+            tr('Tùy chỉnh khung giờ học ⏰'),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,
               color: AppColors.ink,
@@ -528,7 +530,7 @@ class __CustomTimePickerBottomSheetState
                 Expanded(
                   child: _TimeTab(
                     key: const Key('study-start-time-tab'),
-                    label: 'Giờ bắt đầu',
+                    label: tr('Giờ bắt đầu'),
                     time: _formatTime(_startTime),
                     isSelected: isPickingStart,
                     onTap: () => setState(() => _activeTab = 0),
@@ -538,7 +540,7 @@ class __CustomTimePickerBottomSheetState
                 Expanded(
                   child: _TimeTab(
                     key: const Key('study-end-time-tab'),
-                    label: 'Giờ kết thúc',
+                    label: tr('Giờ kết thúc'),
                     time: _formatTime(_endTime),
                     isSelected: !isPickingStart,
                     onTap: () => setState(() => _activeTab = 1),
@@ -579,9 +581,9 @@ class __CustomTimePickerBottomSheetState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  '⏰  Khung giờ chọn: ',
-                  style: TextStyle(
+                Text(
+                  tr('⏰  Khung giờ chọn: '),
+                  style: const TextStyle(
                     fontSize: 13,
                     color: AppColors.ink,
                     fontWeight: FontWeight.w700,
@@ -603,7 +605,7 @@ class __CustomTimePickerBottomSheetState
           if (!isValidRange) ...[
             const SizedBox(height: 8),
             Text(
-              'Giờ kết thúc không được trùng giờ bắt đầu.',
+              tr('Giờ kết thúc không được trùng giờ bắt đầu.'),
               key: const Key('study-time-range-error'),
               style: TextStyle(
                 color: Theme.of(context).colorScheme.error,
@@ -631,9 +633,8 @@ class __CustomTimePickerBottomSheetState
                 ],
               ),
               child: Text(
-                'Khung giờ học khá dài '
-                '(${_formatDurationHours(durationMinutes)} tiếng) — '
-                'nhớ giữ gìn sức khỏe, nghỉ ngơi hợp lý nhé!',
+                tr('Khung giờ học khá dài ({0} tiếng) — nhớ giữ gìn sức khỏe, nghỉ ngơi hợp lý nhé!',
+                    [_formatDurationHours(durationMinutes)]),
                 style: const TextStyle(
                   color: Color(0xFFE65100),
                   fontSize: 13,
@@ -678,9 +679,9 @@ class __CustomTimePickerBottomSheetState
                   ),
                 ),
               ),
-              child: const Text(
-                'Xác nhận',
-                style: TextStyle(
+              child: Text(
+                tr('Xác nhận'),
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
                   color: AppColors.ink,

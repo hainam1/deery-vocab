@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/group_models.dart';
+import '../../../../core/i18n/tr.dart';
 
 final class GroupsStore {
   GroupsStore({required this.database, required this.owner});
@@ -113,9 +114,9 @@ final class GroupsStore {
         limit: 1,
       );
       if (parent.isEmpty) {
-        throw const GroupException(
+        throw GroupException(
           GroupFailureKind.notFound,
-          'Nhóm không còn trong danh sách trên máy.',
+          tr('Nhóm không còn trong danh sách trên máy.'),
         );
       }
       for (final table in const [

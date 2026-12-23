@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../library/application/library_media_loader.dart';
 import '../../domain/lesson_game.dart';
+import '../../../../core/i18n/tr.dart';
 
 final class LessonPhotoMarker {
   const LessonPhotoMarker({
@@ -77,7 +78,7 @@ class _LessonPhotoViewState extends State<LessonPhotoView> {
         return RepaintBoundary(
           child: Semantics(
             image: true,
-            label: 'Ảnh Photo Note có đánh dấu đồ vật cần học',
+            label: tr('Ảnh Photo Note có đánh dấu đồ vật cần học'),
             child: Container(
               decoration: BoxDecoration(
                 color: AppColors.ink,
@@ -235,15 +236,15 @@ class _MissingLessonPhoto extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 180),
       alignment: Alignment.center,
       color: AppColors.softWhite,
-      child: const Column(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.broken_image_outlined, size: 42),
-          SizedBox(height: 8),
+          const Icon(Icons.broken_image_outlined, size: 42),
+          const SizedBox(height: 8),
           Text(
-            'Ảnh trên máy không còn khả dụng.',
+            tr('Ảnh trên máy không còn khả dụng.'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.w800),
+            style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ],
       ),

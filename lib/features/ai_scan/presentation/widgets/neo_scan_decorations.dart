@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../../core/i18n/tr.dart';
 
 /// Top-left Neon Lime Corner Triangle with black border
 class NeoCornerTriangle extends StatelessWidget {
@@ -352,7 +353,7 @@ class NeoCloseButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Đóng',
+      label: tr('Đóng'),
       child: GestureDetector(
         key: const Key('close-sheet-button'),
         onTap: onTap,

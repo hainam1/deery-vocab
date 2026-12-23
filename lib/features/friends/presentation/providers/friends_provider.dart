@@ -15,6 +15,7 @@ import '../../data/repositories/cached_friends_repository.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/friend_phone_verification.dart';
 import '../../domain/repositories/friends_repository.dart';
+import '../../../../core/i18n/tr.dart';
 
 final friendsEnabledProvider = Provider<bool>(
     (_) => const bool.fromEnvironment('FRIENDS_ENABLED', defaultValue: true));
@@ -302,7 +303,7 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
         state = state.copyWith(
           phase: FriendSearchPhase.failure,
           result: null,
-          message: 'Chức năng Bạn bè chưa sẵn sàng. Hãy thử lại sau.',
+          message: tr('Chức năng Bạn bè chưa sẵn sàng. Hãy thử lại sau.'),
         );
       }
       return;
@@ -316,9 +317,9 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
     );
     try {
       if (!await _networkAvailable()) {
-        throw const FriendException(
+        throw FriendException(
           FriendFailureKind.offline,
-          'Bạn đang offline. Hãy kết nối mạng và thử lại.',
+          tr('Bạn đang offline. Hãy kết nối mạng và thử lại.'),
         );
       }
       if (generation != _generation || !mounted) return;
@@ -332,7 +333,8 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
             ? FriendSearchPhase.notFound
             : FriendSearchPhase.found,
         result: result,
-        message: result == null ? 'Không tìm thấy tài khoản phù hợp.' : null,
+        message:
+            result == null ? tr('Không tìm thấy tài khoản phù hợp.') : null,
       );
     } catch (error) {
       if (generation != _generation || !mounted) return;
@@ -357,9 +359,9 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
     state = state.copyWith(isSending: true, message: null);
     try {
       if (!await _networkAvailable()) {
-        throw const FriendException(
+        throw FriendException(
           FriendFailureKind.offline,
-          'Bạn đang offline. Hãy kết nối mạng và thử lại.',
+          tr('Bạn đang offline. Hãy kết nối mạng và thử lại.'),
         );
       }
       if (generation != _generation || !mounted) return;
@@ -384,7 +386,7 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
           updatedAt: result.updatedAt,
         ),
         message: relationship == FriendRelationshipState.outgoingPending
-            ? 'Đã gửi lời mời kết bạn.'
+            ? tr('Đã gửi lời mời kết bạn.')
             : null,
       );
       try {
@@ -443,16 +445,16 @@ String? validateFriendSearchQuery(FriendSearchMethod method, String value) {
     FriendSearchMethod.username =>
       RegExp(r'^[a-z0-9_]{3,20}$').hasMatch(normalized)
           ? null
-          : 'Username gồm 3–20 ký tự: chữ thường, số hoặc dấu gạch dưới.',
+          : tr('Username gồm 3–20 ký tự: chữ thường, số hoặc dấu gạch dưới.'),
     FriendSearchMethod.email => normalized.length <= 320 &&
             RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalized)
         ? null
-        : 'Email chưa đúng định dạng. Ví dụ: ban@example.com',
+        : tr('Email chưa đúng định dạng. Ví dụ: ban@example.com'),
     FriendSearchMethod.phone =>
       RegExp(r'^[+0-9\s().-]+$').hasMatch(value.trim()) &&
               RegExp(r'^0[0-9]{9}$').hasMatch(normalized)
           ? null
-          : 'Nhập số Việt Nam gồm 10 số hoặc dạng +84.',
+          : tr('Nhập số Việt Nam gồm 10 số hoặc dạng +84.'),
   };
 }
 
@@ -460,31 +462,32 @@ String friendErrorMessage(Object error) {
   if (error is FriendException) {
     return switch (error.kind) {
       FriendFailureKind.offline =>
-        'Bạn đang offline. Hãy kết nối mạng và thử lại.',
+        tr('Bạn đang offline. Hãy kết nối mạng và thử lại.'),
       FriendFailureKind.rateLimited =>
-        'Bạn tìm kiếm quá nhanh. Hãy chờ một phút rồi thử lại.',
+        tr('Bạn tìm kiếm quá nhanh. Hãy chờ một phút rồi thử lại.'),
       FriendFailureKind.unauthenticated =>
-        'Phiên đăng nhập đã thay đổi. Hãy mở lại mục Bạn bè.',
-      FriendFailureKind.selfRequest => 'Bạn không thể tự kết bạn với mình.',
+        tr('Phiên đăng nhập đã thay đổi. Hãy mở lại mục Bạn bè.'),
+      FriendFailureKind.selfRequest => tr('Bạn không thể tự kết bạn với mình.'),
       FriendFailureKind.contactNotVerified =>
-        'Thông tin liên hệ chưa được xác minh.',
+        tr('Thông tin liên hệ chưa được xác minh.'),
       FriendFailureKind.phoneConflict =>
-        'Số điện thoại tài khoản khác số đã lưu trong hồ sơ.',
-      FriendFailureKind.alreadyAccepted => 'Hai bạn đã là bạn bè.',
-      FriendFailureKind.incomingPending => 'Người này đã gửi lời mời cho bạn.',
+        tr('Số điện thoại tài khoản khác số đã lưu trong hồ sơ.'),
+      FriendFailureKind.alreadyAccepted => tr('Hai bạn đã là bạn bè.'),
+      FriendFailureKind.incomingPending =>
+        tr('Người này đã gửi lời mời cho bạn.'),
       FriendFailureKind.staleRequest ||
       FriendFailureKind.conflict =>
-        'Trạng thái lời mời đã thay đổi. Hãy tìm lại.',
+        tr('Trạng thái lời mời đã thay đổi. Hãy tìm lại.'),
       FriendFailureKind.invalidUsername ||
       FriendFailureKind.invalidEmail ||
       FriendFailureKind.invalidPhone ||
       FriendFailureKind.invalidInput =>
-        'Thông tin tìm kiếm chưa hợp lệ.',
+        tr('Thông tin tìm kiếm chưa hợp lệ.'),
       FriendFailureKind.userNotFound ||
       FriendFailureKind.notFound =>
-        'Không tìm thấy tài khoản phù hợp.',
-      _ => 'Chưa thể kết nối dịch vụ Bạn bè. Hãy thử lại.',
+        tr('Không tìm thấy tài khoản phù hợp.'),
+      _ => tr('Chưa thể kết nối dịch vụ Bạn bè. Hãy thử lại.'),
     };
   }
-  return 'Chưa thể kết nối dịch vụ Bạn bè. Hãy thử lại.';
+  return tr('Chưa thể kết nối dịch vụ Bạn bè. Hãy thử lại.');
 }

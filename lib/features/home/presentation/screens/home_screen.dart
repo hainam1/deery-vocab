@@ -9,6 +9,8 @@ import '../../../../shared/widgets/gold_coin_icon.dart';
 import '../../../../shared/navigation/bottom_nav_bar.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/sticker_button.dart';
+import '../../../pet_shop/presentation/providers/shop_provider.dart';
+import '../../../pet_shop/presentation/widgets/pet_stage.dart';
 import '../../../settings/presentation/providers/current_user_profile_provider.dart';
 import '../providers/home_provider.dart';
 import '../providers/streak_flame_provider.dart';
@@ -16,6 +18,7 @@ import '../providers/period_yuzu_leaderboard_provider.dart';
 import '../../../mini_games/presentation/providers/lesson_session_provider.dart';
 import '../widgets/lesson_map_winding_path.dart';
 import '../widgets/mini_leaderboard_podium.dart';
+import '../../../../core/i18n/tr.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -79,6 +82,7 @@ class HomeScreen extends ConsumerWidget {
                     balance: state?.yuzuBalance,
                     pendingYuzu: pendingYuzu,
                     streakDays: streakDays,
+                    petLoadout: ref.watch(petLoadoutProvider),
                     onLightFlame: state == null || flameAction.isLoading
                         ? null
                         : () => _lightFlame(context, ref),
@@ -134,8 +138,8 @@ Future<void> _lightFlame(BuildContext context, WidgetRef ref) async {
     if (!context.mounted || result == null) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(result.incremented
-          ? 'Đã thắp lửa! Chuỗi học: ${result.streakDays} ngày.'
-          : 'Hôm nay bạn đã thắp lửa hoặc hoàn thành bài học rồi.'),
+          ? tr('Đã thắp lửa! Chuỗi học: {0} ngày.', [result.streakDays])
+          : tr('Hôm nay bạn đã thắp lửa hoặc hoàn thành bài học rồi.')),
     ));
   } catch (error) {
     if (!context.mounted) return;
@@ -143,8 +147,9 @@ Future<void> _lightFlame(BuildContext context, WidgetRef ref) async {
         error is PostgrestException && error.code == 'PGRST202';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(missingBackend
-          ? 'Tính năng thắp lửa chưa được cập nhật trên máy chủ. Vui lòng thử lại sau.'
-          : 'Chưa thắp lửa được. Kiểm tra kết nối và thử lại.'),
+          ? tr(
+              'Tính năng thắp lửa chưa được cập nhật trên máy chủ. Vui lòng thử lại sau.')
+          : tr('Chưa thắp lửa được. Kiểm tra kết nối và thử lại.')),
     ));
   }
 }
@@ -160,10 +165,10 @@ class _HomeTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
-            'Trang chủ',
-            style: TextStyle(
+            tr('Trang chủ'),
+            style: const TextStyle(
               fontFamily: 'Nunito',
               fontSize: 24,
               fontWeight: FontWeight.w900,
@@ -178,7 +183,7 @@ class _HomeTopBar extends StatelessWidget {
           child: StickerButton(
             key: const Key('home-settings-button'),
             onPressed: () => context.push('/settings'),
-            semanticLabel: 'Cài đặt',
+            semanticLabel: tr('Cài đặt'),
             icon: const Icon(Icons.settings_rounded, size: 24),
             radius: 14,
             padding: EdgeInsets.zero,
@@ -198,6 +203,7 @@ class _HomeWelcomeCard extends StatelessWidget {
     required this.pendingYuzu,
     required this.streakDays,
     required this.onLightFlame,
+    required this.petLoadout,
   });
 
   final String? displayName;
@@ -206,6 +212,7 @@ class _HomeWelcomeCard extends StatelessWidget {
   final int pendingYuzu;
   final int streakDays;
   final VoidCallback? onLightFlame;
+  final Map<String, String> petLoadout;
 
   @override
   Widget build(BuildContext context) {
@@ -248,8 +255,10 @@ class _HomeWelcomeCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Semantics(
-                    label: 'Chuỗi $streakDays ngày'
-                        '${pendingYuzu > 0 ? ', đang chờ đồng bộ' : ''}',
+                    label: tr('Chuỗi {0} ngày{1}', [
+                      streakDays,
+                      pendingYuzu > 0 ? tr(', đang chờ đồng bộ') : ''
+                    ]),
                     child: Text.rich(
                       TextSpan(children: [
                         TextSpan(
@@ -260,9 +269,9 @@ class _HomeWelcomeCard extends StatelessWidget {
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        const TextSpan(
-                          text: 'ngày học liên tục',
-                          style: TextStyle(
+                        TextSpan(
+                          text: tr('ngày học liên tục'),
+                          style: const TextStyle(
                             color: AppColors.ink,
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -313,6 +322,8 @@ class _HomeWelcomeCard extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 14),
+              _HomePet(loadout: petLoadout),
               const SizedBox(height: 16),
               if (largeText) ...[
                 streakBadge,
@@ -334,6 +345,60 @@ class _HomeWelcomeCard extends StatelessWidget {
   }
 }
 
+class _HomePet extends StatelessWidget {
+  const _HomePet({required this.loadout});
+
+  final Map<String, String> loadout;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('home-pet'),
+        height: 170,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.ink, width: 2),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PetStage(loadout: loadout),
+            // Practice matches work without friends, so the arena must be
+            // reachable even where the Friends tab is not available.
+            Positioned(
+              left: 10,
+              top: 10,
+              child: StickerButton(
+                key: const Key('home-pet-arena'),
+                label: tr('Đấu trường'),
+                minHeight: 48,
+                fontSize: 14,
+                surfaceColor: AppColors.softWhite,
+                borderColor: AppColors.ink,
+                icon: const Icon(Icons.sports_esports_rounded),
+                onPressed: () => context.push('/solo-arena'),
+              ),
+            ),
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: StickerButton(
+                key: const Key('home-pet-wardrobe'),
+                label: tr('Thay đồ'),
+                minHeight: 48,
+                fontSize: 14,
+                surfaceColor: AppColors.softWhite,
+                borderColor: AppColors.ink,
+                icon: const Icon(Icons.checkroom_rounded),
+                onPressed: () => context.go('/pet-shop'),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
 class _HomeGreeting extends StatelessWidget {
   const _HomeGreeting({
     required this.displayName,
@@ -350,7 +415,9 @@ class _HomeGreeting extends StatelessWidget {
       children: [
         Flexible(
           child: Text(
-            'Chào ${displayName?.trim().isNotEmpty == true ? displayName : 'bạn'}!',
+            tr('Chào {0}!', [
+              displayName?.trim().isNotEmpty == true ? displayName : tr('bạn')
+            ]),
             key: const Key('home-greeting'),
             maxLines: compact ? 2 : 1,
             overflow: TextOverflow.ellipsis,
@@ -414,7 +481,9 @@ class _CoinBalanceBadge extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                balance == null ? '— xu vàng' : '$balance xu vàng',
+                balance == null
+                    ? tr('— xu vàng')
+                    : tr('{0} xu vàng', [balance]),
                 maxLines: 1,
                 style: TextStyle(
                   color: AppColors.ink,
@@ -424,7 +493,7 @@ class _CoinBalanceBadge extends StatelessWidget {
               ),
               if (pendingYuzu > 0)
                 Text(
-                  '$pendingYuzu xu vàng đang chờ đồng bộ',
+                  tr('{0} xu vàng đang chờ đồng bộ', [pendingYuzu]),
                   key: const Key('home-pending-yuzu'),
                   maxLines: 1,
                   style: const TextStyle(
@@ -463,7 +532,7 @@ class _LightTheFlameButton extends StatelessWidget {
       width: width,
       height: compact ? 48 : 58,
       child: StickerButton(
-        label: 'Thắp lửa',
+        label: tr('Thắp lửa'),
         onPressed: onPressed,
         surfaceColor: AppColors.duoGreen,
         textColor: Colors.white,
@@ -519,7 +588,7 @@ class _BobbingFlameIconState extends State<_BobbingFlameIcon>
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Lửa chuỗi học',
+      label: tr('Lửa chuỗi học'),
       child: AnimatedBuilder(
         animation: _controller,
         child: Image.asset(
@@ -558,14 +627,10 @@ class _NotificationButton extends StatelessWidget {
           dimension: 48,
           child: StickerButton(
             key: const Key('home-notification-button'),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Trung tâm thông báo đang được hoàn thiện.'),
-              ),
-            ),
+            onPressed: () => context.push('/notifications'),
             semanticLabel: unread == 0
-                ? 'Thông báo, không có thông báo chưa đọc'
-                : 'Thông báo, $unread thông báo chưa đọc',
+                ? tr('Thông báo, không có thông báo chưa đọc')
+                : tr('Thông báo, {0} thông báo chưa đọc', [unread]),
             icon: const Icon(Icons.notifications_none_rounded, size: 24),
             surfaceColor: AppColors.softWhite,
             radius: 14,
@@ -618,7 +683,8 @@ class _OfflineNotice extends StatelessWidget {
         border: Border.all(color: AppColors.ink, width: 1.5),
       ),
       child: Text(
-        'Đang offline · dữ liệu Home cập nhật lần cuối ${_formatTime(updatedAt)}',
+        tr('Đang offline · dữ liệu Home cập nhật lần cuối {0}',
+            [_formatTime(updatedAt)]),
         style: const TextStyle(
           color: AppColors.ink,
           fontWeight: FontWeight.w800,
@@ -645,13 +711,13 @@ class _HomeLoadError extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
-              'Chưa tải được dữ liệu Home.',
-              style: TextStyle(fontWeight: FontWeight.w800),
+              tr('Chưa tải được dữ liệu Home.'),
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+          TextButton(onPressed: onRetry, child: Text(tr('Thử lại'))),
         ],
       ),
     );

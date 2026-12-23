@@ -56,6 +56,35 @@ void main() {
     expect(gateway.requestedPhone, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a server without contact sharing still shows the email',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountContactProvider.overrideWith(
+            (ref) => AccountContactNotifier(
+              repository: _Repository(friendVisibilityAvailable: false),
+              phoneGateway: _PhoneGateway(),
+            ),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: AccountContactSection()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('owner@example.com'), findsOneWidget);
+    expect(find.byKey(const Key('change-email-tile')), findsOneWidget);
+    expect(
+      find.byKey(const Key('show-email-to-friends-switch')),
+      findsNothing,
+    );
+  });
 }
 
 class _PhoneGateway implements AccountPhoneVerificationGateway {
@@ -77,15 +106,20 @@ class _PhoneGateway implements AccountPhoneVerificationGateway {
 }
 
 class _Repository implements AccountContactRepository {
+  _Repository({this.friendVisibilityAvailable = true});
+
+  final bool friendVisibilityAvailable;
+
   @override
   Future<AccountContactSettings> load() async {
-    return const AccountContactSettings(
+    return AccountContactSettings(
       email: 'owner@example.com',
       phone: '+84987654321',
       emailConfirmed: true,
       phoneConfirmed: true,
       showEmailToFriends: false,
       showPhoneToFriends: false,
+      friendVisibilityAvailable: friendVisibilityAvailable,
     );
   }
 

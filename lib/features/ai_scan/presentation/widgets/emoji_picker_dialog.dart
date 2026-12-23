@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/i18n/tr.dart';
 
 class EmojiItem {
   const EmojiItem({
@@ -106,7 +107,7 @@ class _EmojiPickerDialogState extends State<EmojiPickerDialog> {
       final results = <EmojiItem>[];
       for (final item in kAllEmojis) {
         if (seen.contains(item.emoji)) continue;
-        final normName = _normalize(item.name);
+        final normName = _normalize('${item.name} ${tr(item.name)}');
         final normKeywords = _normalize(item.keywords);
         if (normName.contains(normalizedQuery) ||
             normKeywords.contains(normalizedQuery) ||
@@ -231,7 +232,7 @@ class _EmojiPickerDialogState extends State<EmojiPickerDialog> {
                           onPressed: () => _searchController.clear(),
                         )
                       : null,
-                  hintText: 'Tìm kiếm: mèo, cờ vn, sách, tim, bơ, sao...',
+                  hintText: tr('Tìm kiếm: mèo, cờ vn, sách, tim, bơ, sao...'),
                   hintStyle: const TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 12.5,
@@ -257,7 +258,7 @@ class _EmojiPickerDialogState extends State<EmojiPickerDialog> {
                       child: ActionChip(
                         avatar: const Icon(Icons.block_rounded,
                             size: 14, color: Color(0xFFC2410C)),
-                        label: const Text('Không dùng'),
+                        label: Text(tr('Không dùng')),
                         backgroundColor: const Color(0xFFFFE3DB),
                         side: const BorderSide(
                           color: AppColors.ink,
@@ -279,7 +280,7 @@ class _EmojiPickerDialogState extends State<EmojiPickerDialog> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
-                          label: Text(category),
+                          label: Text(tr(category)),
                           selected: _selectedCategory == category,
                           selectedColor: AppColors.lime,
                           backgroundColor: Colors.white,
@@ -325,7 +326,7 @@ class _EmojiPickerDialogState extends State<EmojiPickerDialog> {
                             const Text('🔍', style: TextStyle(fontSize: 32)),
                             const SizedBox(height: 8),
                             Text(
-                              'Không tìm thấy icon nào cho "$_searchQuery"',
+                              tr('Không tìm thấy icon nào cho "{0}"', [_searchQuery]),
                               style: const TextStyle(
                                 fontFamily: 'Nunito',
                                 fontSize: 13,
@@ -355,7 +356,7 @@ class _EmojiPickerDialogState extends State<EmojiPickerDialog> {
                           final isSelected = item.emoji == widget.currentEmoji;
 
                           return Tooltip(
-                            message: item.name,
+                            message: tr(item.name),
                             child: Material(
                               color: isSelected ? AppColors.mint : Colors.white,
                               shape: RoundedRectangleBorder(

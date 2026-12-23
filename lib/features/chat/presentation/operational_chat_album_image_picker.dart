@@ -12,6 +12,7 @@ import '../../library/domain/entities/photo_note.dart';
 import '../../library/domain/entities/photo_note_snapshot.dart';
 import '../../library/presentation/providers/library_provider.dart';
 import '../domain/operational_chat.dart';
+import '../../../core/i18n/tr.dart';
 
 const _allLibraryPhotos = '__all_library_photos__';
 
@@ -96,9 +97,9 @@ class _OperationalChatAlbumImagePickerState
                 children: [
                   const _PickerHeader(),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Chọn trong tất cả ảnh hoặc lọc theo Album. Mỗi tin nhắn chỉ gửi một ảnh.',
-                    style: TextStyle(
+                  Text(
+                    tr('Chọn trong tất cả ảnh hoặc lọc theo Album. Mỗi tin nhắn chỉ gửi một ảnh.'),
+                    style: const TextStyle(
                       fontFamily: 'Nunito',
                       fontSize: 13.5,
                       height: 1.35,
@@ -112,9 +113,9 @@ class _OperationalChatAlbumImagePickerState
                       color: AppColors.duoOrange,
                       backgroundColor: AppColors.paleGold,
                     ),
-                    error: (_, __) => const _PickerMessage(
+                    error: (_, __) => _PickerMessage(
                       icon: Icons.cloud_off_rounded,
-                      text: 'Không đọc được Album trên máy.',
+                      text: tr('Không đọc được Album trên máy.'),
                     ),
                     data: (rows) => _AlbumSelector(
                       albums: rows,
@@ -151,10 +152,10 @@ class _OperationalChatAlbumImagePickerState
         : ref.watch(libraryAlbumPhotoNotesProvider(selectedAlbum));
     return notes.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, __) => const Center(
+      error: (_, __) => Center(
         child: _PickerMessage(
           icon: Icons.broken_image_outlined,
-          text: 'Không đọc được ảnh trong Album.',
+          text: tr('Không đọc được ảnh trong Album.'),
         ),
       ),
       data: (rows) => rows.isEmpty
@@ -162,8 +163,8 @@ class _OperationalChatAlbumImagePickerState
               child: _PickerMessage(
                 icon: Icons.photo_library_outlined,
                 text: selectedAlbum == _allLibraryPhotos
-                    ? 'Thư viện chưa có ảnh từ vựng để chia sẻ.'
-                    : 'Album này chưa có ảnh từ vựng.',
+                    ? tr('Thư viện chưa có ảnh từ vựng để chia sẻ.')
+                    : tr('Album này chưa có ảnh từ vựng.'),
               ),
             )
           : GridView.builder(
@@ -203,10 +204,10 @@ class _PickerHeader extends StatelessWidget {
           child: const Icon(Icons.photo_library_rounded, color: AppColors.ink),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Text(
-            'Chọn một ảnh từ Thư viện',
-            style: TextStyle(
+            tr('Chọn một ảnh từ Thư viện'),
+            style: const TextStyle(
               fontFamily: 'Nunito',
               fontSize: 20,
               fontWeight: FontWeight.w900,
@@ -227,7 +228,7 @@ class _PickerHeader extends StatelessWidget {
           ),
           child: IconButton(
             key: const Key('chat-album-picker-close'),
-            tooltip: 'Đóng',
+            tooltip: tr('Đóng'),
             onPressed: () => Navigator.of(context).pop(),
             style: IconButton.styleFrom(
               shape: RoundedRectangleBorder(
@@ -313,7 +314,7 @@ class _AlbumSelector extends StatelessWidget {
         color: AppColors.ink,
       ),
       decoration: InputDecoration(
-        labelText: 'Nguồn ảnh trong Thư viện',
+        labelText: tr('Nguồn ảnh trong Thư viện'),
         labelStyle: const TextStyle(
           fontFamily: 'Nunito',
           fontWeight: FontWeight.w800,
@@ -341,8 +342,8 @@ class _AlbumSelector extends StatelessWidget {
           value: _allLibraryPhotos,
           child: Text(
             allPhotoCount == null
-                ? '🖼️ Tất cả ảnh'
-                : '🖼️ Tất cả ảnh ($allPhotoCount)',
+                ? tr('🖼️ Tất cả ảnh')
+                : tr('🖼️ Tất cả ảnh ({0})', [allPhotoCount]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -386,7 +387,7 @@ class _PhotoNoteTile extends ConsumerWidget {
         return _PhotoTileFrame(
           child: Semantics(
             button: true,
-            label: 'Chọn ảnh ${note.title}',
+            label: tr('Chọn ảnh {0}', [note.title]),
             child: InkWell(
               key: ValueKey('chat-album-photo-${note.id}'),
               onTap: bytes.hasValue
@@ -534,7 +535,7 @@ class _UnavailableTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '$title\nẢnh không có trên máy này.',
+                  tr('{0}\nẢnh không có trên máy này.', [title]),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontFamily: 'Nunito',

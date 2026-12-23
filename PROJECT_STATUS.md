@@ -1,6 +1,6 @@
 # Deery Vocab — Project Status
 
-> Last verified: 2026-10-07 (GitHub Home source integration; verification details in docs/github-home-sync-2026-10-07.md)
+> Last verified: 2026-12-23 trên Supabase cục bộ, Flutter Web và máy ảo Android; Staging, Production và điện thoại thật chưa chạy. Chi tiết: [db_status.md](db_status.md). Bản web: [docs/web_sync_contract.md](docs/web_sync_contract.md)
 > Phạm vi: trạng thái implementation hiện tại, khoảng trống và công việc tiếp
 > theo. Code và test là nguồn sự thật khi có khác biệt.
 
@@ -45,9 +45,12 @@ startup config + local onboarding cache
 | Storage album | Đã test local | SQLite Library, detail, Trash, media recovery và explicit cloud restore | Web scan durability; kiểm thử thiết bị bản ghép |
 | Settings | Một phần | Profile, đăng xuất, Cloud Backup consent/backfill; đã sửa Material regression | Đổi/xác nhận email và SĐT; hai công tắc chỉ cho bạn bè xem liên hệ; theme/thanh toán |
 | Friends | Username-first local; backend Exact-Staging verified | UI exact username, request/accept/reject, owner-scoped cache, Realtime invalidation, accepted list và Chat handoff | Giữ tìm kiếm username-only; thêm đọc liên hệ được chủ tài khoản cho phép chỉ giữa bạn bè đã chấp nhận |
-| Pet shop | Scaffold UI | Route và coming-soon UI | Provider, business flow và persistence end-to-end |
-| Mini-games | Source tích hợp | Hai game ảnh, session SQLite, mastery và result sync | Nghiệm thu bản tích hợp; Solo Arena vẫn scaffold |
-| Chat/Notifications | Chat có implementation local | Hộp thư, dịch/correction, ảnh Album và offline outbox | Notifications và các backend audit gate còn lại |
+| Cửa hàng và thú cưng | Đã test local | 25 vật phẩm, thử đồ, mua, mặc, lịch sử xu; thú cưng hiện ở Home và Đấu trường | Migration lên Staging/Production |
+| Đấu trường | Đã test local | Đấu tập với máy, thách đấu bạn bè có cược, 4 kỹ năng, xem lại từ | Migration; bạn bè còn khóa ngoài Staging |
+| Thông báo | Đã test local | Chuông, danh sách, cập nhật tức thì | Push notification ra ngoài app |
+| Ngôn ngữ giao diện | Đã test local | 7 ngôn ngữ, mặc định theo máy, chọn ở đăng nhập, onboarding và Cài đặt | Người bản ngữ duyệt bản dịch |
+| Mini-games | Source tích hợp | Hai game ảnh, session SQLite, mastery và result sync | Nghiệm thu bản tích hợp |
+| Chat | Có implementation local | Hộp thư, dịch/correction, ảnh Album và offline outbox | Các backend audit gate còn lại |
 | Payment | Chưa tích hợp | Entitlement/gói hiện gắn theo tài khoản và ngày hết hạn | SDK/webhook; lịch sử liên hệ/ưu đãi; giữ gói hiện tại khi đổi và dùng liên hệ mới ở lần gia hạn |
 
 Chi tiết implementation của AI Scan nằm trong
@@ -69,8 +72,9 @@ gói/ưu đãi khi đổi liên hệ nằm trong
 | `/storage` | Library album, detail và Trash từ SQLite |
 | `/scan` | AI Scan bottom sheet |
 | `/scan-overlay` | Màn kết quả riêng, không phải flow mặc định |
-| `/solo-arena` | Solo Arena scaffold |
-| `/pet-shop` | Pet Shop coming soon |
+| `/solo-arena`, `/solo-arena/:matchId` | Sảnh đấu và trận đấu |
+| `/pet-shop` | Cửa hàng |
+| `/notifications` | Thông báo |
 | `/friends` | Quản lý lời mời, danh sách bạn bè và Chat handoff; chỉ bật bằng `FRIENDS_ENABLED` trên exact Staging |
 | `/settings` | Cài đặt và đăng xuất |
 

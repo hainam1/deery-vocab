@@ -5,6 +5,7 @@ import '../domain/lesson_game.dart';
 import '../domain/lesson_session.dart';
 import 'lesson_question_builder.dart';
 import 'lesson_source_builder.dart';
+import '../../../core/i18n/tr.dart';
 
 enum LessonFlowPhase {
   loading,
@@ -354,7 +355,7 @@ final class LessonSessionController extends ChangeNotifier {
       if (original == null ||
           original.status != LessonSessionStatus.completed ||
           !original.mastery.isComplete) {
-        throw StateError('Bài gốc chưa hoàn thành để mở lượt chơi lại.');
+        throw StateError(tr('Bài gốc chưa hoàn thành để mở lượt chơi lại.'));
       }
       final rewardedReplay = await _store.getRewardedReplay(
         userId: request.userId,

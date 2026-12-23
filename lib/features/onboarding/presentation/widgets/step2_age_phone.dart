@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../auth/domain/account_phone.dart';
 import '../providers/onboarding_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class Step2AgePhone extends ConsumerStatefulWidget {
   const Step2AgePhone({super.key});
@@ -48,14 +49,15 @@ class _Step2AgePhoneState extends ConsumerState<Step2AgePhone> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(
+        SizedBox(
           height: 0,
-          child: Text('Thông tin độ tuổi', style: TextStyle(fontSize: 0)),
+          child: Text(tr('Thông tin độ tuổi'),
+              style: const TextStyle(fontSize: 0)),
         ),
         // Step Title Header
-        const Text(
-          '3. Độ tuổi của bạn 🎂',
-          style: TextStyle(
+        Text(
+          tr('3. Độ tuổi của bạn 🎂'),
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
@@ -66,7 +68,7 @@ class _Step2AgePhoneState extends ConsumerState<Step2AgePhone> {
 
         // Age Label & Field
         _buildFieldLabel(
-          label: 'Tuổi của bạn',
+          label: tr('Tuổi của bạn'),
           icon: Icons.cake_outlined,
           badgeColor: AppColors.yellow,
         ),
@@ -97,7 +99,7 @@ class _Step2AgePhoneState extends ConsumerState<Step2AgePhone> {
         if (accountSmsVerificationEnabled) ...[
           const SizedBox(height: 16),
           _buildFieldLabel(
-            label: 'Số điện thoại liên hệ',
+            label: tr('Số điện thoại liên hệ'),
             icon: Icons.phone_iphone_rounded,
             badgeColor: AppColors.lime,
           ),
@@ -158,12 +160,12 @@ class _Step2AgePhoneState extends ConsumerState<Step2AgePhone> {
                   : const Icon(Icons.sms_outlined),
               label: Text(
                 state.phoneVerified
-                    ? 'Số điện thoại đã xác nhận'
+                    ? tr('Số điện thoại đã xác nhận')
                     : _resendSeconds > 0
-                        ? 'Gửi lại mã sau ${_resendSeconds}s'
+                        ? tr('Gửi lại mã sau {0}s', [_resendSeconds])
                         : state.phoneVerificationSent
-                            ? 'Gửi lại mã SMS'
-                            : 'Gửi mã SMS',
+                            ? tr('Gửi lại mã SMS')
+                            : tr('Gửi mã SMS'),
               ),
             ),
           ),
@@ -180,7 +182,7 @@ class _Step2AgePhoneState extends ConsumerState<Step2AgePhone> {
                 LengthLimitingTextInputFormatter(6),
               ],
               decoration: _inputDecoration(
-                hintText: 'Mã xác nhận gồm 6 số',
+                hintText: tr('Mã xác nhận gồm 6 số'),
                 errorText: state.fieldErrors['phoneCode'],
               ),
               onFieldSubmitted: state.isBusy
@@ -198,8 +200,8 @@ class _Step2AgePhoneState extends ConsumerState<Step2AgePhone> {
                     : () => notifier.verifyPhoneCode(_codeController.text),
                 child: Text(
                   state.isVerifyingPhone
-                      ? 'Đang xác nhận...'
-                      : 'Xác nhận số điện thoại',
+                      ? tr('Đang xác nhận...')
+                      : tr('Xác nhận số điện thoại'),
                 ),
               ),
             ),

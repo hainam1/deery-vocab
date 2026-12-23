@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/i18n/tr.dart';
 
 /// Displays a user photo with a neutral silhouette as the fallback.
 class AppUserAvatar extends StatelessWidget {
@@ -32,7 +33,9 @@ class AppUserAvatar extends StatelessWidget {
 
     return Semantics(
       image: true,
-      label: url == null ? 'Chưa có ảnh đại diện' : 'Ảnh đại diện người dùng',
+      label: url == null
+          ? tr('Chưa có ảnh đại diện')
+          : tr('Ảnh đại diện người dùng'),
       child: Container(
         width: size,
         height: size,

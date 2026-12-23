@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../domain/friend_phone_verification.dart';
 import '../providers/friends_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 Future<bool> showFriendPhoneVerificationDialog(
   BuildContext context, {
@@ -70,7 +71,7 @@ class _FriendPhoneVerificationDialogState
     if (_busy || challenge == null) return;
     final token = _otpController.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(token)) {
-      setState(() => _error = 'Mã xác minh gồm đúng 6 chữ số.');
+      setState(() => _error = tr('Mã xác minh gồm đúng 6 chữ số.'));
       return;
     }
     setState(() {
@@ -98,7 +99,7 @@ class _FriendPhoneVerificationDialogState
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppColors.ink, width: 2.5),
       ),
-      title: const Text('Xác minh số điện thoại'),
+      title: Text(tr('Xác minh số điện thoại')),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Column(
@@ -107,8 +108,9 @@ class _FriendPhoneVerificationDialogState
           children: [
             Text(
               challenge == null
-                  ? 'Mã OTP sẽ được gửi đến số điện thoại đã lưu trong hồ sơ của bạn.'
-                  : 'Nhập mã OTP đã gửi đến ${challenge.maskedPhone}.',
+                  ? tr(
+                      'Mã OTP sẽ được gửi đến số điện thoại đã lưu trong hồ sơ của bạn.')
+                  : tr('Nhập mã OTP đã gửi đến {0}.', [challenge.maskedPhone]),
             ),
             if (challenge != null) ...[
               const SizedBox(height: 16),
@@ -124,10 +126,10 @@ class _FriendPhoneVerificationDialogState
                   FilteringTextInputFormatter.digitsOnly,
                   LengthLimitingTextInputFormatter(6),
                 ],
-                decoration: const InputDecoration(
-                  labelText: 'Mã xác minh',
+                decoration: InputDecoration(
+                  labelText: tr('Mã xác minh'),
                   hintText: '000000',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
                 onSubmitted: (_) => _verify(),
               ),
@@ -156,7 +158,7 @@ class _FriendPhoneVerificationDialogState
         TextButton(
           key: const Key('friend-phone-verification-cancel'),
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Hủy'),
+          child: Text(tr('Hủy')),
         ),
         FilledButton(
           key: Key(
@@ -169,7 +171,7 @@ class _FriendPhoneVerificationDialogState
               : challenge == null
                   ? _requestCode
                   : _verify,
-          child: Text(challenge == null ? 'Gửi mã OTP' : 'Xác minh'),
+          child: Text(challenge == null ? tr('Gửi mã OTP') : tr('Xác minh')),
         ),
       ],
     );

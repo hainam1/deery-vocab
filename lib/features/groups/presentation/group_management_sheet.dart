@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../domain/group_models.dart';
 import 'group_learning_provider.dart';
 import 'group_management_provider.dart';
+import '../../../core/i18n/tr.dart';
 
 Future<void> showGroupManagementSheet(
   BuildContext context, {
@@ -61,7 +62,7 @@ class _GroupManagementSheet extends ConsumerWidget {
             dimension: 48,
             child: IconButton(
               key: const Key('group-dashboard-chat'),
-              tooltip: 'Mở chat nhóm',
+              tooltip: tr('Mở chat nhóm'),
               onPressed: state.isMutating
                   ? null
                   : () async {
@@ -96,7 +97,7 @@ class _GroupManagementSheet extends ConsumerWidget {
             dimension: 48,
             child: IconButton(
               key: const Key('group-dashboard-close'),
-              tooltip: 'Đóng bảng quản lý',
+              tooltip: tr('Đóng bảng quản lý'),
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.close_rounded),
             ),
@@ -120,9 +121,9 @@ class _GroupManagementSheet extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                 children: [
                   if (group.status == LearningGroupStatus.archived)
-                    const _DashboardNotice(
-                      text:
-                          'Lớp đã lưu trữ. Chat và thao tác quản lý ở chế độ chỉ đọc.',
+                    _DashboardNotice(
+                      text: tr(
+                          'Lớp đã lưu trữ. Chat và thao tác quản lý ở chế độ chỉ đọc.'),
                     ),
                   if (state.message != null)
                     _DashboardNotice(text: state.message!, isError: true),
@@ -131,9 +132,9 @@ class _GroupManagementSheet extends ConsumerWidget {
                   if (state.offlineFallback)
                     _DashboardNotice(
                       text: state.refreshedAt == null
-                          ? 'Đang xem dữ liệu đã lưu trên máy.'
-                          : 'Đang xem dữ liệu đã lưu lúc '
-                              '${_dateTime(state.refreshedAt!.toLocal())}.',
+                          ? tr('Đang xem dữ liệu đã lưu trên máy.')
+                          : tr('Đang xem dữ liệu đã lưu lúc {0}.',
+                              [_dateTime(state.refreshedAt!.toLocal())]),
                     ),
                   _StatsCard(state: state),
                   const SizedBox(height: 12),
@@ -156,7 +157,7 @@ class _GroupManagementSheet extends ConsumerWidget {
                     const SizedBox(height: 16),
                   ],
                   _SectionHeader(
-                    title: 'Nhiệm vụ hệ thống',
+                    title: tr('Nhiệm vụ hệ thống'),
                     trailing: canManage
                         ? SizedBox(
                             height: 48,
@@ -169,7 +170,7 @@ class _GroupManagementSheet extends ConsumerWidget {
                                         learningNotifier,
                                       ),
                               icon: const Icon(Icons.add_task_rounded),
-                              label: const Text('Giao bài'),
+                              label: Text(tr('Giao bài')),
                             ),
                           )
                         : learning.isRefreshing
@@ -188,7 +189,7 @@ class _GroupManagementSheet extends ConsumerWidget {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else if (learning.tasks.isEmpty)
-                    const _EmptySection(text: 'Chưa có nhiệm vụ học từ nào.')
+                    _EmptySection(text: tr('Chưa có nhiệm vụ học từ nào.'))
                   else
                     for (final task in learning.tasks)
                       _SystemTaskCard(
@@ -201,7 +202,7 @@ class _GroupManagementSheet extends ConsumerWidget {
                       ),
                   if (isOwner) ...[
                     const SizedBox(height: 16),
-                    const _SectionHeader(title: 'Tổng quan học tập'),
+                    _SectionHeader(title: tr('Tổng quan học tập')),
                     if (!learning.ready ||
                         learning.isRefreshing && learning.students.isEmpty)
                       const Padding(
@@ -209,8 +210,8 @@ class _GroupManagementSheet extends ConsumerWidget {
                         child: Center(child: CircularProgressIndicator()),
                       )
                     else if (learning.students.isEmpty)
-                      const _EmptySection(
-                          text: 'Chưa có học viên đang hoạt động.')
+                      _EmptySection(
+                          text: tr('Chưa có học viên đang hoạt động.'))
                     else
                       for (final student in learning.students)
                         _StudentLearningCard(
@@ -225,7 +226,7 @@ class _GroupManagementSheet extends ConsumerWidget {
                   ],
                   const SizedBox(height: 16),
                   _SectionHeader(
-                    title: 'Thành viên',
+                    title: tr('Thành viên'),
                     trailing: state.isRefreshing
                         ? const SizedBox.square(
                             dimension: 22,
@@ -234,8 +235,8 @@ class _GroupManagementSheet extends ConsumerWidget {
                         : null,
                   ),
                   if (state.members.isEmpty)
-                    const _EmptySection(
-                        text: 'Chưa tải được danh sách thành viên.')
+                    _EmptySection(
+                        text: tr('Chưa tải được danh sách thành viên.'))
                   else
                     for (final member in state.members)
                       _MemberCard(
@@ -262,7 +263,7 @@ class _GroupManagementSheet extends ConsumerWidget {
                       ),
                   const SizedBox(height: 16),
                   _SectionHeader(
-                    title: 'Thông báo',
+                    title: tr('Thông báo'),
                     trailing: canManage
                         ? SizedBox(
                             height: 48,
@@ -273,13 +274,13 @@ class _GroupManagementSheet extends ConsumerWidget {
                                   : () =>
                                       _createAnnouncement(context, notifier),
                               icon: const Icon(Icons.add_rounded),
-                              label: const Text('Soạn'),
+                              label: Text(tr('Soạn')),
                             ),
                           )
                         : null,
                   ),
                   if (state.announcements.isEmpty)
-                    const _EmptySection(text: 'Chưa có thông báo nào.')
+                    _EmptySection(text: tr('Chưa có thông báo nào.'))
                   else
                     for (final announcement in state.announcements)
                       _AnnouncementCard(
@@ -301,15 +302,15 @@ class _GroupManagementSheet extends ConsumerWidget {
                             ? null
                             : () => _confirmArchive(context, notifier),
                         icon: const Icon(Icons.archive_outlined),
-                        label: const Text('Lưu trữ lớp'),
+                        label: Text(tr('Lưu trữ lớp')),
                       ),
                     ),
                   ],
                   if (isOwner) ...[
                     const SizedBox(height: 20),
-                    const _SectionHeader(title: 'Nhật ký quản trị'),
+                    _SectionHeader(title: tr('Nhật ký quản trị')),
                     if (state.moderationEvents.isEmpty)
-                      const _EmptySection(text: 'Chưa có hoạt động quản trị.')
+                      _EmptySection(text: tr('Chưa có hoạt động quản trị.'))
                     else
                       for (final event in state.moderationEvents)
                         _ModerationEventCard(event: event),
@@ -328,7 +329,7 @@ class _StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Tổng quan lớp học',
+        label: tr('Tổng quan lớp học'),
         child: Card(
           color: const Color(0xFFFFF3C4),
           shape: RoundedRectangleBorder(
@@ -341,9 +342,9 @@ class _StatsCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _StatChip('Đang học', state.activeStudents),
-                _StatChip('Chờ duyệt', state.pendingStudents),
-                _StatChip('Đang tắt chat', state.mutedStudents),
+                _StatChip(tr('Đang học'), state.activeStudents),
+                _StatChip(tr('Chờ duyệt'), state.pendingStudents),
+                _StatChip(tr('Đang tắt chat'), state.mutedStudents),
               ],
             ),
           ),
@@ -387,7 +388,7 @@ class _InviteActions extends StatelessWidget {
               key: const Key('group-invite-rotate'),
               onPressed: busy ? null : onRotate,
               icon: const Icon(Icons.vpn_key_outlined),
-              label: const Text('Tạo mã 7 ngày'),
+              label: Text(tr('Tạo mã 7 ngày')),
             ),
           ),
           SizedBox(
@@ -396,7 +397,7 @@ class _InviteActions extends StatelessWidget {
               key: const Key('group-invite-revoke'),
               onPressed: busy ? null : onRevoke,
               icon: const Icon(Icons.key_off_outlined),
-              label: const Text('Thu hồi mã'),
+              label: Text(tr('Thu hồi mã')),
             ),
           ),
         ],
@@ -421,12 +422,13 @@ class _InviteStatusCard extends StatelessWidget {
       ),
       child: ListTile(
         leading: Icon(active ? Icons.key_rounded : Icons.key_off_outlined),
-        title: Text(
-            active ? 'Mã mời đang hoạt động' : 'Không có mã mời hoạt động'),
+        title: Text(active
+            ? tr('Mã mời đang hoạt động')
+            : tr('Không có mã mời hoạt động')),
         subtitle: active
             ? Text(
-                'Hết hạn ${_dateTime(invite!.expiresAt!.toLocal())} · '
-                'đã dùng ${invite.useCount} lần',
+                tr('Hết hạn {0} · đã dùng {1} lần',
+                    [_dateTime(invite!.expiresAt!.toLocal()), invite.useCount]),
               )
             : null,
       ),
@@ -459,12 +461,12 @@ class _LearningSharingCard extends StatelessWidget {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           minTileHeight: 56,
-          title: const Text(
-            'Chia sẻ tiến độ từ vựng',
-            style: TextStyle(fontWeight: FontWeight.w900),
+          title: Text(
+            tr('Chia sẻ tiến độ từ vựng'),
+            style: const TextStyle(fontWeight: FontWeight.w900),
           ),
-          subtitle: const Text(
-            'Giáo viên chỉ thấy từ đã học và tổng tiến độ; không thấy ảnh, vị trí ảnh hoặc dữ liệu Vision.',
+          subtitle: Text(
+            tr('Giáo viên chỉ thấy từ đã học và tổng tiến độ; không thấy ảnh, vị trí ảnh hoặc dữ liệu Vision.'),
           ),
           value: enabled,
           onChanged: busy || !canEnable && !enabled
@@ -492,10 +494,15 @@ class _SystemTaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitle = isOwner
-        ? '${task.completedStudentCount}/${task.assignedStudentCount} học viên hoàn thành'
+        ? tr('{0}/{1} học viên hoàn thành',
+            [task.completedStudentCount, task.assignedStudentCount])
         : task.progressStatus == 'sharing_off'
-            ? 'Bật chia sẻ tiến độ để hệ thống tự cập nhật.'
-            : '${task.learnedWordCount}/${task.targetWordCount} từ · ${task.masteryPercent}%';
+            ? tr('Bật chia sẻ tiến độ để hệ thống tự cập nhật.')
+            : tr('{0}/{1} từ · {2}%', [
+                task.learnedWordCount,
+                task.targetWordCount,
+                task.masteryPercent
+              ]);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
@@ -522,13 +529,13 @@ class _SystemTaskCard extends StatelessWidget {
                     child: TextButton(
                       key: Key('group-learning-task-close-${task.id}'),
                       onPressed: busy ? null : onClose,
-                      child: const Text('Đóng'),
+                      child: Text(tr('Đóng')),
                     ),
                   ),
               ],
             ),
-            Text(
-                'Mục tiêu ${task.targetWordCount} từ · hạn ${_dateTime(task.dueAt.toLocal())}'),
+            Text(tr('Mục tiêu {0} từ · hạn {1}',
+                [task.targetWordCount, _dateTime(task.dueAt.toLocal())])),
             const SizedBox(height: 8),
             Text(subtitle),
             if (!isOwner) ...[
@@ -576,10 +583,13 @@ class _StudentLearningCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 student.sharingEnabled
-                    ? '${student.totalLearnedWordCount} từ đã học · '
-                        '${student.completedTaskCount}/${student.activeTaskCount} nhiệm vụ · '
-                        '${student.averageMasteryPercent}%'
-                    : 'Học viên chưa bật chia sẻ tiến độ.',
+                    ? tr('{0} từ đã học · {1}/{2} nhiệm vụ · {3}%', [
+                        student.totalLearnedWordCount,
+                        student.completedTaskCount,
+                        student.activeTaskCount,
+                        student.averageMasteryPercent
+                      ])
+                    : tr('Học viên chưa bật chia sẻ tiến độ.'),
               ),
               if (student.sharingEnabled) ...[
                 const SizedBox(height: 8),
@@ -595,7 +605,7 @@ class _StudentLearningCard extends StatelessWidget {
                     key: Key('group-student-vocabulary-${student.userId}'),
                     onPressed: busy ? null : onViewWords,
                     icon: const Icon(Icons.spellcheck_rounded),
-                    label: const Text('Xem từ đã học'),
+                    label: Text(tr('Xem từ đã học')),
                   ),
                 ),
               ],
@@ -679,13 +689,13 @@ class _MemberCard extends StatelessWidget {
               ),
               subtitle: Text(
                 member.username.isEmpty
-                    ? (student ? 'Học viên' : 'Giáo viên')
+                    ? (student ? tr('Học viên') : tr('Giáo viên'))
                     : '@${member.username}',
               ),
               trailing: member.isMuted
-                  ? const Tooltip(
-                      message: 'Đã tắt quyền gửi chat',
-                      child: Icon(Icons.volume_off_outlined),
+                  ? Tooltip(
+                      message: tr('Đã tắt quyền gửi chat'),
+                      child: const Icon(Icons.volume_off_outlined),
                     )
                   : null,
             ),
@@ -700,7 +710,7 @@ class _MemberCard extends StatelessWidget {
                     child: OutlinedButton(
                       key: ValueKey('group-member-reject-${member.userId}'),
                       onPressed: busy ? null : onReject,
-                      child: const Text('Từ chối'),
+                      child: Text(tr('Từ chối')),
                     ),
                   ),
                   SizedBox(
@@ -708,7 +718,7 @@ class _MemberCard extends StatelessWidget {
                     child: FilledButton(
                       key: ValueKey('group-member-approve-${member.userId}'),
                       onPressed: busy ? null : onApprove,
-                      child: const Text('Duyệt'),
+                      child: Text(tr('Duyệt')),
                     ),
                   ),
                 ],
@@ -727,7 +737,8 @@ class _MemberCard extends StatelessWidget {
                       icon: Icon(member.isMuted
                           ? Icons.volume_up_outlined
                           : Icons.volume_off_outlined),
-                      label: Text(member.isMuted ? 'Bật chat' : 'Tắt chat'),
+                      label: Text(
+                          member.isMuted ? tr('Bật chat') : tr('Tắt chat')),
                     ),
                   ),
                   SizedBox(
@@ -736,7 +747,7 @@ class _MemberCard extends StatelessWidget {
                       key: ValueKey('group-member-remove-${member.userId}'),
                       onPressed: busy ? null : onRemove,
                       icon: const Icon(Icons.person_remove_outlined),
-                      label: const Text('Loại'),
+                      label: Text(tr('Loại')),
                     ),
                   ),
                 ],
@@ -782,7 +793,7 @@ class _AnnouncementCard extends StatelessWidget {
                   dimension: 48,
                   child: IconButton(
                     key: ValueKey('group-announcement-pin-${announcement.id}'),
-                    tooltip: announcement.isPinned ? 'Bỏ ghim' : 'Ghim',
+                    tooltip: announcement.isPinned ? tr('Bỏ ghim') : tr('Ghim'),
                     onPressed: busy ? null : onPin,
                     icon: Icon(announcement.isPinned
                         ? Icons.push_pin_outlined
@@ -857,7 +868,7 @@ Future<void> _createSystemTask(
   BuildContext context,
   GroupLearningNotifier notifier,
 ) async {
-  final titleController = TextEditingController(text: 'Học từ mới');
+  final titleController = TextEditingController(text: tr('Học từ mới'));
   var targetWords = 10;
   var dueDays = 7;
   String? error;
@@ -866,7 +877,7 @@ Future<void> _createSystemTask(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('Giao nhiệm vụ hệ thống'),
+          title: Text(tr('Giao nhiệm vụ hệ thống')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -877,7 +888,7 @@ Future<void> _createSystemTask(
                   controller: titleController,
                   maxLength: 120,
                   decoration: InputDecoration(
-                    labelText: 'Tên nhiệm vụ',
+                    labelText: tr('Tên nhiệm vụ'),
                     errorText: error,
                   ),
                   onChanged: (_) {
@@ -888,11 +899,11 @@ Future<void> _createSystemTask(
                 DropdownButtonFormField<int>(
                   key: const Key('group-learning-task-target'),
                   initialValue: targetWords,
-                  decoration: const InputDecoration(labelText: 'Mục tiêu'),
+                  decoration: InputDecoration(labelText: tr('Mục tiêu')),
                   items: const [5, 10, 20, 30]
                       .map((value) => DropdownMenuItem(
                             value: value,
-                            child: Text('$value từ mới'),
+                            child: Text(tr('{0} từ mới', [value])),
                           ))
                       .toList(),
                   onChanged: (value) => targetWords = value ?? targetWords,
@@ -901,11 +912,11 @@ Future<void> _createSystemTask(
                 DropdownButtonFormField<int>(
                   key: const Key('group-learning-task-due'),
                   initialValue: dueDays,
-                  decoration: const InputDecoration(labelText: 'Thời hạn'),
+                  decoration: InputDecoration(labelText: tr('Thời hạn')),
                   items: const [3, 7, 14, 30]
                       .map((value) => DropdownMenuItem(
                             value: value,
-                            child: Text('$value ngày'),
+                            child: Text(tr('{0} ngày', [value])),
                           ))
                       .toList(),
                   onChanged: (value) => dueDays = value ?? dueDays,
@@ -918,7 +929,7 @@ Future<void> _createSystemTask(
               height: 48,
               child: TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Hủy'),
+                child: Text(tr('Hủy')),
               ),
             ),
             SizedBox(
@@ -927,12 +938,12 @@ Future<void> _createSystemTask(
                 key: const Key('group-learning-task-submit'),
                 onPressed: () {
                   if (titleController.text.trim().isEmpty) {
-                    setState(() => error = 'Nhập tên nhiệm vụ.');
+                    setState(() => error = tr('Nhập tên nhiệm vụ.'));
                     return;
                   }
                   Navigator.of(dialogContext).pop(true);
                 },
-                child: const Text('Giao nhiệm vụ'),
+                child: Text(tr('Giao nhiệm vụ')),
               ),
             ),
           ],
@@ -960,7 +971,7 @@ Future<void> _showStudentVocabulary(
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text('Từ đã học · ${student.displayName}'),
+      title: Text(tr('Từ đã học · {0}', [student.displayName])),
       content: SizedBox(
         width: double.maxFinite,
         height: 360,
@@ -972,11 +983,10 @@ Future<void> _showStudentVocabulary(
             }
             final words = snapshot.data;
             if (words == null) {
-              return const Center(child: Text('Không tải được danh sách từ.'));
+              return Center(child: Text(tr('Không tải được danh sách từ.')));
             }
             if (words.isEmpty) {
-              return const Center(
-                  child: Text('Chưa có từ đã học được chia sẻ.'));
+              return Center(child: Text(tr('Chưa có từ đã học được chia sẻ.')));
             }
             return ListView.separated(
               itemCount: words.length,
@@ -991,7 +1001,8 @@ Future<void> _showStudentVocabulary(
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   subtitle: Text(
-                    'Học gần nhất ${_dateTime(item.lastLearnedAt.toLocal())}',
+                    tr('Học gần nhất {0}',
+                        [_dateTime(item.lastLearnedAt.toLocal())]),
                   ),
                 );
               },
@@ -1004,7 +1015,7 @@ Future<void> _showStudentVocabulary(
           height: 48,
           child: FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Đóng'),
+            child: Text(tr('Đóng')),
           ),
         ),
       ],
@@ -1021,16 +1032,16 @@ Future<void> _rotateInvite(
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Mã mời mới'),
+      title: Text(tr('Mã mời mới')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Mã chỉ hiển thị lần này. Hãy gửi qua kênh an toàn.'),
+          Text(tr('Mã chỉ hiển thị lần này. Hãy gửi qua kênh an toàn.')),
           const SizedBox(height: 12),
           SelectableText(invite.token, key: const Key('group-invite-token')),
           const SizedBox(height: 8),
-          Text('Hết hạn: ${_dateTime(invite.expiresAt.toLocal())}'),
+          Text(tr('Hết hạn: {0}', [_dateTime(invite.expiresAt.toLocal())])),
         ],
       ),
       actions: [
@@ -1039,11 +1050,11 @@ Future<void> _rotateInvite(
             await Clipboard.setData(ClipboardData(text: invite.token));
           },
           icon: const Icon(Icons.copy_rounded),
-          label: const Text('Sao chép'),
+          label: Text(tr('Sao chép')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Đóng'),
+          child: Text(tr('Đóng')),
         ),
       ],
     ),
@@ -1056,7 +1067,7 @@ Future<void> _revokeInvite(
 ) async {
   if (await notifier.revokeInvite() && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã thu hồi mã mời đang hoạt động.')),
+      SnackBar(content: Text(tr('Đã thu hồi mã mời đang hoạt động.'))),
     );
   }
 }
@@ -1069,24 +1080,24 @@ Future<void> _createAnnouncement(
   final submit = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Soạn thông báo'),
+      title: Text(tr('Soạn thông báo')),
       content: TextField(
         key: const Key('group-announcement-input'),
         controller: controller,
         maxLength: 2000,
         maxLines: 5,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Nội dung'),
+        decoration: InputDecoration(labelText: tr('Nội dung')),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Hủy'),
+          child: Text(tr('Hủy')),
         ),
         FilledButton(
           key: const Key('group-announcement-submit'),
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Đăng'),
+          child: Text(tr('Đăng')),
         ),
       ],
     ),
@@ -1103,17 +1114,17 @@ Future<bool> _confirmRemove(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Loại học viên?'),
-      content:
-          Text('${member.displayName} sẽ mất quyền vào lớp và group chat.'),
+      title: Text(tr('Loại học viên?')),
+      content: Text(
+          tr('{0} sẽ mất quyền vào lớp và group chat.', [member.displayName])),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Hủy'),
+          child: Text(tr('Hủy')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Loại'),
+          child: Text(tr('Loại')),
         ),
       ],
     ),
@@ -1129,18 +1140,18 @@ Future<void> _confirmArchive(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Lưu trữ lớp?'),
-      content: const Text(
-        'Mã mời sẽ bị thu hồi và group chat chuyển sang chỉ đọc.',
+      title: Text(tr('Lưu trữ lớp?')),
+      content: Text(
+        tr('Mã mời sẽ bị thu hồi và group chat chuyển sang chỉ đọc.'),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Hủy'),
+          child: Text(tr('Hủy')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Lưu trữ'),
+          child: Text(tr('Lưu trữ')),
         ),
       ],
     ),
@@ -1158,23 +1169,23 @@ String _dateTime(DateTime value) => '${value.hour.toString().padLeft(2, '0')}:'
 String _auditAction(LearningGroupModerationEvent event) {
   final target = event.targetDisplayName;
   return switch (event.action) {
-    'group_created' => 'Đã tạo lớp',
-    'group_updated' => 'Đã cập nhật lớp',
-    'group_archived' => 'Đã lưu trữ lớp',
-    'invite_rotated' => 'Đã tạo mã mời mới',
-    'invite_revoked' => 'Đã thu hồi mã mời',
-    'join_requested' => '${target ?? 'Học viên'} đã xin tham gia',
-    'join_approved' => 'Đã duyệt ${target ?? 'học viên'}',
-    'join_rejected' => 'Đã từ chối ${target ?? 'học viên'}',
-    'member_left' => '${target ?? 'Học viên'} đã rời lớp',
-    'member_removed' => 'Đã loại ${target ?? 'học viên'}',
-    'member_muted' => 'Đã tắt chat của ${target ?? 'học viên'}',
-    'member_unmuted' => 'Đã bật chat của ${target ?? 'học viên'}',
-    'announcement_created' => 'Đã đăng thông báo',
-    'announcement_pinned' => 'Đã ghim thông báo',
-    'announcement_unpinned' => 'Đã bỏ ghim thông báo',
-    'message_hidden' => 'Đã ẩn tin nhắn nhóm',
-    'message_restored' => 'Đã khôi phục tin nhắn nhóm',
+    'group_created' => tr('Đã tạo lớp'),
+    'group_updated' => tr('Đã cập nhật lớp'),
+    'group_archived' => tr('Đã lưu trữ lớp'),
+    'invite_rotated' => tr('Đã tạo mã mời mới'),
+    'invite_revoked' => tr('Đã thu hồi mã mời'),
+    'join_requested' => tr('{0} đã xin tham gia', [target ?? tr('Học viên')]),
+    'join_approved' => tr('Đã duyệt {0}', [target ?? tr('học viên')]),
+    'join_rejected' => tr('Đã từ chối {0}', [target ?? tr('học viên')]),
+    'member_left' => tr('{0} đã rời lớp', [target ?? tr('Học viên')]),
+    'member_removed' => tr('Đã loại {0}', [target ?? tr('học viên')]),
+    'member_muted' => tr('Đã tắt chat của {0}', [target ?? tr('học viên')]),
+    'member_unmuted' => tr('Đã bật chat của {0}', [target ?? tr('học viên')]),
+    'announcement_created' => tr('Đã đăng thông báo'),
+    'announcement_pinned' => tr('Đã ghim thông báo'),
+    'announcement_unpinned' => tr('Đã bỏ ghim thông báo'),
+    'message_hidden' => tr('Đã ẩn tin nhắn nhóm'),
+    'message_restored' => tr('Đã khôi phục tin nhắn nhóm'),
     _ => event.action,
   };
 }

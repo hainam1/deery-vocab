@@ -25,6 +25,7 @@ import '../widgets/note_template_selector.dart';
 import '../widgets/scan_paper_background.dart';
 import '../widgets/scan_loading_overlay.dart';
 import '../widgets/vocab_canvas_overlay.dart';
+import '../../../../core/i18n/tr.dart';
 
 typedef WebCameraCaptureBuilder = Widget Function(BuildContext context);
 
@@ -69,7 +70,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
   bool _showPhonetic = true;
   bool _showMeaning = true;
   bool _hasExplicitLabelSelection = false;
-  String _processingStatus = 'Đang chuẩn bị ảnh...';
+  String _processingStatus = tr('Đang chuẩn bị ảnh...');
   NoteLabelTemplate _selectedTemplate = NoteLabelTemplate.standard;
   LabelVisualStyle _customLabelStyle = LabelVisualStyle.customDefault;
 
@@ -118,7 +119,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
       _showPhonetic = true;
       _showMeaning = true;
       _hasExplicitLabelSelection = false;
-      _processingStatus = 'Đang chuẩn bị ảnh...';
+      _processingStatus = tr('Đang chuẩn bị ảnh...');
     });
 
     final PickedScanImage? pickedImage;
@@ -132,8 +133,8 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
         error: error,
         stackTrace: stackTrace,
         fallbackMessage: source == ScanImageSource.camera
-            ? 'Không thể mở camera. Vui lòng kiểm tra quyền truy cập.'
-            : 'Không thể chọn ảnh. Vui lòng thử lại.',
+            ? tr('Không thể mở camera. Vui lòng kiểm tra quyền truy cập.')
+            : tr('Không thể chọn ảnh. Vui lòng thử lại.'),
       );
       return;
     }
@@ -143,7 +144,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
     setState(() {
       _previewBytes = selectedImage.bytes;
       _isProcessing = true;
-      _processingStatus = 'Đang nén ảnh...';
+      _processingStatus = tr('Đang nén ảnh...');
     });
 
     try {
@@ -157,7 +158,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
           stage: 'compress',
           error: error,
           stackTrace: stackTrace,
-          fallbackMessage: 'Không thể xử lý ảnh đã chọn. Vui lòng thử lại.',
+          fallbackMessage: tr('Không thể xử lý ảnh đã chọn. Vui lòng thử lại.'),
         );
         return;
       }
@@ -167,7 +168,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
 
       setState(() {
         _previewBytes = compressedBytes;
-        _processingStatus = 'Đang nhận diện từ vựng...';
+        _processingStatus = tr('Đang nhận diện từ vựng...');
       });
 
       final storage = ref.read(scanImageStorageProvider);
@@ -179,7 +180,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
           stage: 'store',
           error: error,
           stackTrace: stackTrace,
-          fallbackMessage: 'Không thể lưu ảnh đã chọn. Vui lòng thử lại.',
+          fallbackMessage: tr('Không thể lưu ảnh đã chọn. Vui lòng thử lại.'),
         );
         return;
       }
@@ -352,7 +353,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
           borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: AppColors.ink, width: 2.8),
         ),
-        title: const Text('Không thể chuẩn bị ảnh'),
+        title: Text(tr('Không thể chuẩn bị ảnh')),
         content: Text(message),
         actions: [
           FilledButton(
@@ -366,7 +367,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
               ),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Đóng'),
+            child: Text(tr('Đóng')),
           ),
         ],
       ),
@@ -419,7 +420,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                 child: IconButton(
                   icon: const Icon(Icons.close_rounded, color: Colors.white),
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  tooltip: 'Đóng',
+                  tooltip: tr('Đóng'),
                 ),
               ),
             ),
@@ -555,7 +556,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
           Expanded(
             child: _buildControlButton(
               buttonKey: const Key('toggle-labels-button'),
-              label: _showLabels ? 'ẨN LABEL' : 'HIỆN LABEL',
+              label: _showLabels ? tr('ẨN LABEL') : tr('HIỆN LABEL'),
               activeColor: const Color(0xFFFDE047),
               isActive: !_showLabels,
               onTap: () {
@@ -573,7 +574,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
           Expanded(
             child: _buildControlButton(
               buttonKey: const Key('toggle-word-button'),
-              label: 'TỪ VỰNG',
+              label: tr('TỪ VỰNG'),
               activeColor: const Color(0xFFBBF7D0),
               isActive: _hasExplicitLabelSelection && _showLabels && _showWord,
               onTap: _toggleWord,
@@ -585,7 +586,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
           Expanded(
             child: _buildControlButton(
               buttonKey: const Key('toggle-phonetic-button'),
-              label: 'PHIÊN ÂM',
+              label: tr('PHIÊN ÂM'),
               activeColor: const Color(0xFFBAE6FD),
               isActive:
                   _hasExplicitLabelSelection && _showLabels && _showPhonetic,
@@ -598,7 +599,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
           Expanded(
             child: _buildControlButton(
               buttonKey: const Key('toggle-meaning-button'),
-              label: 'DỊCH',
+              label: tr('DỊCH'),
               activeColor: const Color(0xFFFBCFE8),
               isActive:
                   _hasExplicitLabelSelection && _showLabels && _showMeaning,
@@ -781,11 +782,11 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                                 Stack(
                                   alignment: Alignment.center,
                                   children: [
-                                    const Center(
+                                    Center(
                                       child: Text(
-                                        'Quét từ vựng qua ảnh',
+                                        tr('Quét từ vựng qua ảnh'),
                                         textAlign: TextAlign.center,
-                                        style: TextStyle(
+                                        style: const TextStyle(
                                           fontFamily: 'Nunito',
                                           fontSize: 22,
                                           fontWeight: FontWeight.w900,
@@ -822,7 +823,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                                         child: _buildMainActionButton(
                                           buttonKey:
                                               const Key('pick-camera-button'),
-                                          label: 'CHỤP ẢNH THÔ',
+                                          label: tr('CHỤP ẢNH THÔ'),
                                           backgroundColor: AppColors.yellow,
                                           iconWidget:
                                               const NeoCameraIcon(size: 38),
@@ -838,7 +839,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                                         child: _buildMainActionButton(
                                           buttonKey:
                                               const Key('pick-gallery-button'),
-                                          label: 'TẢI ẢNH LÊN',
+                                          label: tr('TẢI ẢNH LÊN'),
                                           backgroundColor: AppColors.mint,
                                           iconWidget:
                                               const NeoPhotoIcon(size: 36),

@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/search_text.dart';
+import '../../../../shared/widgets/app_language_picker.dart';
 import '../../../language_profile/domain/entities/language_profile.dart';
 import '../../domain/entities/language_country_option.dart';
 import '../providers/onboarding_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class Step2LanguageSelector extends ConsumerWidget {
   const Step2LanguageSelector({super.key});
@@ -19,9 +22,9 @@ class Step2LanguageSelector extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          '2. Chọn ngôn ngữ và trình độ 🌏',
-          style: TextStyle(
+        Text(
+          tr('2. Chọn ngôn ngữ và trình độ 🌏'),
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
@@ -29,10 +32,9 @@ class Step2LanguageSelector extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'Ngôn ngữ giao diện sẽ tự dùng ngôn ngữ giao tiếp. '
-          'Bạn có thể đổi lại trong Cài đặt.',
-          style: TextStyle(
+        Text(
+          tr('Bạn có thể đổi lại tất cả trong Cài đặt.'),
+          style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: AppColors.mutedInk,
@@ -40,10 +42,12 @@ class Step2LanguageSelector extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 18),
+        const AppLanguageCard(),
+        const SizedBox(height: 14),
         _LanguageSelectorCard(
           controlKey: 'interface-language',
-          title: 'Ngôn ngữ giao tiếp',
-          subtitle: 'Đồng thời là ngôn ngữ giao diện',
+          title: tr('Ngôn ngữ giao tiếp'),
+          subtitle: tr('Ngôn ngữ dùng để giải nghĩa từ vựng'),
           icon: Icons.translate_rounded,
           badgeColor: const Color(0xFFBAE6FD),
           option: interfaceOption,
@@ -54,8 +58,8 @@ class Step2LanguageSelector extends ConsumerWidget {
         const SizedBox(height: 14),
         _LanguageSelectorCard(
           controlKey: 'learning-language',
-          title: 'Ngôn ngữ muốn học',
-          subtitle: 'Ngôn ngữ cho từ vựng và bài luyện tập',
+          title: tr('Ngôn ngữ muốn học'),
+          subtitle: tr('Ngôn ngữ cho từ vựng và bài luyện tập'),
           icon: Icons.school_rounded,
           badgeColor: AppColors.yellow,
           option: learningOption,
@@ -64,9 +68,9 @@ class Step2LanguageSelector extends ConsumerWidget {
           onSelected: notifier.updateLearningLocale,
         ),
         const SizedBox(height: 14),
-        const Text(
-          'Trình độ hiện tại',
-          style: TextStyle(
+        Text(
+          tr('Trình độ hiện tại'),
+          style: const TextStyle(
             fontFamily: 'Nunito',
             fontSize: 14,
             fontWeight: FontWeight.w900,
@@ -144,8 +148,8 @@ class _LanguageSelectorCard extends StatelessWidget {
         const SizedBox(height: 7),
         Semantics(
           button: true,
-          label:
-              '$title, ${option.languageName}, ${option.countryName}. Mở danh sách tìm kiếm',
+          label: tr('{0}, {1}, {2}. Mở danh sách tìm kiếm',
+              [title, tr(option.languageName), tr(option.countryName)]),
           excludeSemantics: true,
           child: Container(
             decoration: BoxDecoration(
@@ -197,7 +201,7 @@ class _LanguageSelectorCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                option.languageName,
+                                tr(option.languageName),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -208,7 +212,7 @@ class _LanguageSelectorCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '${option.countryName} • $subtitle',
+                                '${tr(option.countryName)} • $subtitle',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -309,14 +313,16 @@ class _LanguageCountryPickerDialogState
   }
 
   List<LanguageCountryOption> get _filteredOptions {
-    final query = _normalize(_query.trim());
+    final query = foldSearchText(_query.trim());
     final supportedOptions = kLanguageCountries.where(
       (option) => supportedLanguageCodes.contains(option.languageCode),
     );
     if (query.isEmpty) return supportedOptions.toList(growable: false);
     return supportedOptions.where((option) {
-      return _normalize(option.countryName).contains(query) ||
-          _normalize(option.languageName).contains(query) ||
+      return foldSearchText('${option.countryName} ${tr(option.countryName)}')
+              .contains(query) ||
+          foldSearchText('${option.languageName} ${tr(option.languageName)}')
+              .contains(query) ||
           option.countryCode.toLowerCase().contains(query) ||
           option.languageCode.toLowerCase().contains(query);
     }).toList(growable: false);
@@ -369,7 +375,7 @@ class _LanguageCountryPickerDialogState
                   ),
                   IconButton(
                     key: Key('onboarding-${widget.controlKey}-close'),
-                    tooltip: 'Đóng',
+                    tooltip: tr('Đóng'),
                     onPressed: () => Navigator.of(context).pop(),
                     constraints:
                         const BoxConstraints.tightFor(width: 48, height: 48),
@@ -385,12 +391,12 @@ class _LanguageCountryPickerDialogState
                 textInputAction: TextInputAction.search,
                 onChanged: (value) => setState(() => _query = value),
                 decoration: InputDecoration(
-                  hintText: 'Tìm quốc gia hoặc ngôn ngữ...',
+                  hintText: tr('Tìm quốc gia hoặc ngôn ngữ...'),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Xóa tìm kiếm',
+                          tooltip: tr('Xóa tìm kiếm'),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _query = '');
@@ -419,11 +425,11 @@ class _LanguageCountryPickerDialogState
               const SizedBox(height: 10),
               Expanded(
                 child: options.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
-                          'Không tìm thấy quốc gia phù hợp.',
+                          tr('Không tìm thấy quốc gia phù hợp.'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontFamily: 'Nunito',
                             fontWeight: FontWeight.w700,
                             color: AppColors.mutedInk,
@@ -478,7 +484,7 @@ class _CountryLanguageTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${option.countryName}, ${option.languageName}',
+      label: '${tr(option.countryName)}, ${tr(option.languageName)}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -506,7 +512,7 @@ class _CountryLanguageTile extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          option.countryName,
+                          tr(option.countryName),
                           style: const TextStyle(
                             fontFamily: 'Nunito',
                             fontWeight: FontWeight.w900,
@@ -514,7 +520,7 @@ class _CountryLanguageTile extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          option.languageName,
+                          tr(option.languageName),
                           style: const TextStyle(
                             fontFamily: 'Nunito',
                             fontSize: 12,
@@ -536,16 +542,4 @@ class _CountryLanguageTile extends StatelessWidget {
       ),
     );
   }
-}
-
-String _normalize(String value) {
-  var result = value.toLowerCase();
-  const accented =
-      'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
-  const plain =
-      'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
-  for (var index = 0; index < accented.length; index++) {
-    result = result.replaceAll(accented[index], plain[index]);
-  }
-  return result;
 }

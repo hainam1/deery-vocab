@@ -11,10 +11,12 @@ import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../../../chat/domain/operational_chat.dart';
 import '../../../chat/presentation/operational_chat_provider.dart';
+import '../../../solo_arena/domain/arena_models.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../providers/accepted_friends_provider.dart';
 import '../providers/friends_provider.dart';
 import '../widgets/add_friend_sheet.dart';
+import '../../../../core/i18n/tr.dart';
 
 /// Friends & Leaderboard screen matching the Neo-brutalist EdTech presentation.
 class FriendsLeaderboardScreen extends ConsumerWidget {
@@ -64,12 +66,12 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Bạn Bè & Xếp Hạng 👥',
+                          tr('Bạn Bè & Xếp Hạng 👥'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontFamily: 'Nunito',
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -79,7 +81,7 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                       ),
                       IconButton.filledTonal(
                         key: const Key('friends-open-groups'),
-                        tooltip: 'Mở nhóm học',
+                        tooltip: tr('Mở nhóm học'),
                         onPressed: () => context.go('/groups'),
                         icon: const Icon(Icons.school_outlined),
                       ),
@@ -101,7 +103,7 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Danh sách Bạn Bè ($totalDisplayCount)',
+                          tr('Danh sách Bạn Bè ({0})', [totalDisplayCount]),
                           key: const Key('friend-list-heading'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -120,7 +122,7 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                           context,
                           owner: friendOwner,
                         ),
-                        label: 'Thêm bạn',
+                        label: tr('Thêm bạn'),
                         icon: const Icon(Icons.person_add_alt_1_rounded),
                         surfaceColor: AppColors.yellow,
                         edgeColor: AppColors.duoOrange,
@@ -233,9 +235,9 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
-              'Bảng xếp hạng đang để trống',
-              style: TextStyle(
+            Text(
+              tr('Bảng xếp hạng đang để trống'),
+              style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
@@ -243,10 +245,10 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Chưa có dữ liệu xếp hạng vì tính năng xu chưa được tích hợp.',
+            Text(
+              tr('Chưa có dữ liệu xếp hạng vì tính năng xu chưa được tích hợp.'),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
@@ -275,26 +277,26 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      child: const Center(
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('👥', style: TextStyle(fontSize: 32)),
-            SizedBox(height: 8),
+            const Text('👥', style: TextStyle(fontSize: 32)),
+            const SizedBox(height: 8),
             Text(
-              'Chưa có bạn bè nào',
-              style: TextStyle(
+              tr('Chưa có bạn bè nào'),
+              style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
                 color: Color(0xFF3C2A21),
               ),
             ),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
-              'Nhấn "+ Thêm bạn" để tìm kiếm và kết bạn nhé!',
+              tr('Nhấn "+ Thêm bạn" để tìm kiếm và kết bạn nhé!'),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -324,8 +326,13 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
     return Semantics(
       key: ValueKey('accepted-friend-${profile.id}'),
       container: true,
-      label:
-          '$displayName, username ${profile.username}, ${profile.studyPoints} điểm, streak ${profile.streakDays} ngày, cấp ${profile.userLevel}',
+      label: tr('{0}, username {1}, {2} điểm, streak {3} ngày, cấp {4}', [
+        displayName,
+        profile.username,
+        profile.studyPoints,
+        profile.streakDays,
+        profile.userLevel
+      ]),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 360;
@@ -358,7 +365,8 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '🔥 ${profile.streakDays} ngày streak · ⭐ ${profile.studyPoints} điểm',
+                      tr('🔥 {0} ngày streak · ⭐ {1} điểm',
+                          [profile.streakDays, profile.studyPoints]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -428,7 +436,14 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                 ),
                 child: FilledButton.icon(
                   key: ValueKey('accepted-friend-solo-${profile.id}'),
-                  onPressed: () => context.push('/solo-arena'),
+                  onPressed: () => context.push(
+                    '/solo-arena',
+                    extra: ArenaFriend(
+                      id: profile.id,
+                      name: displayName,
+                      avatarUrl: profile.avatarUrl,
+                    ),
+                  ),
                   icon: const Text('⚔️', style: TextStyle(fontSize: 16)),
                   label: const Text('Solo'),
                   style: FilledButton.styleFrom(
@@ -515,9 +530,9 @@ class _FriendsUnavailableView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'Bạn bè chưa sẵn sàng',
-              style: TextStyle(
+            Text(
+              tr('Bạn bè chưa sẵn sàng'),
+              style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -525,10 +540,10 @@ class _FriendsUnavailableView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Tính năng Bạn bè chưa được bật cho môi trường này.',
+            Text(
+              tr('Tính năng Bạn bè chưa được bật cho môi trường này.'),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 14,
                 color: Color(0xFF9E8F85),
                 height: 1.5,
@@ -558,21 +573,21 @@ class _AcceptedFriendsLegacyView extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Bạn bè',
-                      style: TextStyle(
+                      tr('Bạn bè'),
+                      style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      'Bạn bè đã chấp nhận',
-                      style: TextStyle(
+                      tr('Bạn bè đã chấp nhận'),
+                      style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 14,
                         color: Color(0xFF786F66),
@@ -583,7 +598,7 @@ class _AcceptedFriendsLegacyView extends ConsumerWidget {
                 ),
               ),
               StickerButton(
-                semanticLabel: 'Làm mới bạn bè',
+                semanticLabel: tr('Làm mới bạn bè'),
                 icon: const Icon(Icons.refresh_rounded),
                 minHeight: 48,
                 onPressed: () =>
@@ -597,17 +612,17 @@ class _AcceptedFriendsLegacyView extends ConsumerWidget {
                 skipLoadingOnRefresh: false,
                 skipLoadingOnReload: false,
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, stack) => const Center(
+                error: (_, stack) => Center(
                   child: Padding(
-                    padding: EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(20),
                     child: Text(
-                      'Chưa tải được bạn bè. Cần mạng; bấm làm mới để thử lại.',
+                      tr('Chưa tải được bạn bè. Cần mạng; bấm làm mới để thử lại.'),
                       textAlign: TextAlign.center,
                     ),
                   ),
                 ),
                 data: (ids) => ids.isEmpty
-                    ? const Center(child: Text('Chưa có bạn bè đã chấp nhận.'))
+                    ? Center(child: Text(tr('Chưa có bạn bè đã chấp nhận.')))
                     : ListView.builder(
                         key: const Key('accepted-friends-list'),
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 112),
@@ -627,16 +642,16 @@ class _AcceptedFriendsLegacyView extends ConsumerWidget {
                               key: ValueKey('accepted-friend-$id'),
                               leading: const Icon(Icons.person_outline),
                               title: Text(
-                                'Bạn · ${id.substring(id.length - 8)}',
+                                tr('Bạn · {0}', [id.substring(id.length - 8)]),
                               ),
                               subtitle: Text(
                                 id,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              trailing: const Tooltip(
-                                message: 'Đã chấp nhận',
-                                child: Icon(
+                              trailing: Tooltip(
+                                message: tr('Đã chấp nhận'),
+                                child: const Icon(
                                   Icons.check_circle_outline,
                                   color: AppColors.darkGreen,
                                 ),

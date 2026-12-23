@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/i18n/tr.dart';
 
 enum ScanImageSource { gallery, camera }
 
@@ -43,8 +44,8 @@ class DeviceScanImagePicker implements ScanImagePicker {
       Error.throwWithStackTrace(
         ScanImagePickerException(
           source == ScanImageSource.camera
-              ? 'Không thể mở camera. Vui lòng kiểm tra quyền truy cập.'
-              : 'Không thể chọn ảnh. Vui lòng thử lại.',
+              ? tr('Không thể mở camera. Vui lòng kiểm tra quyền truy cập.')
+              : tr('Không thể chọn ảnh. Vui lòng thử lại.'),
           cause: error,
         ),
         stackTrace,

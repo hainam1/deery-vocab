@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/i18n/tr.dart';
 
 enum SocialProvider { google, facebook }
 
@@ -20,7 +21,8 @@ class SocialAuthButton extends StatelessWidget {
 
     final bgColor = isGoogle ? Colors.white : const Color(0xFF1877F2);
     final textColor = isGoogle ? AppColors.ink : Colors.white;
-    final text = isGoogle ? 'Đăng nhập bằng Google' : 'Đăng nhập bằng Facebook';
+    final text =
+        isGoogle ? tr('Đăng nhập bằng Google') : tr('Đăng nhập bằng Facebook');
 
     return Container(
       key: Key(isGoogle ? 'google-auth-box' : 'facebook-auth-box'),

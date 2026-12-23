@@ -6,6 +6,7 @@ import '../../../auth/domain/account_phone.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/friend_shared_contact.dart';
 import '../providers/friend_contact_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 Future<void> showFriendContactDialog(
   BuildContext context, {
@@ -45,9 +46,9 @@ class _FriendContactDialog extends ConsumerWidget {
         error: (_, __) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Không thể tải liên hệ. Quan hệ bạn bè có thể đã thay đổi.',
-              key: Key('friend-contact-error'),
+            Text(
+              tr('Không thể tải liên hệ. Quan hệ bạn bè có thể đã thay đổi.'),
+              key: const Key('friend-contact-error'),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -55,7 +56,7 @@ class _FriendContactDialog extends ConsumerWidget {
               child: OutlinedButton.icon(
                 onPressed: () => ref.invalidate(friendContactProvider(request)),
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Thử lại'),
+                label: Text(tr('Thử lại')),
               ),
             ),
           ],
@@ -65,7 +66,7 @@ class _FriendContactDialog extends ConsumerWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Đóng'),
+          child: Text(tr('Đóng')),
         ),
       ],
     );
@@ -81,11 +82,11 @@ class _ContactContent extends StatelessWidget {
   Widget build(BuildContext context) {
     if (contact.email == null &&
         (!accountSmsVerificationEnabled || contact.phone == null)) {
-      return const Text(
+      return Text(
         accountSmsVerificationEnabled
-            ? 'Người bạn này đang ẩn email và số điện thoại.'
-            : 'Người bạn này đang ẩn email.',
-        key: Key('friend-contact-hidden'),
+            ? tr('Người bạn này đang ẩn email và số điện thoại.')
+            : tr('Người bạn này đang ẩn email.'),
+        key: const Key('friend-contact-hidden'),
       );
     }
     return Column(
@@ -104,7 +105,7 @@ class _ContactContent extends StatelessWidget {
             key: const Key('friend-contact-phone'),
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.phone_outlined, color: AppColors.mint),
-            title: const Text('Số điện thoại'),
+            title: Text(tr('Số điện thoại')),
             subtitle: SelectableText(contact.phone!),
           ),
       ],

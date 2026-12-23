@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../library/domain/entities/local_vocabulary_match.dart';
+import '../../../core/i18n/tr.dart';
 
 class OperationalChatDictionarySheet extends StatefulWidget {
   const OperationalChatDictionarySheet({
@@ -49,23 +50,24 @@ class _OperationalChatDictionarySheetState
                 children: [
                   const Icon(Icons.menu_book_rounded),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Tra từ trên máy',
-                      style:
-                          TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                      tr('Tra từ trên máy'),
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w900),
                     ),
                   ),
                   IconButton(
                     key: const Key('chat-dictionary-close'),
-                    tooltip: 'Đóng tra từ',
+                    tooltip: tr('Đóng tra từ'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),
                 ],
               ),
               Text(
-                '“${widget.query}” · ưu tiên Library local · không dùng mạng',
+                tr('“{0}” · ưu tiên Library local · không dùng mạng',
+                    [widget.query]),
                 key: const Key('chat-dictionary-query'),
                 style: const TextStyle(
                   color: Color(0xFF665952),
@@ -88,17 +90,17 @@ class _OperationalChatDictionarySheetState
                       return _DictionaryNotice(
                         key: const Key('chat-dictionary-error'),
                         icon: Icons.warning_amber_rounded,
-                        text: 'Không đọc được từ vựng trên máy.',
-                        actionLabel: 'Thử lại',
+                        text: tr('Không đọc được từ vựng trên máy.'),
+                        actionLabel: tr('Thử lại'),
                         onAction: _retry,
                       );
                     }
                     final matches = snapshot.data ?? const [];
                     if (matches.isEmpty) {
-                      return const _DictionaryNotice(
-                        key: Key('chat-dictionary-empty'),
+                      return _DictionaryNotice(
+                        key: const Key('chat-dictionary-empty'),
                         icon: Icons.search_off_rounded,
-                        text: 'Chưa có từ này trong Library trên máy.',
+                        text: tr('Chưa có từ này trong Library trên máy.'),
                       );
                     }
                     return ListView.separated(
@@ -149,9 +151,9 @@ class _VocabularyCard extends StatelessWidget {
                 ),
               ),
               if (match.corrected)
-                const Tooltip(
-                  message: 'Ưu tiên correction mới nhất trong Library',
-                  child: Icon(Icons.verified_rounded, size: 22),
+                Tooltip(
+                  message: tr('Ưu tiên correction mới nhất trong Library'),
+                  child: const Icon(Icons.verified_rounded, size: 22),
                 ),
             ],
           ),
@@ -162,12 +164,14 @@ class _VocabularyCard extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           if (match.partOfSpeech != null)
-            Text('Từ loại: ${match.partOfSpeech}'),
-          if (match.exampleEn != null) Text('Ví dụ: ${match.exampleEn}'),
-          if (match.exampleVi != null) Text('Nghĩa ví dụ: ${match.exampleVi}'),
+            Text(tr('Từ loại: {0}', [match.partOfSpeech])),
+          if (match.exampleEn != null)
+            Text(tr('Ví dụ: {0}', [match.exampleEn])),
+          if (match.exampleVi != null)
+            Text(tr('Nghĩa ví dụ: {0}', [match.exampleVi])),
           const SizedBox(height: 6),
           Text(
-            'Library trên máy · ${match.occurrenceCount} nguồn đã lưu',
+            tr('Library trên máy · {0} nguồn đã lưu', [match.occurrenceCount]),
             style: const TextStyle(color: Color(0xFF665952), fontSize: 12),
           ),
         ],

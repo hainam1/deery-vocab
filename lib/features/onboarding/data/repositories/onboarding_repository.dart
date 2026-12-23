@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/services/supabase_service.dart';
 import '../../domain/entities/onboarding_data.dart';
+import '../../../../core/i18n/tr.dart';
 
 abstract class OnboardingRepository {
   Future<OnboardingData> loadDraft();
@@ -22,8 +23,8 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
   User get _currentUser {
     final user = _client.auth.currentUser;
     if (user == null) {
-      throw const OnboardingRepositoryException(
-        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      throw OnboardingRepositoryException(
+        tr('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'),
       );
     }
     return user;
@@ -75,7 +76,7 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
       rethrow;
     } catch (error) {
       throw OnboardingRepositoryException(
-        'Không thể tải thông tin thiết lập. Vui lòng thử lại.',
+        tr('Không thể tải thông tin thiết lập. Vui lòng thử lại.'),
         cause: error,
       );
     }
@@ -90,14 +91,14 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
       );
       if (response is bool) return response;
 
-      throw const OnboardingRepositoryException(
-        'Không thể kiểm tra tên đăng nhập. Vui lòng thử lại.',
+      throw OnboardingRepositoryException(
+        tr('Không thể kiểm tra tên đăng nhập. Vui lòng thử lại.'),
       );
     } on OnboardingRepositoryException {
       rethrow;
     } catch (error) {
       throw OnboardingRepositoryException(
-        'Không thể kiểm tra tên đăng nhập. Vui lòng thử lại.',
+        tr('Không thể kiểm tra tên đăng nhập. Vui lòng thử lại.'),
         cause: error,
       );
     }
@@ -112,14 +113,14 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
       );
       if (response is bool) return response;
 
-      throw const OnboardingRepositoryException(
-        'Không thể kiểm tra số điện thoại. Vui lòng thử lại.',
+      throw OnboardingRepositoryException(
+        tr('Không thể kiểm tra số điện thoại. Vui lòng thử lại.'),
       );
     } on OnboardingRepositoryException {
       rethrow;
     } catch (error) {
       throw OnboardingRepositoryException(
-        'Không thể kiểm tra số điện thoại. Vui lòng thử lại.',
+        tr('Không thể kiểm tra số điện thoại. Vui lòng thử lại.'),
         cause: error,
       );
     }
@@ -150,8 +151,8 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
       );
 
       if (result != true) {
-        throw const OnboardingRepositoryException(
-          'Máy chủ chưa xác nhận hoàn tất thiết lập. Vui lòng thử lại.',
+        throw OnboardingRepositoryException(
+          tr('Máy chủ chưa xác nhận hoàn tất thiết lập. Vui lòng thử lại.'),
         );
       }
     } on OnboardingRepositoryException {
@@ -161,12 +162,12 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
         throw _mapUniqueViolation(error);
       }
       throw OnboardingRepositoryException(
-        'Không thể lưu thông tin thiết lập. Vui lòng thử lại.',
+        tr('Không thể lưu thông tin thiết lập. Vui lòng thử lại.'),
         cause: error,
       );
     } catch (error) {
       throw OnboardingRepositoryException(
-        'Không thể lưu thông tin thiết lập. Vui lòng thử lại.',
+        tr('Không thể lưu thông tin thiết lập. Vui lòng thử lại.'),
         cause: error,
       );
     }
@@ -181,7 +182,7 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
     if (message.contains('users_username_key') ||
         details.contains('key (username)')) {
       return OnboardingRepositoryException(
-        'Tên đăng nhập đã được sử dụng. Vui lòng chọn tên khác.',
+        tr('Tên đăng nhập đã được sử dụng. Vui lòng chọn tên khác.'),
         cause: error,
         conflictingField: OnboardingConflictField.username,
       );
@@ -189,7 +190,7 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
     if (message.contains('users_phone_key') ||
         details.contains('key (phone)')) {
       return OnboardingRepositoryException(
-        'Số điện thoại đã được sử dụng. Vui lòng dùng số khác.',
+        tr('Số điện thoại đã được sử dụng. Vui lòng dùng số khác.'),
         cause: error,
         conflictingField: OnboardingConflictField.phone,
       );
@@ -197,14 +198,14 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
     if (message.contains('users_email_key') ||
         details.contains('key (email)')) {
       return OnboardingRepositoryException(
-        'Email đã được sử dụng. Vui lòng dùng email khác.',
+        tr('Email đã được sử dụng. Vui lòng dùng email khác.'),
         cause: error,
         conflictingField: OnboardingConflictField.email,
       );
     }
 
     return OnboardingRepositoryException(
-      'Thông tin tài khoản đã được sử dụng. Vui lòng kiểm tra lại.',
+      tr('Thông tin tài khoản đã được sử dụng. Vui lòng kiểm tra lại.'),
       cause: error,
     );
   }

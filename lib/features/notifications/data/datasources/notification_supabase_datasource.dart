@@ -10,22 +10,25 @@ class NotificationSupabaseDataSource {
 
   static const String _notificationsTable = 'notifications';
 
-  /// Lấy danh sách thông báo của người dùng
-  Future<List<Map<String, dynamic>>> getUserNotifications(String userId) async {
-    final response = await _supabaseClient
-        .from(_notificationsTable)
-        .select()
-        .eq('user_id', userId)
-        .order('created_at', ascending: false);
-
-    return List<Map<String, dynamic>>.from(response);
-  }
-
   /// Đánh dấu thông báo đã đọc
   Future<void> markAsRead(String notificationId) async {
     await _supabaseClient
         .from(_notificationsTable)
+        .update({'is_read': true}).eq('id', notificationId);
+  }
+
+  Future<void> markAllAsRead(String userId) async {
+    await _supabaseClient
+        .from(_notificationsTable)
         .update({'is_read': true})
+        .eq('user_id', userId)
+        .eq('is_read', false);
+  }
+
+  Future<void> delete(String notificationId) async {
+    await _supabaseClient
+        .from(_notificationsTable)
+        .delete()
         .eq('id', notificationId);
   }
 
@@ -35,6 +38,7 @@ class NotificationSupabaseDataSource {
         .from(_notificationsTable)
         .stream(primaryKey: ['id'])
         .eq('user_id', userId)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(100);
   }
 }

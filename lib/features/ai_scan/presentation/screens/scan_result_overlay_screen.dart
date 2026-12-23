@@ -7,6 +7,7 @@ import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../data/datasources/scan_result_local_datasource.dart';
 import '../providers/scan_provider.dart';
 import '../widgets/vocab_canvas_overlay.dart';
+import '../../../../core/i18n/tr.dart';
 
 class ScanResultOverlayScreen extends ConsumerStatefulWidget {
   const ScanResultOverlayScreen({required this.record, super.key});
@@ -45,7 +46,7 @@ class _ScanResultOverlayScreenState
   @override
   Widget build(BuildContext context) {
     return GraphPaperScaffold(
-      appBar: AppBar(title: const Text('Kết quả quét')),
+      appBar: AppBar(title: Text(tr('Kết quả quét'))),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -53,8 +54,8 @@ class _ScanResultOverlayScreenState
             future: _imageBytes,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return const Center(
-                  child: Text('Không thể mở ảnh đã quét.'),
+                return Center(
+                  child: Text(tr('Không thể mở ảnh đã quét.')),
                 );
               }
               final bytes = snapshot.data;

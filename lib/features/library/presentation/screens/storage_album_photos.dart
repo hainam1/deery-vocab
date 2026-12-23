@@ -13,7 +13,7 @@ class _NeoDateFilterButton extends StatelessWidget {
         key: const Key('library-date-filter-button'),
         onPressed: onTap,
         icon: const Text('🗓️', style: TextStyle(fontSize: 12)),
-        text: 'Lọc ngày',
+        text: tr('Lọc ngày'),
         fontSize: 12,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
         expand: true,
@@ -38,7 +38,7 @@ class _PhotoLibraryToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = Text(
-      'Tất cả ảnh ($filteredCount)',
+      tr('Tất cả ảnh ({0})', [filteredCount]),
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
@@ -89,13 +89,13 @@ class _FilteredLibraryEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Text(
-          'Không có ảnh trong khoảng ngày đã chọn.',
+          tr('Không có ảnh trong khoảng ngày đã chọn.'),
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             color: AppColors.mutedInk,
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -155,10 +155,10 @@ class _LibraryDateFilterDialogState extends State<_LibraryDateFilterDialog> {
                 children: [
                   const Text('🗓️', style: TextStyle(fontSize: 20)),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Chọn Ngày Lọc Ảnh',
-                      style: TextStyle(
+                      tr('Chọn Ngày Lọc Ảnh'),
+                      style: const TextStyle(
                         color: AppColors.ink,
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
@@ -168,7 +168,7 @@ class _LibraryDateFilterDialogState extends State<_LibraryDateFilterDialog> {
                   StickerButton(
                     key: const Key('library-date-filter-close'),
                     onPressed: () => Navigator.of(context).pop(),
-                    semanticLabel: 'Đóng',
+                    semanticLabel: tr('Đóng'),
                     icon: const Icon(Icons.close_rounded, size: 18),
                     padding: const EdgeInsets.all(7),
                     radius: 10,
@@ -245,7 +245,7 @@ class _LibraryDateFilterDialogState extends State<_LibraryDateFilterDialog> {
                       onPressed: () => Navigator.of(context).pop(
                         const _LibraryDateFilter.all(),
                       ),
-                      text: 'Bỏ lọc',
+                      text: tr('Bỏ lọc'),
                       fontSize: 13,
                       padding: const EdgeInsets.symmetric(
                         vertical: 10,
@@ -268,7 +268,7 @@ class _LibraryDateFilterDialogState extends State<_LibraryDateFilterDialog> {
                       ),
                       surfaceColor: AppColors.duoGreen,
                       textColor: Colors.white,
-                      text: 'Áp dụng 🎯',
+                      text: tr('Áp dụng 🎯'),
                       fontSize: 13,
                       padding: const EdgeInsets.symmetric(
                         vertical: 10,
@@ -287,12 +287,12 @@ class _LibraryDateFilterDialogState extends State<_LibraryDateFilterDialog> {
   }
 
   List<Widget> _buildPresetButtons(double width) {
-    const presets = [
-      (_LibraryDatePreset.all, 'Tất cả'),
-      (_LibraryDatePreset.today, 'Hôm nay'),
-      (_LibraryDatePreset.yesterday, 'Hôm qua'),
-      (_LibraryDatePreset.last7Days, '7 ngày qua'),
-      (_LibraryDatePreset.last30Days, '1 tháng qua'),
+    final presets = [
+      (_LibraryDatePreset.all, tr('Tất cả')),
+      (_LibraryDatePreset.today, tr('Hôm nay')),
+      (_LibraryDatePreset.yesterday, tr('Hôm qua')),
+      (_LibraryDatePreset.last7Days, tr('7 ngày qua')),
+      (_LibraryDatePreset.last30Days, tr('1 tháng qua')),
     ];
     return presets.map((item) {
       final selected = _preset == item.$1;
@@ -329,7 +329,7 @@ class _NeoSelectAllButton extends StatelessWidget {
       size: _libraryToolbarButtonSize,
       child: StickerButton(
         key: const Key('library-select-all-photos-button'),
-        label: allSelected ? 'Bỏ chọn' : 'Chọn tất cả',
+        label: allSelected ? tr('Bỏ chọn') : tr('Chọn tất cả'),
         onPressed: onTap,
         expand: true,
       ),
@@ -372,7 +372,7 @@ class _PhotoSelectionAction extends StatelessWidget {
                       ),
                     )
                   : const Icon(Icons.menu_book_rounded, size: 16),
-              text: 'Xem từ vựng ($selectedCount)',
+              text: tr('Xem từ vựng ({0})', [selectedCount]),
               fontSize: 13,
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
               expand: true,
@@ -396,7 +396,7 @@ class _PhotoSelectionAction extends StatelessWidget {
                       ),
                     )
                   : const Icon(Icons.folder_rounded, size: 16),
-              text: 'Thêm vào Album',
+              text: tr('Thêm vào Album'),
               fontSize: 13,
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
               expand: true,
@@ -553,13 +553,13 @@ class _AlbumPickerSheet extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Thêm ảnh vào Album',
-                            style: TextStyle(
+                            tr('Thêm ảnh vào Album'),
+                            style: const TextStyle(
                               fontFamily: 'Nunito',
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
@@ -567,10 +567,10 @@ class _AlbumPickerSheet extends StatelessWidget {
                               letterSpacing: -0.5,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'Chọn Album để tiếp tục',
-                            style: TextStyle(
+                            tr('Chọn Album để tiếp tục'),
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: AppColors.mutedInk,
@@ -581,7 +581,7 @@ class _AlbumPickerSheet extends StatelessWidget {
                     ),
                     Semantics(
                       button: true,
-                      label: 'Đóng',
+                      label: tr('Đóng'),
                       child: GestureDetector(
                         onTap: () => Navigator.of(context).pop(),
                         child: Container(
@@ -631,18 +631,18 @@ class _AlbumPickerSheet extends StatelessWidget {
                       size: 24,
                     ),
                   ),
-                  title: const Text(
-                    'Tạo Album mới',
-                    style: TextStyle(
+                  title: Text(
+                    tr('Tạo Album mới'),
+                    style: const TextStyle(
                       fontFamily: 'Nunito',
                       fontSize: 16,
                       fontWeight: FontWeight.w900,
                       color: AppColors.ink,
                     ),
                   ),
-                  subtitle: const Text(
-                    'Dùng các ảnh đang chọn',
-                    style: TextStyle(
+                  subtitle: Text(
+                    tr('Dùng các ảnh đang chọn'),
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.ink,
@@ -746,7 +746,7 @@ class _LibraryHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Thư viện ảnh',
+              tr('Thư viện ảnh'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -781,7 +781,7 @@ class _AlbumSelectionButton extends StatelessWidget {
         child: StickerButton(
           key: const Key('library-album-start-selection'),
           onPressed: onTap,
-          text: selecting ? 'Bỏ chọn Album' : 'Chọn Album',
+          text: selecting ? tr('Bỏ chọn Album') : tr('Chọn Album'),
           fontSize: 12,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
           expand: true,
@@ -826,7 +826,7 @@ class _LibrarySubviewSwitcher extends StatelessWidget {
                 key: const Key('library-photos-tab'),
                 emoji: '🖼️',
                 icon: Icons.photo_library_outlined,
-                label: 'Ảnh',
+                label: tr('Ảnh'),
                 selected: selected == _LibrarySubview.photos,
                 onTap: () => onSelected(_LibrarySubview.photos),
               ),
@@ -848,7 +848,7 @@ class _LibrarySubviewSwitcher extends StatelessWidget {
                 key: const Key('library-trash-tab'),
                 emoji: '🗑️',
                 icon: Icons.delete_outline_rounded,
-                label: 'Ảnh đã xóa',
+                label: tr('Ảnh đã xóa'),
                 selected: selected == _LibrarySubview.trash,
                 onTap: () => onSelected(_LibrarySubview.trash),
               ),

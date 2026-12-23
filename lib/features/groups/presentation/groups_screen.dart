@@ -8,6 +8,7 @@ import '../../../shared/widgets/graph_paper_background.dart';
 import '../domain/group_models.dart';
 import 'group_management_sheet.dart';
 import 'groups_provider.dart';
+import '../../../core/i18n/tr.dart';
 
 class GroupsScreen extends ConsumerWidget {
   const GroupsScreen({super.key});
@@ -39,7 +40,8 @@ class _GroupsWorkspace extends ConsumerWidget {
     final notifier = ref.read(groupsWorkspaceProvider(owner).notifier);
     final capability = state.capabilities;
     final isTeacher = capability?.accountRole == 'teacher';
-    final title = state.canManageGroups ? 'Quản lý lớp' : 'Nhóm của tôi';
+    final title =
+        state.canManageGroups ? tr('Quản lý lớp') : tr('Nhóm của tôi');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -52,7 +54,7 @@ class _GroupsWorkspace extends ConsumerWidget {
                 height: 48,
                 child: IconButton(
                   key: const Key('groups-back'),
-                  tooltip: 'Quay lại Bạn bè',
+                  tooltip: tr('Quay lại Bạn bè'),
                   onPressed: () => context.go('/friends'),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
@@ -77,7 +79,7 @@ class _GroupsWorkspace extends ConsumerWidget {
                 height: 48,
                 child: IconButton(
                   key: const Key('groups-refresh'),
-                  tooltip: 'Làm mới nhóm học',
+                  tooltip: tr('Làm mới nhóm học'),
                   onPressed: state.isRefreshing ? null : notifier.refresh,
                   icon: state.isRefreshing
                       ? const SizedBox.square(
@@ -105,7 +107,7 @@ class _GroupsWorkspace extends ConsumerWidget {
                         ? null
                         : () => _showCreateGroupDialog(context, notifier),
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Tạo lớp'),
+                    label: Text(tr('Tạo lớp')),
                   ),
                 ),
               SizedBox(
@@ -116,20 +118,19 @@ class _GroupsWorkspace extends ConsumerWidget {
                       ? null
                       : () => _showJoinGroupDialog(context, notifier),
                   icon: const Icon(Icons.vpn_key_outlined),
-                  label: const Text('Nhập mã mời'),
+                  label: Text(tr('Nhập mã mời')),
                 ),
               ),
             ],
           ),
         ),
         if (isTeacher && !state.canManageGroups)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Text(
-              'Tài khoản giáo viên đang chờ hoặc chưa đạt xác minh. '
-              'Bạn vẫn có thể tham gia lớp bằng mã mời.',
-              key: Key('groups-teacher-pending-message'),
-              style: TextStyle(color: AppColors.ink, height: 1.35),
+              tr('Tài khoản giáo viên đang chờ hoặc chưa đạt xác minh. Bạn vẫn có thể tham gia lớp bằng mã mời.'),
+              key: const Key('groups-teacher-pending-message'),
+              style: const TextStyle(color: AppColors.ink, height: 1.35),
             ),
           ),
         if (state.message != null)
@@ -138,7 +139,7 @@ class _GroupsWorkspace extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                state.message!,
+                tr(state.message!),
                 key: const Key('groups-message'),
                 style: const TextStyle(color: Color(0xFF9B2C2C)),
               ),
@@ -162,14 +163,14 @@ class _GroupsList extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (state.groups.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'Chưa có nhóm học.\nTạo lớp hoặc nhập mã mời để bắt đầu.',
-            key: Key('groups-empty'),
+            tr('Chưa có nhóm học.\nTạo lớp hoặc nhập mã mời để bắt đầu.'),
+            key: const Key('groups-empty'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, height: 1.45),
+            style: const TextStyle(fontSize: 16, height: 1.45),
           ),
         ),
       );
@@ -184,8 +185,9 @@ class _GroupsList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
               state.refreshedAt == null
-                  ? 'Dữ liệu lưu trên máy'
-                  : 'Đã cập nhật ${_formatTime(state.refreshedAt!.toLocal())}',
+                  ? tr('Dữ liệu lưu trên máy')
+                  : tr('Đã cập nhật {0}',
+                      [_formatTime(state.refreshedAt!.toLocal())]),
               key: const Key('groups-cache-time'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFF6D625B)),
@@ -211,12 +213,13 @@ class _GroupCard extends StatelessWidget {
     final isOwner = group.role == LearningGroupRole.ownerTeacher;
     final archived = group.status == LearningGroupStatus.archived;
     final status = pending
-        ? 'Chờ giáo viên duyệt'
+        ? tr('Chờ giáo viên duyệt')
         : archived
-            ? 'Đã lưu trữ'
+            ? tr('Đã lưu trữ')
             : isOwner
-                ? '${group.activeStudentCount}/50 học viên · ${group.pendingStudentCount} chờ duyệt'
-                : 'Đang tham gia';
+                ? tr('{0}/50 học viên · {1} chờ duyệt',
+                    [group.activeStudentCount, group.pendingStudentCount])
+                : tr('Đang tham gia');
     return Card(
       key: ValueKey('group-card-${group.id}'),
       color: AppColors.softWhite,
@@ -253,12 +256,12 @@ class _GroupsUnavailable extends StatelessWidget {
   const _GroupsUnavailable();
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'Nhóm học chưa sẵn sàng cho tài khoản hoặc môi trường này.',
-            key: Key('groups-unavailable'),
+            tr('Nhóm học chưa sẵn sàng cho tài khoản hoặc môi trường này.'),
+            key: const Key('groups-unavailable'),
             textAlign: TextAlign.center,
           ),
         ),
@@ -274,7 +277,7 @@ Future<void> _showCreateGroupDialog(
   final submitted = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Tạo lớp học'),
+      title: Text(tr('Tạo lớp học')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -284,7 +287,7 @@ Future<void> _showCreateGroupDialog(
               controller: title,
               maxLength: 80,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Tên lớp'),
+              decoration: InputDecoration(labelText: tr('Tên lớp')),
             ),
             TextField(
               key: const Key('group-description-input'),
@@ -292,18 +295,17 @@ Future<void> _showCreateGroupDialog(
               maxLength: 500,
               maxLines: 3,
               decoration:
-                  const InputDecoration(labelText: 'Mô tả (không bắt buộc)'),
+                  InputDecoration(labelText: tr('Mô tả (không bắt buộc)')),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(
-            onPressed: () => context.pop(false), child: const Text('Hủy')),
+        TextButton(onPressed: () => context.pop(false), child: Text(tr('Hủy'))),
         FilledButton(
           key: const Key('group-create-submit'),
           onPressed: () => context.pop(true),
-          child: const Text('Tạo lớp'),
+          child: Text(tr('Tạo lớp')),
         ),
       ],
     ),
@@ -315,7 +317,7 @@ Future<void> _showCreateGroupDialog(
     );
     if (success && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã tạo lớp học.')),
+        SnackBar(content: Text(tr('Đã tạo lớp học.'))),
       );
     }
   }
@@ -331,22 +333,21 @@ Future<void> _showJoinGroupDialog(
   final submitted = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Tham gia nhóm học'),
+      title: Text(tr('Tham gia nhóm học')),
       content: TextField(
         key: const Key('group-invite-input'),
         controller: token,
         maxLength: 64,
         autofocus: true,
         autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Mã mời'),
+        decoration: InputDecoration(labelText: tr('Mã mời')),
       ),
       actions: [
-        TextButton(
-            onPressed: () => context.pop(false), child: const Text('Hủy')),
+        TextButton(onPressed: () => context.pop(false), child: Text(tr('Hủy'))),
         FilledButton(
           key: const Key('group-join-submit'),
           onPressed: () => context.pop(true),
-          child: const Text('Gửi yêu cầu'),
+          child: Text(tr('Gửi yêu cầu')),
         ),
       ],
     ),
@@ -355,7 +356,7 @@ Future<void> _showJoinGroupDialog(
     final success = await notifier.requestJoin(token.text);
     if (success && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã gửi yêu cầu tham gia.')),
+        SnackBar(content: Text(tr('Đã gửi yêu cầu tham gia.'))),
       );
     }
   }

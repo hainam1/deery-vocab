@@ -14,6 +14,7 @@ import '../providers/daily_mission_provider.dart';
 import 'lesson_route_map.dart';
 import 'monthly_lesson_route_map.dart';
 import 'home_map_date_filter_dialog.dart';
+import '../../../../core/i18n/tr.dart';
 
 class LessonMapWindingPath extends ConsumerWidget {
   const LessonMapWindingPath({super.key});
@@ -85,10 +86,10 @@ class LessonMapWindingPath extends ConsumerWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Expanded(
+                      Expanded(
                           child: Text(
-                        '🗺️ Bản đồ Học tập',
-                        style: TextStyle(
+                        tr('🗺️ Bản đồ Học tập'),
+                        style: const TextStyle(
                           color: AppColors.ink,
                           fontSize: 19,
                           fontWeight: FontWeight.w900,
@@ -132,11 +133,10 @@ class LessonMapWindingPath extends ConsumerWidget {
                     ),
                   if (overview.usesDeviceTimeZoneFallback) ...[
                     const SizedBox(height: 10),
-                    const Text(
-                      'Ngày học đang tạm theo múi giờ trên thiết bị. Ảnh luôn '
-                      'được xếp theo thời điểm chụp, không theo lúc xử lý xong.',
-                      key: Key('home-timezone-fallback-note'),
-                      style: TextStyle(
+                    Text(
+                      tr('Ngày học đang tạm theo múi giờ trên thiết bị. Ảnh luôn được xếp theo thời điểm chụp, không theo lúc xử lý xong.'),
+                      key: const Key('home-timezone-fallback-note'),
+                      style: const TextStyle(
                         color: AppColors.mutedInk,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -201,9 +201,9 @@ class _DailyTaskCard extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            const Text(
-              'Nhiệm vụ hôm nay',
-              style: TextStyle(
+            Text(
+              tr('Nhiệm vụ hôm nay'),
+              style: const TextStyle(
                 color: AppColors.ink,
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
@@ -218,7 +218,7 @@ class _DailyTaskCard extends StatelessWidget {
             children: [
               const SizedBox(height: 10),
               Text(
-                '${node.validWords}/${node.targetWords} từ hợp lệ',
+                tr('{0}/{1} từ hợp lệ', [node.validWords, node.targetWords]),
                 key: const Key('home-valid-word-count'),
                 style: const TextStyle(
                   color: AppColors.ink,
@@ -243,18 +243,20 @@ class _DailyTaskCard extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   Text(
-                    'Mục tiêu: ${node.targetWords} từ',
+                    tr('Mục tiêu: {0} từ', [node.targetWords]),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   Text(
-                    'Còn thiếu: ${node.missingWords} từ',
+                    tr('Còn thiếu: {0} từ', [node.missingWords]),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   if ((session?.mastery.completedCount ?? node.correctWords) >
                       0)
                     Text(
-                      'Bài học: ${session?.mastery.completedCount ?? node.correctWords}/'
-                      '${session?.mastery.totalCount ?? node.validWords}',
+                      tr('Bài học: {0}/{1}', [
+                        session?.mastery.completedCount ?? node.correctWords,
+                        session?.mastery.totalCount ?? node.validWords
+                      ]),
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                 ],
@@ -262,8 +264,9 @@ class _DailyTaskCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 node.projectedYuzu == 0
-                    ? 'Đạt mục tiêu để mở thưởng nhiệm vụ ngày.'
-                    : 'Phần thưởng dự kiến: ${node.projectedYuzu} xu vàng',
+                    ? tr('Đạt mục tiêu để mở thưởng nhiệm vụ ngày.')
+                    : tr('Phần thưởng dự kiến: {0} xu vàng',
+                        [node.projectedYuzu]),
                 key: const Key('home-projected-yuzu'),
                 style: const TextStyle(
                   color: AppColors.ink,
@@ -272,9 +275,9 @@ class _DailyTaskCard extends StatelessWidget {
               ),
               if (node.exclusionReasons.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                const Text(
-                  'Chưa được tính:',
-                  style: TextStyle(
+                Text(
+                  tr('Chưa được tính:'),
+                  style: const TextStyle(
                     color: AppColors.mutedInk,
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
@@ -293,10 +296,10 @@ class _DailyTaskCard extends StatelessWidget {
               ],
               if (node.hasSystemPending) ...[
                 const SizedBox(height: 8),
-                const Text(
-                  'Ảnh đang xử lý không làm bạn bị phạt.',
-                  key: Key('home-pending-processing-note'),
-                  style: TextStyle(
+                Text(
+                  tr('Ảnh đang xử lý không làm bạn bị phạt.'),
+                  key: const Key('home-pending-processing-note'),
+                  style: const TextStyle(
                     color: AppColors.mutedInk,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -334,13 +337,13 @@ class _DailyTaskCard extends StatelessWidget {
                           key: const Key('home-retake-photo-action'),
                           onPressed: onRetake,
                           icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Chụp lại ảnh lỗi'),
+                          label: Text(tr('Chụp lại ảnh lỗi')),
                         ),
                       OutlinedButton.icon(
                         key: const Key('home-choose-same-day-action'),
                         onPressed: onChooseSameDay,
                         icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Chọn ảnh cùng ngày'),
+                        label: Text(tr('Chọn ảnh cùng ngày')),
                       ),
                     ];
                     return Wrap(
@@ -405,7 +408,7 @@ class _PeriodToggle extends StatelessWidget {
         width: 124,
         height: 48,
         child: StickerButton(
-          text: 'L\u1ecdc ng\u00e0y',
+          text: tr('Lọc ngày'),
           icon: const Icon(Icons.calendar_month_rounded,
               color: Color(0xFF3897DC), size: 17),
           fontSize: 12,
@@ -454,11 +457,11 @@ class _LessonLoadError extends StatelessWidget {
     return Column(
       key: const Key('home-daily-lesson-error'),
       children: [
-        const Text(
-          'Chưa đọc được Photo Note trên máy.',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        Text(
+          tr('Chưa đọc được Photo Note trên máy.'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
-        TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+        TextButton(onPressed: onRetry, child: Text(tr('Thử lại'))),
       ],
     );
   }
@@ -477,19 +480,20 @@ Future<void> _openNode(
       if (isToday) {
         context.push('/scan');
       } else {
-        _showMessage(context, 'Chỉ có thể bổ sung ảnh cho nhiệm vụ hôm nay.');
+        _showMessage(
+            context, tr('Chỉ có thể bổ sung ảnh cho nhiệm vụ hôm nay.'));
       }
     case DailyLessonStatus.ready:
     case DailyLessonStatus.inProgress:
       if (userId == null) {
-        _showMessage(context, 'Cần đăng nhập để mở bài học.');
+        _showMessage(context, tr('Cần đăng nhập để mở bài học.'));
         return;
       }
       final mission = currentMission;
       if (mission == null || mission.day != node.day) {
         _showMessage(
           context,
-          'Nhiệm vụ ngày chưa sẵn sàng. Hãy thử lại sau ít giây.',
+          tr('Nhiệm vụ ngày chưa sẵn sàng. Hãy thử lại sau ít giây.'),
         );
         return;
       }
@@ -513,12 +517,12 @@ Future<void> _openNode(
     case DailyLessonStatus.pendingSync:
       _showMessage(
         context,
-        'Kết quả đã được lưu trên máy và sẽ tự đồng bộ khi có mạng.',
+        tr('Kết quả đã được lưu trên máy và sẽ tự đồng bộ khi có mạng.'),
       );
     case DailyLessonStatus.syncFailed:
       final resultId = node.completionResultId;
       if (userId == null || resultId == null) {
-        _showMessage(context, 'Chưa tìm thấy kết quả để thử đồng bộ lại.');
+        _showMessage(context, tr('Chưa tìm thấy kết quả để thử đồng bộ lại.'));
         return;
       }
       try {
@@ -528,12 +532,12 @@ Future<void> _openNode(
           resultId: resultId,
         );
         if (context.mounted) {
-          _showMessage(context, 'Đã đưa kết quả vào hàng đợi đồng bộ lại.');
+          _showMessage(context, tr('Đã đưa kết quả vào hàng đợi đồng bộ lại.'));
         }
       } catch (_) {
         if (context.mounted) {
           _showMessage(
-              context, 'Chưa thể thử lại. Kết quả vẫn được giữ trên máy.');
+              context, tr('Chưa thể thử lại. Kết quả vẫn được giữ trên máy.'));
         }
       }
     case DailyLessonStatus.completed:
@@ -551,13 +555,13 @@ Future<void> _openNode(
         ref.invalidate(dailyLessonSessionProvider(key));
         ref.invalidate(homeDailyLessonProvider);
       } else {
-        _showMessage(context, 'Cần đăng nhập để mở lại bài học.');
+        _showMessage(context, tr('Cần đăng nhập để mở lại bài học.'));
       }
     case DailyLessonStatus.expired:
       if (node.photoNoteIds.isNotEmpty) {
         context.push('/storage/${node.photoNoteIds.first}');
       } else {
-        _showMessage(context, 'Ngày này chưa có Photo Note để mở lại.');
+        _showMessage(context, tr('Ngày này chưa có Photo Note để mở lại.'));
       }
   }
 }
@@ -579,7 +583,7 @@ Future<void> openTodayLesson(BuildContext context, WidgetRef ref) async {
     debugPrint('Unable to open today\'s lesson: $error');
     debugPrintStack(stackTrace: stackTrace);
     if (context.mounted) {
-      _showMessage(context, 'Chưa mở được bài hôm nay. Hãy thử lại sau.');
+      _showMessage(context, tr('Chưa mở được bài hôm nay. Hãy thử lại sau.'));
     }
   }
 }
@@ -604,43 +608,44 @@ void _showMessage(BuildContext context, String message) {
 
 String _actionLabel(DailyLessonNode node, LessonSession? session) {
   if (node.status == DailyLessonStatus.pendingSync) {
-    return 'Đang chờ đồng bộ';
+    return tr('Đang chờ đồng bộ');
   }
   if (node.status == DailyLessonStatus.syncFailed) {
-    return 'Thử đồng bộ lại';
+    return tr('Thử đồng bộ lại');
   }
   if (session != null) {
     switch (session.status) {
       case LessonSessionStatus.active:
       case LessonSessionStatus.paused:
-        return 'Tiếp tục bài học ${session.mastery.completedCount}/'
-            '${session.mastery.totalCount}';
+        return tr('Tiếp tục bài học {0}/{1}',
+            [session.mastery.completedCount, session.mastery.totalCount]);
       case LessonSessionStatus.blocked:
-        return 'Xem bài học bị chặn';
+        return tr('Xem bài học bị chặn');
       case LessonSessionStatus.completed:
         return node.status == DailyLessonStatus.completed
-            ? 'Chơi lại · thưởng 1/3'
-            : 'Xem kết quả 100%';
+            ? tr('Chơi lại · thưởng 1/3')
+            : tr('Xem kết quả 100%');
       case LessonSessionStatus.abandoned:
-        return 'Xem bài đã bỏ';
+        return tr('Xem bài đã bỏ');
       case LessonSessionStatus.expired:
-        return 'Xem nhiệm vụ hết hạn';
+        return tr('Xem nhiệm vụ hết hạn');
     }
   }
   switch (node.status) {
     case DailyLessonStatus.noData:
-      return 'Chụp thêm ảnh';
+      return tr('Chụp thêm ảnh');
     case DailyLessonStatus.ready:
-      return 'Bắt đầu bài học';
+      return tr('Bắt đầu bài học');
     case DailyLessonStatus.inProgress:
-      return 'Tiếp tục bài học ${node.correctWords}/${node.validWords}';
+      return tr(
+          'Tiếp tục bài học {0}/{1}', [node.correctWords, node.validWords]);
     case DailyLessonStatus.pendingSync:
-      return 'Đang chờ đồng bộ';
+      return tr('Đang chờ đồng bộ');
     case DailyLessonStatus.syncFailed:
-      return 'Thử đồng bộ lại';
+      return tr('Thử đồng bộ lại');
     case DailyLessonStatus.completed:
     case DailyLessonStatus.expired:
-      return 'Chơi lại';
+      return tr('Chơi lại');
   }
 }
 
@@ -660,28 +665,28 @@ _StatusPresentation _taskStatusPresentation(
   return switch (session.status) {
     LessonSessionStatus.active ||
     LessonSessionStatus.paused =>
-      const _StatusPresentation(
-        'Đang học',
+      _StatusPresentation(
+        tr('Đang học'),
         AppColors.blue,
         Icons.play_circle_outline,
       ),
-    LessonSessionStatus.blocked => const _StatusPresentation(
-        'Thiếu ảnh nguồn',
+    LessonSessionStatus.blocked => _StatusPresentation(
+        tr('Thiếu ảnh nguồn'),
         AppColors.yellow,
         Icons.broken_image_outlined,
       ),
-    LessonSessionStatus.completed => const _StatusPresentation(
-        'Hoàn thành',
+    LessonSessionStatus.completed => _StatusPresentation(
+        tr('Hoàn thành'),
         AppColors.mint,
         Icons.check_circle_outline,
       ),
-    LessonSessionStatus.abandoned => const _StatusPresentation(
-        'Đã bỏ bài',
+    LessonSessionStatus.abandoned => _StatusPresentation(
+        tr('Đã bỏ bài'),
         AppColors.yellow,
         Icons.flag_outlined,
       ),
-    LessonSessionStatus.expired => const _StatusPresentation(
-        'Hết hạn',
+    LessonSessionStatus.expired => _StatusPresentation(
+        tr('Hết hạn'),
         AppColors.mutedInk,
         Icons.event_busy_outlined,
       ),
@@ -691,44 +696,44 @@ _StatusPresentation _taskStatusPresentation(
 _StatusPresentation _statusPresentation(DailyLessonStatus status) {
   switch (status) {
     case DailyLessonStatus.noData:
-      return const _StatusPresentation(
-        'Chưa đủ dữ liệu',
+      return _StatusPresentation(
+        tr('Chưa đủ dữ liệu'),
         AppColors.yellow,
         Icons.add_a_photo_outlined,
       );
     case DailyLessonStatus.ready:
-      return const _StatusPresentation(
-        'Sẵn sàng học',
+      return _StatusPresentation(
+        tr('Sẵn sàng học'),
         AppColors.mint,
         Icons.play_arrow_rounded,
       );
     case DailyLessonStatus.inProgress:
-      return const _StatusPresentation(
-        'Đang học',
+      return _StatusPresentation(
+        tr('Đang học'),
         AppColors.blue,
         Icons.school_outlined,
       );
     case DailyLessonStatus.pendingSync:
-      return const _StatusPresentation(
-        'Chờ đồng bộ',
+      return _StatusPresentation(
+        tr('Chờ đồng bộ'),
         AppColors.yellow,
         Icons.cloud_upload_outlined,
       );
     case DailyLessonStatus.syncFailed:
-      return const _StatusPresentation(
-        'Đồng bộ lỗi',
+      return _StatusPresentation(
+        tr('Đồng bộ lỗi'),
         AppColors.coral,
         Icons.sync_problem_rounded,
       );
     case DailyLessonStatus.completed:
-      return const _StatusPresentation(
-        'Đã hoàn thành',
+      return _StatusPresentation(
+        tr('Đã hoàn thành'),
         AppColors.mint,
         Icons.check_circle_outline_rounded,
       );
     case DailyLessonStatus.expired:
-      return const _StatusPresentation(
-        'Đã quá hạn',
+      return _StatusPresentation(
+        tr('Đã quá hạn'),
         AppColors.coral,
         Icons.history_rounded,
       );
@@ -738,15 +743,15 @@ _StatusPresentation _statusPresentation(DailyLessonStatus status) {
 String _reasonLabel(DailyLessonExclusionReason reason) {
   switch (reason) {
     case DailyLessonExclusionReason.duplicate:
-      return 'Từ bị trùng';
+      return tr('Từ bị trùng');
     case DailyLessonExclusionReason.blurryImage:
-      return 'Ảnh mờ';
+      return tr('Ảnh mờ');
     case DailyLessonExclusionReason.notRecognized:
-      return 'Không nhận diện được';
+      return tr('Không nhận diện được');
     case DailyLessonExclusionReason.wrongLearningLanguage:
-      return 'Không đúng ngôn ngữ đang học';
+      return tr('Không đúng ngôn ngữ đang học');
     case DailyLessonExclusionReason.pendingProcessing:
-      return 'Ảnh vẫn đang xử lý';
+      return tr('Ảnh vẫn đang xử lý');
   }
 }
 

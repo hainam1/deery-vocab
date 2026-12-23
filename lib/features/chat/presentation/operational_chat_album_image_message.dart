@@ -7,6 +7,7 @@ import '../../../core/services/gemini_vision_service.dart' as scan_model;
 import '../../ai_scan/presentation/widgets/vocab_canvas_overlay.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_provider.dart';
+import '../../../core/i18n/tr.dart';
 
 class OperationalChatAlbumImageMessage extends ConsumerWidget {
   const OperationalChatAlbumImageMessage({
@@ -47,9 +48,9 @@ class OperationalChatAlbumImageMessage extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Ảnh từ Album',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+        Text(
+          tr('Ảnh từ Album'),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         ConstrainedBox(
@@ -72,7 +73,7 @@ class OperationalChatAlbumImageMessage extends ConsumerWidget {
                       operationalChatAlbumImageBytesProvider(key),
                     ),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Tải lại ảnh'),
+                    label: Text(tr('Tải lại ảnh')),
                   ),
                 ),
               ),
@@ -92,7 +93,7 @@ class OperationalChatAlbumImageMessage extends ConsumerWidget {
                         key: const Key('chat-album-image-zoom'),
                         visualKey: const Key('chat-album-image-zoom-visual'),
                         visualSize: 36,
-                        tooltip: 'Phóng to ảnh trong hộp chat',
+                        tooltip: tr('Phóng to ảnh trong hộp chat'),
                         icon: Icons.zoom_out_map_rounded,
                         onPressed: onZoom,
                       ),
@@ -142,7 +143,7 @@ class OperationalChatAlbumImageViewer extends ConsumerWidget {
                       operationalChatAlbumImageBytesProvider(providerKey),
                     ),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Tải lại ảnh'),
+                    label: Text(tr('Tải lại ảnh')),
                   ),
                 ),
                 data: (data) => LayoutBuilder(
@@ -164,7 +165,7 @@ class OperationalChatAlbumImageViewer extends ConsumerWidget {
             right: 8,
             child: _ImageActionButton(
               key: const Key('chat-album-image-viewer-close'),
-              tooltip: 'Đóng ảnh phóng to',
+              tooltip: tr('Đóng ảnh phóng to'),
               icon: Icons.close_rounded,
               onPressed: onClose,
             ),

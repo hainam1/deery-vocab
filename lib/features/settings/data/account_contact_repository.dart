@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../auth/data/repositories/auth_repository_impl.dart';
 import '../domain/account_contact_settings.dart';
+import '../../../core/i18n/tr.dart';
 
 class AccountContactException implements Exception {
   const AccountContactException(this.message);
@@ -52,6 +53,21 @@ class SupabaseAccountContactRepository implements AccountContactRepository {
       final response = await _client.rpc('get_my_account_contact_settings');
       final row = _singleRow(response);
       return AccountContactSettings.fromJson(row);
+    } on PostgrestException catch (error) {
+      final user = _client.auth.currentUser;
+      // PGRST202: this server does not have the contact functions.
+      if (error.code != 'PGRST202' || user == null) {
+        throw AccountContactException(_messageFor(error));
+      }
+      return AccountContactSettings(
+        email: user.email ?? '',
+        phone: null,
+        emailConfirmed: user.emailConfirmedAt != null,
+        phoneConfirmed: false,
+        showEmailToFriends: false,
+        showPhoneToFriends: false,
+        friendVisibilityAvailable: false,
+      );
     } catch (error) {
       throw AccountContactException(_messageFor(error));
     }
@@ -64,10 +80,10 @@ class SupabaseAccountContactRepository implements AccountContactRepository {
   }) async {
     final normalized = email.trim().toLowerCase();
     if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalized)) {
-      throw const AccountContactException('Email chưa đúng định dạng.');
+      throw AccountContactException(tr('Email chưa đúng định dạng.'));
     }
     if (currentPassword.isEmpty) {
-      throw const AccountContactException('Vui lòng nhập mật khẩu hiện tại.');
+      throw AccountContactException(tr('Vui lòng nhập mật khẩu hiện tại.'));
     }
     try {
       await _client.auth.updateUser(
@@ -103,21 +119,21 @@ class SupabaseAccountContactRepository implements AccountContactRepository {
       return Map<String, dynamic>.from(response.first as Map);
     }
     if (response is Map) return Map<String, dynamic>.from(response);
-    throw const AccountContactException(
-      'Máy chủ trả về trạng thái liên hệ không hợp lệ.',
+    throw AccountContactException(
+      tr('Máy chủ trả về trạng thái liên hệ không hợp lệ.'),
     );
   }
 
   String _messageFor(Object error) {
     if (error is AccountContactException) return error.message;
     if (error is AuthException && error.code == 'invalid_credentials') {
-      return 'Mật khẩu hiện tại không đúng.';
+      return tr('Mật khẩu hiện tại không đúng.');
     }
     if (error is PostgrestException &&
         error.message.contains('contact_not_verified')) {
-      return 'Liên hệ phải được xác nhận trước khi cho bạn bè xem.';
+      return tr('Liên hệ phải được xác nhận trước khi cho bạn bè xem.');
     }
-    return 'Không thể cập nhật thông tin liên hệ. Vui lòng thử lại.';
+    return tr('Không thể cập nhật thông tin liên hệ. Vui lòng thử lại.');
   }
 }
 

@@ -4,6 +4,7 @@ import '../../../auth/data/repositories/account_phone_verification_gateway.dart'
 import '../../../auth/domain/account_phone.dart';
 import '../../data/account_contact_repository.dart';
 import '../../domain/account_contact_settings.dart';
+import '../../../../core/i18n/tr.dart';
 
 class AccountContactState {
   const AccountContactState({
@@ -93,12 +94,12 @@ class AccountContactNotifier extends StateNotifier<AccountContactState> {
     final normalized = normalizeAccountPhone(phone);
     if (normalized == null) {
       state = state.copyWith(
-        error: 'Nhập mã quốc gia và số điện thoại, ví dụ +84987654321.',
+        error: tr('Nhập mã quốc gia và số điện thoại, ví dụ +84987654321.'),
       );
       return false;
     }
     if (currentPassword.isEmpty) {
-      state = state.copyWith(error: 'Vui lòng nhập mật khẩu hiện tại.');
+      state = state.copyWith(error: tr('Vui lòng nhập mật khẩu hiện tại.'));
       return false;
     }
     state = state.copyWith(isSaving: true, error: null);

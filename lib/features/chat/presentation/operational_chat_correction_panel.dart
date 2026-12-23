@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../core/constants/app_colors.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_provider.dart';
+import '../../../core/i18n/tr.dart';
 
 /// C6C correction UI. The raw message above this panel is never replaced.
 class OperationalChatCorrectionPanel extends ConsumerStatefulWidget {
@@ -54,7 +55,7 @@ class _OperationalChatCorrectionPanelState
         proposedText: text,
         targetLanguageCode: _targetLanguageCode,
       );
-    }, 'Đã lưu đề xuất trên máy và sẽ tự đồng bộ.');
+    }, tr('Đã lưu đề xuất trên máy và sẽ tự đồng bộ.'));
   }
 
   Future<void> _decide(
@@ -64,7 +65,7 @@ class _OperationalChatCorrectionPanelState
           ref.read(operationalChatCoordinatorProvider).asData?.value;
       if (coordinator == null) throw StateError('Chat unavailable.');
       await coordinator.decideCorrection(correction.id, decision);
-    }, 'Đã lưu lựa chọn trên máy và sẽ tự đồng bộ.');
+    }, tr('Đã lưu lựa chọn trên máy và sẽ tự đồng bộ.'));
   }
 
   Future<void> _tag(OperationalChatCorrection correction) async {
@@ -93,7 +94,7 @@ class _OperationalChatCorrectionPanelState
         tagType: draft.tagType,
         normalizedSource: draft.normalizedSource,
       );
-    }, 'Đã lưu nhãn trên máy và sẽ tự đồng bộ.');
+    }, tr('Đã lưu nhãn trên máy và sẽ tự đồng bộ.'));
   }
 
   Future<void> _perform(Future<void> Function() action, String success) async {
@@ -109,8 +110,8 @@ class _OperationalChatCorrectionPanelState
       }
     } catch (_) {
       if (mounted && ref.read(operationalChatOwnerProvider) == widget.owner) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Chưa lưu được thao tác correction. Hãy thử lại.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('Chưa lưu được thao tác correction. Hãy thử lại.')),
         ));
       }
     } finally {
@@ -168,15 +169,15 @@ class _OperationalChatCorrectionPanelState
                 key: ValueKey('chat-correct-${widget.message.id}'),
                 onPressed: _working ? null : _propose,
                 icon: const Icon(Icons.edit_note_rounded, size: 18),
-                label: const Text('Sửa giúp bạn'),
+                label: Text(tr('Sửa giúp bạn')),
               ),
             ),
           if (state.hasError)
-            const Text('Không đọc được correction đã lưu.',
-                style: TextStyle(fontSize: 12, color: Color(0xFFE94141))),
+            Text(tr('Không đọc được correction đã lưu.'),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFE94141))),
           if (annotationState.hasError)
-            const Text('Không đọc được nhãn đã lưu.',
-                style: TextStyle(fontSize: 12, color: Color(0xFFE94141))),
+            Text(tr('Không đọc được nhãn đã lưu.'),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFE94141))),
         ],
       ),
     );
@@ -202,7 +203,7 @@ class _CorrectionProposalDialogState extends State<_CorrectionProposalDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Sửa giúp bạn'),
+        title: Text(tr('Sửa giúp bạn')),
         content: TextField(
           key: const Key('chat-correction-input'),
           controller: _controller,
@@ -210,15 +211,15 @@ class _CorrectionProposalDialogState extends State<_CorrectionProposalDialog> {
           minLines: 2,
           maxLines: 6,
           maxLength: 4000,
-          decoration: const InputDecoration(
-            hintText: 'Nhập câu bạn đề xuất…',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            hintText: tr('Nhập câu bạn đề xuất…'),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Hủy'),
+            child: Text(tr('Hủy')),
           ),
           FilledButton(
             key: const Key('chat-correction-save'),
@@ -226,7 +227,7 @@ class _CorrectionProposalDialogState extends State<_CorrectionProposalDialog> {
               final value = _controller.text.trim();
               if (value.isNotEmpty) Navigator.pop(context, value);
             },
-            child: const Text('Gửi đề xuất'),
+            child: Text(tr('Gửi đề xuất')),
           ),
         ],
       );
@@ -262,7 +263,7 @@ class _CorrectionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Đề xuất · ${_stateLabel(correction)}',
+            Text(tr('Đề xuất · {0}', [_stateLabel(correction)]),
                 style:
                     const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
             const SizedBox(height: 3),
@@ -293,7 +294,7 @@ class _CorrectionCard extends StatelessWidget {
                     key: ValueKey('chat-reject-${correction.id}'),
                     onPressed: () =>
                         onDecision(ChatCorrectionDecision.rejected),
-                    child: const Text('Từ chối'),
+                    child: Text(tr('Từ chối')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -302,7 +303,7 @@ class _CorrectionCard extends StatelessWidget {
                     key: ValueKey('chat-accept-${correction.id}'),
                     onPressed: () =>
                         onDecision(ChatCorrectionDecision.accepted),
-                    child: const Text('Chấp nhận'),
+                    child: Text(tr('Chấp nhận')),
                   ),
                 ),
               ]),
@@ -313,7 +314,7 @@ class _CorrectionCard extends StatelessWidget {
                 key: ValueKey('chat-tag-${correction.id}'),
                 onPressed: onTag,
                 icon: const Icon(Icons.label_outline_rounded, size: 18),
-                label: const Text('Đánh dấu từ lóng/viết tắt'),
+                label: Text(tr('Đánh dấu từ lóng/viết tắt')),
               ),
             ],
           ],
@@ -445,7 +446,7 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
   Widget build(BuildContext context) {
     final selectedText = _selectedText();
     return AlertDialog(
-      title: const Text('Đánh dấu cách nói'),
+      title: Text(tr('Đánh dấu cách nói')),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -453,8 +454,8 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Chạm một từ để chọn. Chạm từ khác để mở rộng thành cụm.',
+              Text(
+                tr('Chạm một từ để chọn. Chạm từ khác để mở rộng thành cụm.'),
               ),
               const SizedBox(height: 8),
               Container(
@@ -467,7 +468,7 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: _tokens.isEmpty
-                    ? const Text('Dùng lựa chọn chính xác bên dưới.')
+                    ? Text(tr('Dùng lựa chọn chính xác bên dưới.'))
                     : LayoutBuilder(
                         builder: (context, constraints) {
                           final availableLabelWidth = constraints.maxWidth > 48
@@ -512,7 +513,7 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Đã chọn: “$selectedText”',
+                        tr('Đã chọn: “{0}”', [selectedText]),
                         key: const Key('chat-annotation-selection-preview'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -520,7 +521,7 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
                     TextButton(
                       key: const Key('chat-annotation-clear-selection'),
                       onPressed: _clearSelection,
-                      child: const Text('Bỏ chọn'),
+                      child: Text(tr('Bỏ chọn')),
                     ),
                   ],
                 ),
@@ -529,8 +530,8 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
                 key: const Key('chat-annotation-precise-picker'),
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: const EdgeInsets.only(bottom: 8),
-                title: const Text('Chọn chính xác theo ký tự'),
-                subtitle: const Text('Dùng khi từ cần chọn chưa tách đúng.'),
+                title: Text(tr('Chọn chính xác theo ký tự')),
+                subtitle: Text(tr('Dùng khi từ cần chọn chưa tách đúng.')),
                 children: [
                   TextField(
                     key: const Key('chat-annotation-raw'),
@@ -538,9 +539,9 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
                     readOnly: true,
                     minLines: 2,
                     maxLines: 6,
-                    decoration: const InputDecoration(
-                      helperText: 'Bôi đen đoạn cần gắn nhãn.',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      helperText: tr('Bôi đen đoạn cần gắn nhãn.'),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ],
@@ -550,9 +551,9 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
                 key: const Key('chat-annotation-type'),
                 initialValue: _type,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Loại',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: tr('Loại'),
+                  border: const OutlineInputBorder(),
                 ),
                 items: [
                   for (final type in ChatAnnotationType.values)
@@ -576,9 +577,9 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
                 maxLength: 4000,
                 minLines: 1,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Dạng chuẩn trong ngôn ngữ câu gốc',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: tr('Dạng chuẩn trong ngôn ngữ câu gốc'),
+                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -589,13 +590,13 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy'),
+          child: Text(tr('Hủy')),
         ),
         FilledButton(
           key: const Key('chat-annotation-save'),
           onPressed:
               _draft() == null ? null : () => Navigator.pop(context, _draft()),
-          child: const Text('Lưu nhãn'),
+          child: Text(tr('Lưu nhãn')),
         ),
       ],
     );
@@ -644,32 +645,32 @@ int? _runeOffset(String text, int codeUnitOffset) {
 }
 
 String _tagLabel(ChatAnnotationType type) => switch (type) {
-      ChatAnnotationType.slang => 'Từ lóng',
-      ChatAnnotationType.abbreviation => 'Viết tắt',
-      ChatAnnotationType.informalAddress => 'Xưng hô thân mật',
-      ChatAnnotationType.idiom => 'Thành ngữ',
+      ChatAnnotationType.slang => tr('Từ lóng'),
+      ChatAnnotationType.abbreviation => tr('Viết tắt'),
+      ChatAnnotationType.informalAddress => tr('Xưng hô thân mật'),
+      ChatAnnotationType.idiom => tr('Thành ngữ'),
       ChatAnnotationType.typoOrPhoneticSpelling =>
-        'Viết theo âm / lỗi chính tả',
-      ChatAnnotationType.other => 'Khác',
+        tr('Viết theo âm / lỗi chính tả'),
+      ChatAnnotationType.other => tr('Khác'),
     };
 
 String _annotationState(OperationalChatAnnotation annotation) =>
     switch (annotation.syncStatus) {
       ChatAnnotationSyncStatus.synced => '',
-      ChatAnnotationSyncStatus.pending => ' · đang gửi',
-      ChatAnnotationSyncStatus.blocked => ' · không gửi được',
+      ChatAnnotationSyncStatus.pending => tr(' · đang gửi'),
+      ChatAnnotationSyncStatus.blocked => tr(' · không gửi được'),
     };
 
 String _stateLabel(OperationalChatCorrection correction) {
   return switch (correction.syncStatus) {
-    ChatCorrectionSyncStatus.proposalPending => 'đang gửi',
-    ChatCorrectionSyncStatus.proposalBlocked => 'không gửi được',
-    ChatCorrectionSyncStatus.decisionPending => 'đang lưu lựa chọn',
-    ChatCorrectionSyncStatus.decisionBlocked => 'chưa lưu được lựa chọn',
+    ChatCorrectionSyncStatus.proposalPending => tr('đang gửi'),
+    ChatCorrectionSyncStatus.proposalBlocked => tr('không gửi được'),
+    ChatCorrectionSyncStatus.decisionPending => tr('đang lưu lựa chọn'),
+    ChatCorrectionSyncStatus.decisionBlocked => tr('chưa lưu được lựa chọn'),
     ChatCorrectionSyncStatus.synced => switch (correction.status) {
-        ChatCorrectionStatus.proposed => 'đang chờ phản hồi',
-        ChatCorrectionStatus.accepted => 'đã chấp nhận',
-        ChatCorrectionStatus.rejected => 'đã từ chối',
+        ChatCorrectionStatus.proposed => tr('đang chờ phản hồi'),
+        ChatCorrectionStatus.accepted => tr('đã chấp nhận'),
+        ChatCorrectionStatus.rejected => tr('đã từ chối'),
       },
   };
 }

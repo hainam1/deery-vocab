@@ -7,6 +7,7 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../application/language_profile_store.dart';
 import '../data/language_profile_repository.dart';
 import '../domain/entities/language_profile.dart';
+import '../../../core/i18n/tr.dart';
 
 final languageProfileStoreProvider = Provider<LanguageProfileStore>((ref) {
   final store = MemoryLanguageProfileStore();
@@ -86,7 +87,7 @@ class LanguageProfileNotifier extends StateNotifier<LanguageProfileState> {
     } catch (_) {
       state = state.copyWith(
         isRefreshing: false,
-        errorMessage: 'Không thể tải hồ sơ ngôn ngữ.',
+        errorMessage: tr('Không thể tải hồ sơ ngôn ngữ.'),
       );
     }
   }
@@ -106,7 +107,8 @@ class LanguageProfileNotifier extends StateNotifier<LanguageProfileState> {
     );
     if (!profile.isValid) {
       state = state.copyWith(
-        errorMessage: 'Ngôn ngữ giao tiếp và ngôn ngữ muốn học phải khác nhau.',
+        errorMessage:
+            tr('Ngôn ngữ giao tiếp và ngôn ngữ muốn học phải khác nhau.'),
       );
       return false;
     }
@@ -120,7 +122,7 @@ class LanguageProfileNotifier extends StateNotifier<LanguageProfileState> {
     } catch (_) {
       state = state.copyWith(
         isSaving: false,
-        errorMessage: 'Không thể lưu hồ sơ ngôn ngữ. Vui lòng thử lại.',
+        errorMessage: tr('Không thể lưu hồ sơ ngôn ngữ. Vui lòng thử lại.'),
       );
       return false;
     }

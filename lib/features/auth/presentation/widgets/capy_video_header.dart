@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/i18n/tr.dart';
 
 class CapyVideoHeader extends StatefulWidget {
   final String videoPath;
@@ -87,10 +88,10 @@ class _CapyVideoHeaderState extends State<CapyVideoHeader> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Học tiếng cùng Deery, đi khắp thế giới',
+          Text(
+            tr('Học tiếng cùng Deery, đi khắp thế giới'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
               color: AppColors.mutedInk,

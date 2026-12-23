@@ -10,6 +10,7 @@ import '../../../../library/application/library_media_loader.dart';
 import '../../../application/lesson_question_builder.dart';
 import '../../../domain/lesson_game.dart';
 import '../../../presentation/widgets/lesson_photo_view.dart';
+import '../../../../../core/i18n/tr.dart';
 
 class PhotoMultiFillScreen extends StatefulWidget {
   const PhotoMultiFillScreen({
@@ -176,12 +177,11 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
       key: Key('photo-multi-fill-question-${widget.question.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Game 2/2 · Điền vào chỗ trống',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+        Text(tr('Game 2/2 · Điền vào chỗ trống'),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        const Text(
-            'Nhìn ảnh và nhập từ vào các ô của từng đồ vật được đánh số.',
-            style: TextStyle(
+        Text(tr('Nhìn ảnh và nhập từ vào các ô của từng đồ vật được đánh số.'),
+            style: const TextStyle(
                 color: AppColors.mutedInk, fontWeight: FontWeight.w700)),
         const SizedBox(height: 14),
         LessonPhotoView(
@@ -194,7 +194,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
               LessonPhotoMarker(
                 box: byId[target.itemId]!.boundingBox,
                 number: target.marker,
-                semanticLabel: 'Đồ vật số ${target.marker}',
+                semanticLabel: tr('Đồ vật số {0}', [target.marker]),
               ),
           ],
         ),
@@ -216,7 +216,12 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
                 Row(children: [
                   Expanded(
                       child: Text(
-                          'Đồ vật #${target.marker} · ${_letters(byId[target.itemId]!).whereType<String>().length} ký tự',
+                          tr('Đồ vật #{0} · {1} ký tự', [
+                            target.marker,
+                            _letters(byId[target.itemId]!)
+                                .whereType<String>()
+                                .length
+                          ]),
                           style: const TextStyle(
                               fontWeight: FontWeight.w900, fontSize: 15))),
                   SizedBox(
@@ -224,8 +229,8 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
                       height: 44,
                       child: StickerButton(
                         key: Key('photo-fill-hint-${target.itemId}'),
-                        semanticLabel:
-                            'Gợi ý đồ vật #${target.marker} (${_hintLevels[target.itemId]}/3)',
+                        semanticLabel: tr('Gợi ý đồ vật #{0} ({1}/3)',
+                            [target.marker, _hintLevels[target.itemId]]),
                         padding: const EdgeInsets.all(6),
                         surfaceColor: _visibleHints.contains(target.itemId)
                             ? AppColors.yellow
@@ -253,7 +258,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
         ],
         StickerButton(
           key: const Key('photo-multi-fill-submit'),
-          label: 'Nộp bài',
+          label: tr('Nộp bài'),
           surfaceColor: AppColors.duoGreen,
           textColor: Colors.white,
           minHeight: 52,
@@ -301,7 +306,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
             decoration: InputDecoration(
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
-              labelText: 'Nhập từ cho đồ vật số $marker',
+              labelText: tr('Nhập từ cho đồ vật số {0}', [marker]),
               labelStyle: const TextStyle(color: Colors.transparent),
             ),
             onChanged: (_) => _changed(),
@@ -349,21 +354,22 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Gợi ý $level/3 · Tự ẩn sau 5 giây',
+                Text(tr('Gợi ý {0}/3 · Tự ẩn sau 5 giây', [level]),
                     style: const TextStyle(
                         fontWeight: FontWeight.w900, fontSize: 12)),
                 const SizedBox(height: 6),
                 if (snapshot.connectionState != ConnectionState.done)
-                  const Text('Đang tải gợi ý…')
+                  Text(tr('Đang tải gợi ý…'))
                 else ...[
-                  Text(
-                      'Nghĩa: ${snapshot.data?.meaningVi ?? 'Chưa có nghĩa tiếng Việt.'}'),
+                  Text(tr('Nghĩa: {0}', [
+                    snapshot.data?.meaningVi ?? tr('Chưa có nghĩa tiếng Việt.')
+                  ])),
                   if (level >= 2)
-                    Text(
-                        'Phiên âm: ${snapshot.data?.phonetic ?? 'Chưa có phiên âm.'}'),
+                    Text(tr('Phiên âm: {0}',
+                        [snapshot.data?.phonetic ?? tr('Chưa có phiên âm.')])),
                 ],
                 if (level >= 3)
-                  Text('Từ vựng: ${item.answer}',
+                  Text(tr('Từ vựng: {0}', [item.answer]),
                       style: const TextStyle(fontWeight: FontWeight.w900)),
               ],
             )),

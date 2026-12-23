@@ -12,6 +12,7 @@ import '../../../vocab_scan/domain/label_size_measurer.dart';
 import '../../../vocab_scan/domain/label_unit_geometry.dart';
 import '../../../vocab_scan/presentation/label_connector_painter.dart';
 import '../label_visual_style.dart';
+import '../../../../core/i18n/tr.dart';
 
 const _darkBrown = Color(0xFF8F6E50);
 const _meaningRed = Color(0xFFB00000);
@@ -226,7 +227,7 @@ class _VocabCanvasOverlayState extends State<VocabCanvasOverlay> {
   @override
   Widget build(BuildContext context) {
     if (_loadError != null) {
-      return const Center(child: Text('Không thể mở ảnh đã quét.'));
+      return Center(child: Text(tr('Không thể mở ảnh đã quét.')));
     }
 
     final image = _image;

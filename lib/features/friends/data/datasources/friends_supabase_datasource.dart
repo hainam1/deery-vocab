@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/repositories/friends_repository.dart';
+import '../../../../core/i18n/tr.dart';
 
 /// Uses a private Supabase client whose access token cannot change while a
 /// request is in flight. Recreate this gateway after token or account changes.
@@ -406,18 +407,19 @@ FriendFailureKind _failureKind(String? code, String message) {
 
 String _safeMessage(FriendFailureKind kind) {
   return switch (kind) {
-    FriendFailureKind.invalidUsername => 'Username chưa đúng định dạng.',
-    FriendFailureKind.invalidEmail => 'Email chưa đúng định dạng.',
-    FriendFailureKind.invalidPhone => 'Số điện thoại chưa đúng định dạng.',
+    FriendFailureKind.invalidUsername => tr('Username chưa đúng định dạng.'),
+    FriendFailureKind.invalidEmail => tr('Email chưa đúng định dạng.'),
+    FriendFailureKind.invalidPhone => tr('Số điện thoại chưa đúng định dạng.'),
     FriendFailureKind.contactNotVerified =>
-      'Thông tin liên hệ này chưa được xác minh.',
-    FriendFailureKind.userNotFound => 'Không tìm thấy người dùng.',
-    FriendFailureKind.selfRequest => 'Bạn không thể tự kết bạn với mình.',
-    FriendFailureKind.alreadyAccepted => 'Hai bạn đã là bạn bè.',
-    FriendFailureKind.incomingPending => 'Người này đã gửi lời mời cho bạn.',
-    FriendFailureKind.staleRequest => 'Lời mời không còn hiệu lực.',
+      tr('Thông tin liên hệ này chưa được xác minh.'),
+    FriendFailureKind.userNotFound => tr('Không tìm thấy người dùng.'),
+    FriendFailureKind.selfRequest => tr('Bạn không thể tự kết bạn với mình.'),
+    FriendFailureKind.alreadyAccepted => tr('Hai bạn đã là bạn bè.'),
+    FriendFailureKind.incomingPending =>
+      tr('Người này đã gửi lời mời cho bạn.'),
+    FriendFailureKind.staleRequest => tr('Lời mời không còn hiệu lực.'),
     FriendFailureKind.offline =>
-      'Bạn đang offline. Hãy kết nối mạng và thử lại.',
+      tr('Bạn đang offline. Hãy kết nối mạng và thử lại.'),
     FriendFailureKind.invalidInput => 'The request is invalid.',
     FriendFailureKind.denied => 'You are not allowed to perform this action.',
     FriendFailureKind.rateLimited =>

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/repositories/friends_repository.dart';
 import 'friends_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class FriendRequestsState {
   const FriendRequestsState({
@@ -179,9 +180,9 @@ class FriendRequestsNotifier extends StateNotifier<FriendRequestsState> {
     );
     try {
       if (!await _networkAvailable()) {
-        throw const FriendException(
+        throw FriendException(
           FriendFailureKind.offline,
-          'Bạn đang offline. Hãy kết nối mạng và thử lại.',
+          tr('Bạn đang offline. Hãy kết nối mạng và thử lại.'),
         );
       }
       if (!mounted) return;
@@ -212,9 +213,9 @@ class FriendRequestsNotifier extends StateNotifier<FriendRequestsState> {
     );
     try {
       if (!await _networkAvailable()) {
-        throw const FriendException(
+        throw FriendException(
           FriendFailureKind.offline,
-          'Bạn đang offline. Hãy kết nối mạng và thử lại.',
+          tr('Bạn đang offline. Hãy kết nối mạng và thử lại.'),
         );
       }
       if (!mounted) return;
@@ -238,8 +239,8 @@ class FriendRequestsNotifier extends StateNotifier<FriendRequestsState> {
             .where((connection) => connection.profile.id != peerId)
             .toList(growable: false),
         message: decision == FriendDecision.accept
-            ? 'Đã chấp nhận lời mời kết bạn.'
-            : 'Đã từ chối lời mời kết bạn.',
+            ? tr('Đã chấp nhận lời mời kết bạn.')
+            : tr('Đã từ chối lời mời kết bạn.'),
       );
       await refresh(FriendListKind.incoming);
       if (decision == FriendDecision.accept && mounted) {

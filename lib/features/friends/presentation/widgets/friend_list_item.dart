@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
+import '../../../solo_arena/domain/arena_models.dart';
 import '../../domain/entities/friend_entity.dart';
+import '../../../../core/i18n/tr.dart';
 
 /// Public-profile-only accepted friend card with the supported Chat action.
 class FriendListItem extends StatelessWidget {
@@ -33,8 +35,16 @@ class FriendListItem extends StatelessWidget {
     return Semantics(
       key: ValueKey('accepted-friend-${profile.id}'),
       container: true,
-      label:
-          '$displayName, hạng $rank, username ${profile.username}, ${profile.studyPoints} điểm học, streak ${profile.streakDays} ngày, cấp ${profile.userLevel}',
+      label: tr(
+          '{0}, hạng {1}, username {2}, {3} điểm học, streak {4} ngày, cấp {5}',
+          [
+            displayName,
+            rank,
+            profile.username,
+            profile.studyPoints,
+            profile.streakDays,
+            profile.userLevel
+          ]),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 360;
@@ -88,7 +98,8 @@ class FriendListItem extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '🔥 ${profile.streakDays} ngày · ⭐ ${profile.studyPoints} điểm',
+                      tr('🔥 {0} ngày · ⭐ {1} điểm',
+                          [profile.streakDays, profile.studyPoints]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -121,7 +132,14 @@ class FriendListItem extends StatelessWidget {
                 actionKey: ValueKey('accepted-friend-solo-${profile.id}'),
                 label: 'Solo',
                 icon: const Text('⚔️', style: TextStyle(fontSize: 16)),
-                onPressed: () => context.push('/solo-arena'),
+                onPressed: () => context.push(
+                  '/solo-arena',
+                  extra: ArenaFriend(
+                    id: profile.id,
+                    name: displayName,
+                    avatarUrl: avatar,
+                  ),
+                ),
                 fillColor: const Color(0xFFFF9600),
               ),
             ],
@@ -184,9 +202,9 @@ class _FriendCardAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: switch (label) {
-        'Xem' => 'Xem thông tin bạn bè',
-        'Solo' => 'Thi đấu cùng bạn bè',
-        _ => 'Mở Chat',
+        'Xem' => tr('Xem thông tin bạn bè'),
+        'Solo' => tr('Thi đấu cùng bạn bè'),
+        _ => tr('Mở Chat'),
       },
       child: Container(
         width: 62,

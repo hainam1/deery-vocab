@@ -20,6 +20,7 @@ import '../../photo_letter_fill/presentation/screens/photo_multi_fill_screen.dar
 import '../../photo_order_quiz/presentation/screens/photo_order_quiz_screen.dart';
 import '../providers/lesson_session_provider.dart';
 import '../providers/lesson_completion_sync_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class LessonSessionScreen extends ConsumerStatefulWidget {
   const LessonSessionScreen({required this.request, super.key});
@@ -47,8 +48,9 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
         : null;
   }
 
-  String get _exitLabel =>
-      widget.request is ReviewLessonStartRequest ? 'Về Library' : 'Về Home';
+  String get _exitLabel => widget.request is ReviewLessonStartRequest
+      ? tr('Về Library')
+      : tr('Về Home');
 
   @override
   void initState() {
@@ -63,7 +65,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
       if (mounted) {
         setState(() {
           _initializationError = StateError(
-            'Phiên đăng nhập không khớp chủ sở hữu bài học.',
+            tr('Phiên đăng nhập không khớp chủ sở hữu bài học.'),
           );
         });
       }
@@ -208,7 +210,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                   dimension: 44,
                   child: StickerButton(
                     key: const Key('lesson-close'),
-                    semanticLabel: 'Đóng và lưu bài học',
+                    semanticLabel: tr('Đóng và lưu bài học'),
                     onPressed: _leave,
                     icon: const Icon(Icons.close_rounded),
                     surfaceColor: AppColors.softWhite,
@@ -236,7 +238,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                     height: 44,
                     child: StickerButton(
                       key: const Key('lesson-home'),
-                      semanticLabel: 'Về trang chủ và lưu bài học',
+                      semanticLabel: tr('Về trang chủ và lưu bài học'),
                       onPressed: () => _leave(toHome: true),
                       text: 'Home',
                       surfaceColor: AppColors.softWhite,
@@ -256,7 +258,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                 ? _buildBody(state, controller)
                 : _statusBody(
                     icon: Icons.lock_outline,
-                    title: 'Không thể mở bài học',
+                    title: tr('Không thể mở bài học'),
                     message: '$_initializationError',
                     actionLabel: _exitLabel,
                     onAction: () => context.pop(),
@@ -290,54 +292,55 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
         final request = widget.request;
         return _statusBody(
           icon: Icons.add_a_photo_outlined,
-          title: 'Chưa đủ từ có vùng nhận diện',
+          title: tr('Chưa đủ từ có vùng nhận diện'),
           message: request is ReviewLessonStartRequest
-              ? 'Photo Note đã chọn chưa có từ kèm vùng đồ vật hợp lệ trên máy.'
-              : 'Snapshot của bài học chưa còn đủ ảnh local để bắt đầu.',
+              ? tr(
+                  'Photo Note đã chọn chưa có từ kèm vùng đồ vật hợp lệ trên máy.')
+              : tr('Snapshot của bài học chưa còn đủ ảnh local để bắt đầu.'),
           actionLabel: _exitLabel,
           onAction: _leave,
         );
       case LessonFlowPhase.blocked:
         return _statusBody(
           icon: Icons.broken_image_outlined,
-          title: 'Bài học đang bị chặn',
-          message:
-              'Một ảnh nguồn đã bị xóa hoặc không còn trên máy. Tiến trình vẫn được giữ nguyên.',
+          title: tr('Bài học đang bị chặn'),
+          message: tr(
+              'Một ảnh nguồn đã bị xóa hoặc không còn trên máy. Tiến trình vẫn được giữ nguyên.'),
           actionLabel: _exitLabel,
           onAction: _leave,
         );
       case LessonFlowPhase.abandoned:
         return _statusBody(
           icon: Icons.flag_outlined,
-          title: 'Đã bỏ bài',
-          message:
-              'Tiến trình đã lưu, nhưng bài này không còn quyền nhận thưởng.',
+          title: tr('Đã bỏ bài'),
+          message: tr(
+              'Tiến trình đã lưu, nhưng bài này không còn quyền nhận thưởng.'),
           actionLabel: _exitLabel,
           onAction: _leave,
         );
       case LessonFlowPhase.expired:
         return _statusBody(
           icon: Icons.event_busy_outlined,
-          title: 'Nhiệm vụ đã hết hạn',
-          message:
-              'Bạn có thể chọn từ trong Library để tạo một phiên ôn lại mới.',
+          title: tr('Nhiệm vụ đã hết hạn'),
+          message: tr(
+              'Bạn có thể chọn từ trong Library để tạo một phiên ôn lại mới.'),
           actionLabel: _exitLabel,
           onAction: _leave,
         );
       case LessonFlowPhase.paused:
         return _statusBody(
           icon: Icons.pause_circle_outline,
-          title: 'Đã lưu tiến trình',
-          message: 'Bạn có thể tiếp tục từ Home bất cứ lúc nào.',
+          title: tr('Đã lưu tiến trình'),
+          message: tr('Bạn có thể tiếp tục từ Home bất cứ lúc nào.'),
           actionLabel: _exitLabel,
           onAction: _leave,
         );
       case LessonFlowPhase.error:
         return _statusBody(
           icon: Icons.error_outline,
-          title: 'Chưa mở được bài học',
-          message: '${state.error ?? 'Lỗi không xác định'}',
-          actionLabel: 'Thử lại',
+          title: tr('Chưa mở được bài học'),
+          message: '${state.error ?? tr('Lỗi không xác định')}',
+          actionLabel: tr('Thử lại'),
           onAction: () {
             switch (widget.request) {
               case DailyLessonStartRequest request:
@@ -452,7 +455,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          '$correct/${attempt.verdicts.length} từ đúng',
+                          tr('{0}/{1} từ đúng',
+                              [correct, attempt.verdicts.length]),
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -462,19 +466,20 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                           (item) => !item.isCorrect,
                         ))
                           Text(
-                            'Đáp án: ${itemById[verdict.itemId]!.answer}',
+                            tr('Đáp án: {0}',
+                                [itemById[verdict.itemId]!.answer]),
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                         const SizedBox(height: 12),
                         if (_controller!.advancesToFill) ...[
-                          const Text(
-                            'Đã xong game 1! Bạn muốn về Home hay tiếp tục game 2?',
-                            style: TextStyle(fontWeight: FontWeight.w800),
+                          Text(
+                            tr('Đã xong game 1! Bạn muốn về Home hay tiếp tục game 2?'),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 12),
                           StickerButton(
                             key: const Key('lesson-game-one-home'),
-                            text: 'Về Home',
+                            text: tr('Về Home'),
                             onPressed: () => _leave(toHome: true),
                             surfaceColor: AppColors.softWhite,
                             textColor: AppColors.ink,
@@ -489,8 +494,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                           child: StickerButton(
                             key: const Key('lesson-feedback-continue'),
                             text: _controller!.advancesToFill
-                                ? 'Tiếp đến game điền từ'
-                                : 'Tiếp tục',
+                                ? tr('Tiếp đến game điền từ')
+                                : tr('Tiếp tục'),
                             onPressed: _controller!.continueAfterFeedback,
                             surfaceColor: AppColors.duoGreen,
                             edgeColor: const Color(0xFF3A8F0A),
@@ -601,8 +606,9 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
       return _statusBody(
         key: const Key('lesson-completion-review'),
         icon: Icons.celebration_rounded,
-        title: 'Hoàn thành 100%!',
-        message: 'Phiên ôn lại đã được lưu trên máy và không tạo phần thưởng.',
+        title: tr('Hoàn thành 100%!'),
+        message:
+            tr('Phiên ôn lại đã được lưu trên máy và không tạo phần thưởng.'),
         actionLabel: _exitLabel,
         onAction: _leave,
       );
@@ -630,22 +636,24 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
     switch (completion?.syncStatus) {
       case LessonCompletionSyncStatus.synced:
         final rewardMessage = switch (completion?.rewardStatus) {
-          LessonRewardStatus.awarded =>
-            '${completion!.rewardYuzu} xu vàng đã được cộng vào số dư'
-                '${completion.weeklyYuzu == 0 ? '' : ' và xu vàng tuần'}.',
+          LessonRewardStatus.awarded => tr(
+                '{0} xu vàng đã được cộng vào số dư{1}.', [
+              completion!.rewardYuzu,
+              completion.weeklyYuzu == 0 ? '' : tr(' và xu vàng tuần')
+            ]),
           LessonRewardStatus.rejected => switch (completion?.rewardTiming) {
               LessonRewardTiming.expired =>
-                'Kết quả được xác nhận nhưng đã quá hạn nhận thưởng.',
-              _ =>
-                'Kết quả được xác nhận nhưng lượt này không phát sinh thưởng.',
+                tr('Kết quả được xác nhận nhưng đã quá hạn nhận thưởng.'),
+              _ => tr(
+                  'Kết quả được xác nhận nhưng lượt này không phát sinh thưởng.'),
             },
-          _ => 'Server đã xác nhận kết quả và đang hoàn tất chốt thưởng.',
+          _ => tr('Server đã xác nhận kết quả và đang hoàn tất chốt thưởng.'),
         };
         return _statusBody(
           key: const Key('lesson-completion-synced'),
           icon: Icons.cloud_done_rounded,
-          title: 'Đã đồng bộ',
-          message: 'Server đã xác nhận kết quả 100%. $rewardMessage',
+          title: tr('Đã đồng bộ'),
+          message: tr('Server đã xác nhận kết quả 100%. {0}', [rewardMessage]),
           actionLabel: _exitLabel,
           onAction: _leave,
         );
@@ -653,11 +661,11 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
         return _statusBody(
           key: const Key('lesson-completion-sync-failed'),
           icon: Icons.sync_problem_rounded,
-          title: 'Đồng bộ lỗi',
-          message:
-              'Kết quả và $displayedPendingYuzu xu vàng chờ vẫn được giữ trên máy. '
-              'Bạn không cần chơi lại.',
-          actionLabel: 'Thử đồng bộ lại',
+          title: tr('Đồng bộ lỗi'),
+          message: tr(
+              'Kết quả và {0} xu vàng chờ vẫn được giữ trên máy. Bạn không cần chơi lại.',
+              [displayedPendingYuzu]),
+          actionLabel: tr('Thử đồng bộ lại'),
           onAction: () => unawaited(
             retryLessonCompletionSync(
               ref,
@@ -672,8 +680,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
         return _statusBody(
           key: const Key('lesson-completion-local'),
           icon: Icons.save_rounded,
-          title: 'Hoàn thành 100%!',
-          message: 'Kết quả đã được lưu trên máy.',
+          title: tr('Hoàn thành 100%!'),
+          message: tr('Kết quả đã được lưu trên máy.'),
           actionLabel: _exitLabel,
           onAction: _leave,
         );
@@ -683,10 +691,10 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
         return _statusBody(
           key: const Key('lesson-completion-pending'),
           icon: Icons.cloud_upload_outlined,
-          title: 'Đã hoàn thành — chờ đồng bộ',
-          message: 'Kết quả đã được lưu trên máy. '
-              '$displayedPendingYuzu xu vàng đang chờ, chưa thể chi tiêu và chưa được '
-              'tính vào bảng xếp hạng.',
+          title: tr('Đã hoàn thành — chờ đồng bộ'),
+          message: tr(
+              'Kết quả đã được lưu trên máy. {0} xu vàng đang chờ, chưa thể chi tiêu và chưa được tính vào bảng xếp hạng.',
+              [displayedPendingYuzu]),
           actionLabel: _exitLabel,
           onAction: _leave,
         );
@@ -707,7 +715,9 @@ class _LessonProgress extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          total == 0 ? 'Bài học hôm nay' : '$current/$total từ',
+          total == 0
+              ? tr('Bài học hôm nay')
+              : tr('{0}/{1} từ', [current, total]),
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 3),

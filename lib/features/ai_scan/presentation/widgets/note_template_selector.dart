@@ -5,6 +5,7 @@ import '../../../../shared/widgets/top_notification.dart';
 import '../label_template_store.dart';
 import '../label_visual_style.dart';
 import 'custom_label_style_editor.dart';
+import '../../../../core/i18n/tr.dart';
 
 class NoteTemplateSelector extends StatefulWidget {
   const NoteTemplateSelector({
@@ -101,10 +102,10 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Flexible(
+              Flexible(
                 child: Text(
-                  'CHỌN MẪU NOTE GHIM',
-                  style: TextStyle(
+                  tr('CHỌN MẪU NOTE GHIM'),
+                  style: const TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 12.5,
                     fontWeight: FontWeight.w900,
@@ -118,8 +119,8 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
               Semantics(
                 button: true,
                 label: _isSectionExpanded
-                    ? 'Thu gọn danh sách mẫu note'
-                    : 'Mở rộng danh sách mẫu note',
+                    ? tr('Thu gọn danh sách mẫu note')
+                    : tr('Mở rộng danh sách mẫu note'),
                 child: GestureDetector(
                   key: const Key('toggle-note-template-section'),
                   behavior: HitTestBehavior.opaque,
@@ -372,12 +373,13 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
         ),
         icon: const Icon(Icons.delete_outline_rounded,
             color: Color(0xFFE53935), size: 28),
-        title: const Text('Xoá mẫu đã lưu?'),
-        content: Text('Bạn có chắc muốn xoá mẫu “${template.name}” không?'),
+        title: Text(tr('Xoá mẫu đã lưu?')),
+        content:
+            Text(tr('Bạn có chắc muốn xoá mẫu “{0}” không?', [template.name])),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Huỷ'),
+            child: Text(tr('Huỷ')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -390,7 +392,7 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
               ),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Xoá'),
+            child: Text(tr('Xoá')),
           ),
         ],
       ),
@@ -404,13 +406,13 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
       setState(() => _savedTemplates = updated);
       showTopNotification(
         context,
-        SnackBar(content: Text('Đã xoá mẫu “${template.name}”')),
+        SnackBar(content: Text(tr('Đã xoá mẫu “{0}”', [template.name]))),
       );
     } catch (_) {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(content: Text('Không thể xoá mẫu. Vui lòng thử lại.')),
+          SnackBar(content: Text(tr('Không thể xoá mẫu. Vui lòng thử lại.'))),
         );
       }
     }
@@ -432,9 +434,9 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         icon: const Icon(Icons.workspace_premium_rounded,
             color: Color(0xFFF5A623)),
-        title: const Text('Tự thiết kế dành cho Pro'),
-        content: const Text(
-          'Nâng cấp Pro để mở trình chỉnh sửa, áp dụng và lưu mẫu phong cách riêng. Mẫu Mặc định và Tối giản vẫn miễn phí.',
+        title: Text(tr('Tự thiết kế dành cho Pro')),
+        content: Text(
+          tr('Nâng cấp Pro để mở trình chỉnh sửa, áp dụng và lưu mẫu phong cách riêng. Mẫu Mặc định và Tối giản vẫn miễn phí.'),
         ),
         actions: [
           if (widget.onUpgradeRequested != null)
@@ -443,7 +445,7 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               ),
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Để sau'),
+              child: Text(tr('Để sau')),
             ),
           FilledButton.icon(
             key: const Key('upgrade-label-template-pro-button'),
@@ -461,7 +463,9 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
                 .pop(widget.onUpgradeRequested != null),
             icon: const Icon(Icons.lock_open_rounded, size: 18),
             label: Text(
-              widget.onUpgradeRequested == null ? 'Đã hiểu' : 'Nâng cấp Pro',
+              widget.onUpgradeRequested == null
+                  ? tr('Đã hiểu')
+                  : tr('Nâng cấp Pro'),
             ),
           ),
         ],
@@ -474,15 +478,16 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
 class _TemplateOption {
   const _TemplateOption({
     required this.template,
-    required this.title,
+    required String title,
     required this.icon,
     required this.cardColor,
     required this.iconBgColor,
     required this.iconColor,
-  });
+  }) : _title = title;
 
   final NoteLabelTemplate template;
-  final String title;
+  final String _title;
+  String get title => tr(_title);
   final IconData icon;
   final Color cardColor;
   final Color iconBgColor;
@@ -679,7 +684,9 @@ class _TemplateCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: isLocked ? 'Mẫu $title, chỉ dành cho Pro' : 'Mẫu $title',
+      label: isLocked
+          ? tr('Mẫu {0}, chỉ dành cho Pro', [title])
+          : tr('Mẫu {0}', [title]),
       child: Material(
         color: Colors.transparent,
         child: InkWell(

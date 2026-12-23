@@ -13,6 +13,7 @@ import '../../data/repositories/onboarding_repository.dart';
 import '../../domain/entities/onboarding_data.dart';
 import '../../domain/entities/language_country_option.dart';
 import 'onboarding_status_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 const _usernamePattern = r'^[a-zA-Z0-9_]{3,20}$';
 const _timePattern = r'^(?:[01][0-9]|2[0-3]):[0-5][0-9]$';
@@ -221,7 +222,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       state = state.copyWith(
         isInitializing: false,
         initializationError:
-            'Không thể tải thông tin thiết lập. Vui lòng thử lại.',
+            tr('Không thể tải thông tin thiết lập. Vui lòng thử lại.'),
       );
     }
   }
@@ -265,8 +266,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     final phone = normalizeAccountPhone(state.data.phone);
     if (phone == null) {
       state = state.copyWith(
-        fieldErrors: const {
-          'phone': 'Nhập mã quốc gia và số điện thoại, ví dụ +84987654321.',
+        fieldErrors: {
+          'phone': tr('Nhập mã quốc gia và số điện thoại, ví dụ +84987654321.'),
         },
       );
       return false;
@@ -282,7 +283,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       if (!isAvailable) {
         state = state.copyWith(
           isSendingPhoneCode: false,
-          fieldErrors: const {'phone': 'Số điện thoại chưa hợp lệ.'},
+          fieldErrors: {'phone': tr('Số điện thoại chưa hợp lệ.')},
         );
         return false;
       }
@@ -497,7 +498,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     } catch (_) {
       state = state.copyWith(
         isSaving: false,
-        saveError: 'Không thể lưu thông tin thiết lập. Vui lòng thử lại.',
+        saveError: tr('Không thể lưu thông tin thiết lập. Vui lòng thử lại.'),
       );
       return false;
     }
@@ -509,13 +510,13 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     final username = state.data.username.trim();
 
     if (displayName.isEmpty) {
-      errors['displayName'] = 'Vui lòng nhập họ tên.';
+      errors['displayName'] = tr('Vui lòng nhập họ tên.');
     }
     if (username.isEmpty) {
-      errors['username'] = 'Vui lòng nhập tên đăng nhập.';
+      errors['username'] = tr('Vui lòng nhập tên đăng nhập.');
     } else if (!RegExp(_usernamePattern).hasMatch(username)) {
       errors['username'] =
-          'Username phải gồm 3-20 ký tự: chữ, số hoặc dấu gạch dưới.';
+          tr('Username phải gồm 3-20 ký tự: chữ, số hoặc dấu gạch dưới.');
     }
 
     if (errors.isNotEmpty) {
@@ -536,8 +537,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       if (state.data.username.trim().toLowerCase() != checkedUsername) {
         state = state.copyWith(
           isCheckingUsername: false,
-          fieldErrors: const {
-            'username': 'Username đã thay đổi. Vui lòng kiểm tra lại.',
+          fieldErrors: {
+            'username': tr('Username đã thay đổi. Vui lòng kiểm tra lại.'),
           },
         );
         return false;
@@ -546,8 +547,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       if (!isAvailable) {
         state = state.copyWith(
           isCheckingUsername: false,
-          fieldErrors: const {
-            'username': 'Tên đăng nhập đã được sử dụng.',
+          fieldErrors: {
+            'username': tr('Tên đăng nhập đã được sử dụng.'),
           },
         );
         return false;
@@ -571,8 +572,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     } catch (_) {
       state = state.copyWith(
         isCheckingUsername: false,
-        fieldErrors: const {
-          'username': 'Không thể kiểm tra tên đăng nhập. Vui lòng thử lại.',
+        fieldErrors: {
+          'username': tr('Không thể kiểm tra tên đăng nhập. Vui lòng thử lại.'),
         },
       );
       return false;
@@ -584,9 +585,9 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     final age = state.data.age;
 
     if (age == null) {
-      errors['age'] = 'Vui lòng nhập tuổi.';
+      errors['age'] = tr('Vui lòng nhập tuổi.');
     } else if (age < 1 || age > 120) {
-      errors['age'] = 'Tuổi phải nằm trong khoảng từ 1 đến 120.';
+      errors['age'] = tr('Tuổi phải nằm trong khoảng từ 1 đến 120.');
     }
 
     if (!accountSmsVerificationEnabled) {
@@ -597,12 +598,12 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     final phone = normalizeAccountPhone(state.data.phone);
 
     if (state.data.phone.trim().isEmpty) {
-      errors['phone'] = 'Vui lòng nhập số điện thoại.';
+      errors['phone'] = tr('Vui lòng nhập số điện thoại.');
     } else if (phone == null) {
       errors['phone'] =
-          'Nhập mã quốc gia và số điện thoại, ví dụ +84987654321.';
+          tr('Nhập mã quốc gia và số điện thoại, ví dụ +84987654321.');
     } else if (!state.phoneVerified) {
-      errors['phoneCode'] = 'Vui lòng xác nhận số điện thoại bằng mã SMS.';
+      errors['phoneCode'] = tr('Vui lòng xác nhận số điện thoại bằng mã SMS.');
     }
 
     state = state.copyWith(
@@ -623,8 +624,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       if (state.data.phone.trim() != checkedPhone) {
         state = state.copyWith(
           isCheckingPhone: false,
-          fieldErrors: const {
-            'phone': 'Số điện thoại đã thay đổi. Vui lòng kiểm tra lại.',
+          fieldErrors: {
+            'phone': tr('Số điện thoại đã thay đổi. Vui lòng kiểm tra lại.'),
           },
         );
         return false;
@@ -633,8 +634,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       if (!isAvailable) {
         state = state.copyWith(
           isCheckingPhone: false,
-          fieldErrors: const {
-            'phone': 'Số điện thoại đã được sử dụng.',
+          fieldErrors: {
+            'phone': tr('Số điện thoại đã được sử dụng.'),
           },
         );
         return false;
@@ -654,8 +655,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     } catch (_) {
       state = state.copyWith(
         isCheckingPhone: false,
-        fieldErrors: const {
-          'phone': 'Không thể kiểm tra số điện thoại. Vui lòng thử lại.',
+        fieldErrors: {
+          'phone': tr('Không thể kiểm tra số điện thoại. Vui lòng thử lại.'),
         },
       );
       return false;
@@ -668,20 +669,20 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     final proficiency = state.data.proficiencyLevel;
     final errors = <String, String>{};
     if (state.data.interfaceLocale.trim().isEmpty) {
-      errors['interfaceLocale'] = 'Vui lòng chọn ngôn ngữ giao tiếp.';
+      errors['interfaceLocale'] = tr('Vui lòng chọn ngôn ngữ giao tiếp.');
     } else if (!supportedLanguageCodes.contains(native)) {
-      errors['interfaceLocale'] = 'Ngôn ngữ giao tiếp chưa được hỗ trợ.';
+      errors['interfaceLocale'] = tr('Ngôn ngữ giao tiếp chưa được hỗ trợ.');
     }
     if (state.data.learningLocale.trim().isEmpty) {
-      errors['learningLocale'] = 'Vui lòng chọn ngôn ngữ bạn muốn học.';
+      errors['learningLocale'] = tr('Vui lòng chọn ngôn ngữ bạn muốn học.');
     } else if (!supportedLanguageCodes.contains(learning)) {
-      errors['learningLocale'] = 'Ngôn ngữ muốn học chưa được hỗ trợ.';
+      errors['learningLocale'] = tr('Ngôn ngữ muốn học chưa được hỗ trợ.');
     } else if (native == learning) {
       errors['learningLocale'] =
-          'Ngôn ngữ muốn học phải khác ngôn ngữ giao tiếp.';
+          tr('Ngôn ngữ muốn học phải khác ngôn ngữ giao tiếp.');
     }
     if (!supportedProficiencyLevels.contains(proficiency)) {
-      errors['proficiencyLevel'] = 'Vui lòng chọn trình độ hiện tại.';
+      errors['proficiencyLevel'] = tr('Vui lòng chọn trình độ hiện tại.');
     }
     state = state.copyWith(fieldErrors: errors);
     return errors.isEmpty;
@@ -693,7 +694,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     state = state.copyWith(
       fieldErrors: isValid
           ? const {}
-          : const {'accountRole': 'Vui lòng chọn một vai trò.'},
+          : {'accountRole': tr('Vui lòng chọn một vai trò.')},
     );
     return isValid;
   }
@@ -704,13 +705,13 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     final errors = <String, String>{};
 
     if (!_isValidTime(reminderTime)) {
-      errors['reminderTime'] = 'Vui lòng chọn giờ bắt đầu hợp lệ.';
+      errors['reminderTime'] = tr('Vui lòng chọn giờ bắt đầu hợp lệ.');
     }
     if (!_isValidTime(studyEndTime)) {
-      errors['studyEndTime'] = 'Vui lòng chọn giờ kết thúc hợp lệ.';
+      errors['studyEndTime'] = tr('Vui lòng chọn giờ kết thúc hợp lệ.');
     } else if (_isValidTime(reminderTime) &&
         studyDurationMinutes(reminderTime!, studyEndTime!) == 0) {
-      errors['studyEndTime'] = 'Giờ kết thúc không được trùng giờ bắt đầu.';
+      errors['studyEndTime'] = tr('Giờ kết thúc không được trùng giờ bắt đầu.');
     }
 
     state = state.copyWith(fieldErrors: errors);
@@ -723,8 +724,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     state = state.copyWith(
       fieldErrors: isValid
           ? const {}
-          : const {
-              'dailyTargetWords': 'Mục tiêu mỗi ngày phải lớn hơn 0.',
+          : {
+              'dailyTargetWords': tr('Mục tiêu mỗi ngày phải lớn hơn 0.'),
             },
     );
     return isValid;

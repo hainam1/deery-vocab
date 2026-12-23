@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../../application/library_media_loader.dart';
 import 'library_web_media_blob_store.dart';
+import '../../../../core/i18n/tr.dart';
 
 LibraryMediaLoader createLibraryMediaLoader() => WebLibraryMediaLoader();
 
@@ -13,7 +14,7 @@ final class WebLibraryMediaLoader implements LibraryMediaLoader {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         LibraryMediaLoadException(
-          'Không thể đọc ảnh Library trong trình duyệt.',
+          tr('Không thể đọc ảnh Library trong trình duyệt.'),
           cause: error,
         ),
         stackTrace,
@@ -28,7 +29,7 @@ final class WebLibraryMediaLoader implements LibraryMediaLoader {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         LibraryMediaLoadException(
-          'Không thể đọc dung lượng ảnh trong trình duyệt.',
+          tr('Không thể đọc dung lượng ảnh trong trình duyệt.'),
           cause: error,
         ),
         stackTrace,

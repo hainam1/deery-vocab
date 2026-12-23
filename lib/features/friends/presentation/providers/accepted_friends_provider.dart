@@ -6,6 +6,7 @@ import '../../../chat/presentation/operational_chat_provider.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/repositories/friends_repository.dart';
 import 'friends_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 enum FriendChatAvailability {
   ready,
@@ -244,9 +245,9 @@ class AcceptedFriendsNotifier extends StateNotifier<AcceptedFriendsState> {
 
   Future<void> _requireNetwork() async {
     if (!await _networkAvailable()) {
-      throw const FriendException(
+      throw FriendException(
         FriendFailureKind.offline,
-        'Bạn đang offline. Hãy kết nối mạng và thử lại.',
+        tr('Bạn đang offline. Hãy kết nối mạng và thử lại.'),
       );
     }
   }
@@ -285,15 +286,16 @@ String friendChatErrorMessage(Object error) {
   if (error is FriendException) {
     return switch (error.kind) {
       FriendFailureKind.offline =>
-        'Bạn đang offline. Hãy kết nối mạng rồi thử mở Chat lại.',
+        tr('Bạn đang offline. Hãy kết nối mạng rồi thử mở Chat lại.'),
       FriendFailureKind.staleRequest ||
       FriendFailureKind.notFound =>
-        'Quan hệ bạn bè đã thay đổi. Danh sách vừa được cập nhật.',
+        tr('Quan hệ bạn bè đã thay đổi. Danh sách vừa được cập nhật.'),
       FriendFailureKind.unauthenticated =>
-        'Phiên đăng nhập đã thay đổi. Hãy mở lại mục Bạn bè.',
-      _ =>
-        'Chưa mở được Chat. Cần mạng, hồ sơ ngôn ngữ của cả hai và quan hệ bạn bè đang hoạt động.',
+        tr('Phiên đăng nhập đã thay đổi. Hãy mở lại mục Bạn bè.'),
+      _ => tr(
+          'Chưa mở được Chat. Cần mạng, hồ sơ ngôn ngữ của cả hai và quan hệ bạn bè đang hoạt động.'),
     };
   }
-  return 'Chưa mở được Chat. Cần mạng, hồ sơ ngôn ngữ của cả hai và quan hệ bạn bè đang hoạt động.';
+  return tr(
+      'Chưa mở được Chat. Cần mạng, hồ sơ ngôn ngữ của cả hai và quan hệ bạn bè đang hoạt động.');
 }

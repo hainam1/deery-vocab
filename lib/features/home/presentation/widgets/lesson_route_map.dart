@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../providers/daily_lesson_provider.dart';
 import 'learning_map_scenery.dart';
+import '../../../../core/i18n/tr.dart';
 
 /// Most recent captured account days appear at the top of the route.
 class LessonRouteMap extends StatelessWidget {
@@ -147,26 +148,35 @@ class _RouteDay extends StatelessWidget {
                 ? Icons.menu_book_rounded
                 : Icons.laptop_chromebook_rounded;
     final statusLabel = isFuture
-        ? 'Chưa tới ngày học'
+        ? tr('Chưa tới ngày học')
         : switch (node.status) {
-            DailyLessonStatus.noData => 'Chưa đủ dữ liệu',
-            DailyLessonStatus.ready => 'Sẵn sàng học',
-            DailyLessonStatus.inProgress => 'Đang học',
-            DailyLessonStatus.pendingSync => 'Chờ đồng bộ',
-            DailyLessonStatus.syncFailed => 'Đồng bộ lỗi',
-            DailyLessonStatus.completed => 'Đã hoàn thành',
-            DailyLessonStatus.expired => 'Đã quá hạn',
+            DailyLessonStatus.noData => tr('Chưa đủ dữ liệu'),
+            DailyLessonStatus.ready => tr('Sẵn sàng học'),
+            DailyLessonStatus.inProgress => tr('Đang học'),
+            DailyLessonStatus.pendingSync => tr('Chờ đồng bộ'),
+            DailyLessonStatus.syncFailed => tr('Đồng bộ lỗi'),
+            DailyLessonStatus.completed => tr('Đã hoàn thành'),
+            DailyLessonStatus.expired => tr('Đã quá hạn'),
           };
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
           button: true,
-          label: '${node.day.day}/${node.day.month}, $statusLabel, '
-              '${node.validWords}/${node.targetWords} từ',
+          label: tr('{0}/{1}, {2}, {3}/{4} từ', [
+            node.day.day,
+            node.day.month,
+            statusLabel,
+            node.validWords,
+            node.targetWords
+          ]),
           child: Tooltip(
-            message: '${node.day.day}/${node.day.month}: '
-                '${node.validWords}/${node.targetWords} từ',
+            message: tr('{0}/{1}: {2}/{3} từ', [
+              node.day.day,
+              node.day.month,
+              node.validWords,
+              node.targetWords
+            ]),
             child: Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.center,

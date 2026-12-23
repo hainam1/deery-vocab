@@ -42,9 +42,9 @@ class _AlbumsView extends ConsumerWidget {
         child: _StateMessage(
           key: const Key('library-albums-error'),
           icon: Icons.folder_off_outlined,
-          title: 'Không thể đọc Album',
-          message: 'Album trên thiết bị chưa tải được. Hãy thử lại.',
-          actionLabel: 'Thử lại',
+          title: tr('Không thể đọc Album'),
+          message: tr('Album trên thiết bị chưa tải được. Hãy thử lại.'),
+          actionLabel: tr('Thử lại'),
           onAction: () => ref.invalidate(libraryAlbumsProvider),
         ),
       ),
@@ -139,7 +139,9 @@ class _AlbumToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = Text(
-      selecting ? '$selectedCount Album đã chọn' : 'Danh sách Album của bạn',
+      selecting
+          ? tr('{0} Album đã chọn', [selectedCount])
+          : tr('Danh sách Album của bạn'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
@@ -208,7 +210,7 @@ class _CreateAlbumButton extends StatelessWidget {
           onPressed: onTap,
           surfaceColor: AppColors.duoOrange,
           textColor: Colors.white,
-          text: '+ Tạo Album',
+          text: tr('+ Tạo Album'),
           fontSize: 12,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
           expand: true,
@@ -246,8 +248,8 @@ class _AlbumFolderCard extends ConsumerWidget {
     return Semantics(
       button: true,
       label: selectionMode
-          ? '${selected ? 'Bỏ chọn' : 'Chọn'} Album ${album.name}'
-          : 'Mở Album ${album.name}',
+          ? '${selected ? tr('Bỏ chọn') : tr('Chọn')} Album ${album.name}'
+          : tr('Mở Album {0}', [album.name]),
       child: Container(
         key: Key('library-album-${album.id}'),
         decoration: selected
@@ -323,8 +325,8 @@ class _AlbumFolderCard extends ConsumerWidget {
                                       'library-album-favorite-${album.id}',
                                     ),
                                     semanticLabel: album.isFavorite
-                                        ? 'Bỏ yêu thích ${album.name}'
-                                        : 'Yêu thích ${album.name}',
+                                        ? tr('Bỏ yêu thích {0}', [album.name])
+                                        : tr('Yêu thích {0}', [album.name]),
                                     onPressed: busy ? null : onToggleFavorite,
                                     padding: EdgeInsets.zero,
                                     radius: 8,
@@ -348,7 +350,8 @@ class _AlbumFolderCard extends ConsumerWidget {
                                   dimension: 48,
                                   child: PopupMenuButton<_AlbumAction>(
                                     key: Key('library-album-menu-${album.id}'),
-                                    tooltip: 'Tùy chọn Album ${album.name}',
+                                    tooltip:
+                                        tr('Tùy chọn Album {0}', [album.name]),
                                     enabled: !busy,
                                     padding: EdgeInsets.zero,
                                     icon: const Icon(
@@ -357,10 +360,10 @@ class _AlbumFolderCard extends ConsumerWidget {
                                       size: 20,
                                     ),
                                     onSelected: (_) => onDelete(),
-                                    itemBuilder: (_) => const [
+                                    itemBuilder: (_) => [
                                       PopupMenuItem(
                                         value: _AlbumAction.delete,
-                                        child: Text('Xóa Album'),
+                                        child: Text(tr('Xóa Album')),
                                       ),
                                     ],
                                   ),
@@ -412,7 +415,9 @@ class _AlbumFolderCard extends ConsumerWidget {
                           ),
                           const SizedBox(width: 2),
                           Text(
-                            count == null ? 'Đang đếm…' : '$count ảnh',
+                            count == null
+                                ? tr('Đang đếm…')
+                                : tr('{0} ảnh', [count]),
                             style: const TextStyle(
                               color: AppColors.mutedInk,
                               fontSize: 9.5,
@@ -470,7 +475,7 @@ class _AlbumSelectionAction extends StatelessWidget {
                       ),
                     )
                   : const Icon(Icons.menu_book_rounded, size: 16),
-              text: 'Xem từ vựng ($selectedCount Album)',
+              text: tr('Xem từ vựng ({0} Album)', [selectedCount]),
               fontSize: 12,
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
               expand: true,
@@ -491,7 +496,7 @@ class _AlbumSelectionAction extends StatelessWidget {
                 size: 16,
                 color: AppColors.coral,
               ),
-              text: 'Xóa Album',
+              text: tr('Xóa Album'),
               fontSize: 13,
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
               expand: true,
@@ -513,9 +518,9 @@ class _AlbumEmptyState extends StatelessWidget {
     return _StateMessage(
       key: const Key('library-albums-empty'),
       icon: Icons.create_new_folder_outlined,
-      title: 'Chưa có Album nào',
-      message: 'Tạo thư mục đầu tiên để gom các Photo Note theo chủ đề.',
-      actionLabel: 'Tạo Album đầu tiên',
+      title: tr('Chưa có Album nào'),
+      message: tr('Tạo thư mục đầu tiên để gom các Photo Note theo chủ đề.'),
+      actionLabel: tr('Tạo Album đầu tiên'),
       onAction: onCreate,
     );
   }
@@ -597,7 +602,7 @@ class _AlbumDetailView extends ConsumerWidget {
                   backgroundColor: Colors.white,
                   foregroundColor: AppColors.ink,
                   prefix: '←',
-                  label: 'Tất cả Album',
+                  label: tr('Tất cả Album'),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -657,7 +662,7 @@ class _AlbumDetailView extends ConsumerWidget {
                   onTap: onAddPhotos,
                   backgroundColor: AppColors.duoOrange,
                   foregroundColor: Colors.white,
-                  label: '+ Thêm ảnh',
+                  label: tr('+ Thêm ảnh'),
                 ),
               ],
             ),
@@ -670,9 +675,9 @@ class _AlbumDetailView extends ConsumerWidget {
           error: (_, __) => SliverToBoxAdapter(
             child: _StateMessage(
               icon: Icons.folder_off_outlined,
-              title: 'Không thể mở Album',
-              message: 'Danh sách ảnh trong Album chưa tải được.',
-              actionLabel: 'Thử lại',
+              title: tr('Không thể mở Album'),
+              message: tr('Danh sách ảnh trong Album chưa tải được.'),
+              actionLabel: tr('Thử lại'),
               onAction: () =>
                   ref.invalidate(libraryAlbumPhotoNotesProvider(album.id)),
             ),
@@ -682,9 +687,9 @@ class _AlbumDetailView extends ConsumerWidget {
                   child: _StateMessage(
                     key: const Key('library-album-detail-empty'),
                     icon: Icons.photo_library_outlined,
-                    title: 'Album đang trống',
-                    message: 'Thêm Photo Note từ Thư viện vào Album này.',
-                    actionLabel: 'Thêm ảnh',
+                    title: tr('Album đang trống'),
+                    message: tr('Thêm Photo Note từ Thư viện vào Album này.'),
+                    actionLabel: tr('Thêm ảnh'),
                     onAction: onAddPhotos,
                   ),
                 )
@@ -750,7 +755,8 @@ class _AlbumAssignmentBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Chọn ảnh cho ${album.icon} ${album.name} • $selectedCount đã chọn',
+              tr('Chọn ảnh cho {0} {1} • {2} đã chọn',
+                  [album.icon, album.name, selectedCount]),
               style: const TextStyle(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w900,
@@ -760,7 +766,7 @@ class _AlbumAssignmentBanner extends StatelessWidget {
           StickerButton(
             key: const Key('library-album-assignment-cancel'),
             onPressed: onCancel,
-            semanticLabel: 'Hủy thêm ảnh',
+            semanticLabel: tr('Hủy thêm ảnh'),
             icon: const Icon(Icons.close_rounded, size: 18),
             padding: const EdgeInsets.all(7),
             radius: 10,
@@ -798,8 +804,8 @@ class _AlbumAssignmentAction extends StatelessWidget {
               )
             : const Icon(Icons.drive_file_move_outline, size: 20),
         text: selectedCount == 0
-            ? 'Chọn ít nhất 1 ảnh'
-            : 'Thêm $selectedCount ảnh vào Album',
+            ? tr('Chọn ít nhất 1 ảnh')
+            : tr('Thêm {0} ảnh vào Album', [selectedCount]),
         fontSize: 16,
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
         minHeight: 56,
@@ -823,7 +829,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _gridScrollController = ScrollController();
-  String _selectedCategory = 'Gợi ý';
+  String _selectedCategory = tr('Gợi ý');
   String _searchQuery = '';
   late String _selectedIcon;
 
@@ -852,7 +858,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
   Future<void> _openEmojiPicker() async {
     final emoji = await EmojiPickerDialog.show(
       context,
-      title: 'Kho Sticker Album',
+      title: tr('Kho Sticker Album'),
       currentEmoji: _selectedIcon,
       controlKey: 'album-emoji-picker',
     );
@@ -882,7 +888,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
       final results = <EmojiItem>[];
       for (final item in kAllEmojis) {
         if (seen.contains(item.emoji)) continue;
-        final normName = _normalize(item.name);
+        final normName = _normalize('${item.name} ${tr(item.name)}');
         final normKeywords = _normalize(item.keywords);
         if (normName.contains(normalizedQuery) ||
             normKeywords.contains(normalizedQuery) ||
@@ -902,7 +908,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
           0,
           EmojiItem(
             emoji: _selectedIcon,
-            name: 'Đã chọn',
+            name: tr('Đã chọn'),
             category: 'Gợi ý',
             keywords: '',
           ),
@@ -947,14 +953,14 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Tạo Album mới',
-                  style: TextStyle(
+                  tr('Tạo Album mới'),
+                  style: const TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -962,8 +968,8 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                   ),
                 ),
                 Text(
-                  'Kho sticker sắc màu theo chủ đề',
-                  style: TextStyle(
+                  tr('Kho sticker sắc màu theo chủ đề'),
+                  style: const TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 11.5,
                     color: AppColors.mutedInk,
@@ -1016,8 +1022,8 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                 ),
                 decoration: InputDecoration(
                   isDense: true,
-                  labelText: 'Tên Album',
-                  hintText: 'Ví dụ: Đồ ăn quanh mình',
+                  labelText: tr('Tên Album'),
+                  hintText: tr('Ví dụ: Đồ ăn quanh mình'),
                   labelStyle: const TextStyle(
                     fontFamily: 'Nunito',
                     fontWeight: FontWeight.w700,
@@ -1054,10 +1060,10 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Chọn biểu tượng album',
-                      style: TextStyle(
+                      tr('Chọn biểu tượng album'),
+                      style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 12.5,
                         fontWeight: FontWeight.w900,
@@ -1069,20 +1075,21 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                     key: const Key('library-album-open-emoji-picker'),
                     onTap: _openEmojiPicker,
                     borderRadius: BorderRadius.circular(6),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 2),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.auto_awesome_rounded,
                             size: 14,
                             color: AppColors.duoOrange,
                           ),
-                          SizedBox(width: 4),
+                          const SizedBox(width: 4),
                           Text(
-                            'Kho Sticker',
-                            style: TextStyle(
+                            tr('Kho Sticker'),
+                            style: const TextStyle(
                               color: AppColors.ink,
                               fontWeight: FontWeight.w800,
                               fontSize: 11.5,
@@ -1127,7 +1134,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                             },
                           )
                         : null,
-                    hintText: 'Tìm kiếm: mèo, cờ vn, sách, tim, bơ, sao...',
+                    hintText: tr('Tìm kiếm: mèo, cờ vn, sách, tim, bơ, sao...'),
                     hintStyle: const TextStyle(
                       fontFamily: 'Nunito',
                       fontSize: 12,
@@ -1160,15 +1167,15 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                                   Border.all(color: AppColors.ink, width: 1.5),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.add_rounded,
+                                const Icon(Icons.add_rounded,
                                     color: AppColors.ink, size: 14),
-                                SizedBox(width: 2),
+                                const SizedBox(width: 2),
                                 Text(
-                                  'Thêm',
-                                  style: TextStyle(
+                                  tr('Thêm'),
+                                  style: const TextStyle(
                                     fontFamily: 'Nunito',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
@@ -1184,7 +1191,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ChoiceChip(
-                            label: Text(category),
+                            label: Text(tr(category)),
                             selected: _selectedCategory == category,
                             selectedColor: AppColors.lime,
                             backgroundColor: Colors.white,
@@ -1231,7 +1238,8 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                               const Text('🔍', style: TextStyle(fontSize: 28)),
                               const SizedBox(height: 6),
                               Text(
-                                'Không tìm thấy sticker nào cho "$_searchQuery"',
+                                tr('Không tìm thấy sticker nào cho "{0}"',
+                                    [_searchQuery]),
                                 style: const TextStyle(
                                   fontFamily: 'Nunito',
                                   fontSize: 12.5,
@@ -1263,7 +1271,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                             final isSelected = item.emoji == _selectedIcon;
 
                             return Tooltip(
-                              message: item.name,
+                              message: tr(item.name),
                               child: Material(
                                 color: isSelected
                                     ? AppColors.yellow
@@ -1315,7 +1323,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
       actions: [
         StickerButton(
           onPressed: () => Navigator.of(context).pop(),
-          text: 'Hủy',
+          text: tr('Hủy'),
           fontSize: 13,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         ),
@@ -1325,7 +1333,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
           surfaceColor: AppColors.duoOrange,
           textColor: Colors.white,
           icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-          text: 'Tạo Album',
+          text: tr('Tạo Album'),
           fontSize: 13,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         ),

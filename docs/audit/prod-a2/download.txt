@@ -1,0 +1,1 @@
+{"function_slugs":["gemini-vision-scan"],"project_ref":"vmxonxqxrlkssdzsucrg","message":"Downloaded Edge Function source."}

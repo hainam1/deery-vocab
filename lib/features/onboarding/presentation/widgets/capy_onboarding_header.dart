@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/i18n/tr.dart';
 
 class CapyOnboardingHeader extends StatefulWidget {
   final int currentStep;
@@ -21,8 +22,8 @@ class CapyOnboardingHeader extends StatefulWidget {
           'Chọn ngôn ngữ giao tiếp, ngôn ngữ muốn học và trình độ hiện tại!',
     },
     {
-      'title': 'Thông tin độ tuổi & SĐT 📱',
-      'subtitle': 'Giúp Bé Deer bảo mật và gửi thông báo nhắc nhớ chuẩn hơn!',
+      'title': 'Bạn bao nhiêu tuổi? 🎂',
+      'subtitle': 'Giúp Bé Deer chọn tính năng an toàn và phù hợp với bạn!',
     },
     {
       'title': 'Chọn vai trò tài khoản 👥',
@@ -94,7 +95,7 @@ class _CapyOnboardingHeaderState extends State<CapyOnboardingHeader> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Bước ${stepIndex + 1} / $stepCount',
+              tr('Bước {0} / {1}', [stepIndex + 1, stepCount]),
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w900,
@@ -200,7 +201,7 @@ class _CapyOnboardingHeaderState extends State<CapyOnboardingHeader> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      prompt['title']!,
+                      tr(prompt['title']!),
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
@@ -210,7 +211,7 @@ class _CapyOnboardingHeaderState extends State<CapyOnboardingHeader> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      prompt['subtitle']!,
+                      tr(prompt['subtitle']!),
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,

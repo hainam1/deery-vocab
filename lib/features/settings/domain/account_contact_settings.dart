@@ -6,6 +6,7 @@ class AccountContactSettings {
     required this.phoneConfirmed,
     required this.showEmailToFriends,
     required this.showPhoneToFriends,
+    this.friendVisibilityAvailable = true,
   });
 
   final String email;
@@ -14,6 +15,10 @@ class AccountContactSettings {
   final bool phoneConfirmed;
   final bool showEmailToFriends;
   final bool showPhoneToFriends;
+
+  /// False while the server has no contact-sharing contract yet; the account
+  /// email can still be shown and changed.
+  final bool friendVisibilityAvailable;
 
   factory AccountContactSettings.fromJson(Map<String, dynamic> json) {
     return AccountContactSettings(

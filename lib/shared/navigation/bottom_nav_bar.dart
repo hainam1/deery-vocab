@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../widgets/sticker_button.dart';
+import '../../core/i18n/tr.dart';
 
 const _tabRoutes = ['/home', '/storage', '/pet-shop', '/friends'];
 
@@ -75,7 +76,7 @@ class BottomNavBar extends StatelessWidget {
                           isActive: activeIndex == 0,
                           painter: const _HouseIconPainter(),
                         ),
-                        label: 'Trang chủ',
+                        label: tr('Trang chủ'),
                         isActive: activeIndex == 0,
                         onTap: () => context.go('/home'),
                       ),
@@ -87,7 +88,7 @@ class BottomNavBar extends StatelessWidget {
                           isActive: activeIndex == 1,
                           painter: const _BookIconPainter(),
                         ),
-                        label: 'Thư viện',
+                        label: tr('Thư viện'),
                         isActive: activeIndex == 1,
                         onTap: () => context.go('/storage'),
                       ),
@@ -100,7 +101,7 @@ class BottomNavBar extends StatelessWidget {
                           isActive: activeIndex == 2,
                           painter: const _ShopIconPainter(),
                         ),
-                        label: 'Cửa hàng',
+                        label: tr('Cửa hàng'),
                         isActive: activeIndex == 2,
                         onTap: () => context.go('/pet-shop'),
                       ),
@@ -112,7 +113,7 @@ class BottomNavBar extends StatelessWidget {
                           isActive: activeIndex == 3,
                           painter: const _FriendsIconPainter(),
                         ),
-                        label: 'Bạn bè',
+                        label: tr('Bạn bè'),
                         isActive: activeIndex == 3,
                         onTap: () => context.go('/friends'),
                       ),
@@ -123,7 +124,7 @@ class BottomNavBar extends StatelessWidget {
               Positioned(
                 top: 35,
                 child: Tooltip(
-                  message: 'Quét ảnh từ vựng',
+                  message: tr('Quét ảnh từ vựng'),
                   child: SizedBox(
                     key: const Key('bottom-nav-camera-frame'),
                     width: 66,
@@ -131,7 +132,7 @@ class BottomNavBar extends StatelessWidget {
                     child: StickerButton(
                       key: const Key('bottom-nav-camera-button'),
                       onPressed: () => context.push('/scan'),
-                      semanticLabel: 'Quét ảnh từ vựng',
+                      semanticLabel: tr('Quét ảnh từ vựng'),
                       surfaceColor: _cameraOrange,
                       edgeColor: const Color(0xFFC96F00),
                       borderColor: _ink,

@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../application/library_media_loader.dart';
 import '../../domain/entities/domain_validation.dart';
+import '../../../../core/i18n/tr.dart';
 
 typedef LibraryDocumentsDirectoryProvider = Future<Directory> Function();
 
@@ -34,7 +35,7 @@ final class IoLibraryMediaLoader implements LibraryMediaLoader {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         LibraryMediaLoadException(
-          'Không thể đọc ảnh đã lưu trên thiết bị.',
+          tr('Không thể đọc ảnh đã lưu trên thiết bị.'),
           cause: error,
         ),
         stackTrace,
@@ -49,7 +50,7 @@ final class IoLibraryMediaLoader implements LibraryMediaLoader {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         LibraryMediaLoadException(
-          'Không thể đọc dung lượng ảnh trên thiết bị.',
+          tr('Không thể đọc dung lượng ảnh trên thiết bị.'),
           cause: error,
         ),
         stackTrace,

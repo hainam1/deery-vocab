@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/group_models.dart';
 import '../domain/groups_repository.dart';
 import 'groups_provider.dart';
+import '../../../core/i18n/tr.dart';
 
 typedef GroupManagementKey = ({
   GroupOwner owner,
@@ -158,7 +159,7 @@ final class GroupManagementNotifier
         state = state.copyWith(
           ready: true,
           isRefreshing: false,
-          message: 'Chưa tải được bảng quản lý lớp.',
+          message: tr('Chưa tải được bảng quản lý lớp.'),
         );
       }
     }
@@ -233,7 +234,7 @@ final class GroupManagementNotifier
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: 'Không thể xoay mã mời lúc này.',
+          message: tr('Không thể xoay mã mời lúc này.'),
         );
       }
       return null;
@@ -272,7 +273,7 @@ final class GroupManagementNotifier
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: 'Không mở được chat nhóm lúc này.',
+          message: tr('Không mở được chat nhóm lúc này.'),
         );
       }
       return null;
@@ -299,7 +300,7 @@ final class GroupManagementNotifier
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: 'Không thể cập nhật lớp lúc này.',
+          message: tr('Không thể cập nhật lớp lúc này.'),
         );
       }
       return false;

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../../../core/i18n/tr.dart';
 
 /// Operational chat only. Never a Training/export contract.
 enum ChatSendStatus { pending, sent, blocked }
@@ -402,7 +403,7 @@ final class ChatPeerProfile {
     if (name.isNotEmpty) return name;
     final handle = username.trim();
     if (handle.isNotEmpty) return handle;
-    return 'Bạn · ${id.substring(id.length - 8)}';
+    return tr('Bạn · {0}', [id.substring(id.length - 8)]);
   }
 
   factory ChatPeerProfile.fromRemote(Map<String, dynamic> row) {

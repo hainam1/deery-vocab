@@ -9,6 +9,7 @@ import '../../../application/lesson_question_builder.dart';
 import '../../../domain/lesson_game.dart';
 import '../../../presentation/widgets/lesson_photo_view.dart';
 import '../widgets/letter_input_box.dart';
+import '../../../../../core/i18n/tr.dart';
 
 class PhotoLetterFillScreen extends StatefulWidget {
   const PhotoLetterFillScreen({
@@ -82,15 +83,15 @@ class _PhotoLetterFillScreenState extends State<PhotoLetterFillScreen> {
       key: Key('photo-fill-question-${widget.question.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Điền từ cho đồ vật',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+        Text(
+          tr('Điền từ cho đồ vật'),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Nhập từ tiếng Anh của vùng đang được tô sáng.',
-          style:
-              TextStyle(color: AppColors.mutedInk, fontWeight: FontWeight.w700),
+        Text(
+          tr('Nhập từ tiếng Anh của vùng đang được tô sáng.'),
+          style: const TextStyle(
+              color: AppColors.mutedInk, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 14),
         LessonPhotoView(
@@ -101,7 +102,7 @@ class _PhotoLetterFillScreenState extends State<PhotoLetterFillScreen> {
           markers: [
             LessonPhotoMarker(
               box: widget.item.boundingBox,
-              semanticLabel: 'Đồ vật cần điền từ',
+              semanticLabel: tr('Đồ vật cần điền từ'),
               highlighted: true,
             ),
           ],
@@ -119,25 +120,26 @@ class _PhotoLetterFillScreenState extends State<PhotoLetterFillScreen> {
             color: AppColors.ink,
             fontWeight: FontWeight.w800,
           ),
-          decoration: const InputDecoration(
-            labelText: 'Từ tiếng Anh',
-            hintText: 'Ví dụ: apple',
+          decoration: InputDecoration(
+            labelText: tr('Từ tiếng Anh'),
+            hintText: tr('Ví dụ: apple'),
             filled: true,
             fillColor: AppColors.softWhite,
-            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: const OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(14)),
               borderSide: BorderSide(color: AppColors.ink, width: 2),
             ),
-            enabledBorder: OutlineInputBorder(
+            enabledBorder: const OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(14)),
               borderSide: BorderSide(color: AppColors.ink, width: 2),
             ),
-            focusedBorder: OutlineInputBorder(
+            focusedBorder: const OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(14)),
               borderSide: BorderSide(color: AppColors.duoGreen, width: 3),
             ),
-            disabledBorder: OutlineInputBorder(
+            disabledBorder: const OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(14)),
               borderSide: BorderSide(color: AppColors.mutedInk, width: 2),
             ),
@@ -165,7 +167,7 @@ class _PhotoLetterFillScreenState extends State<PhotoLetterFillScreen> {
           width: double.infinity,
           child: StickerButton(
             key: const Key('photo-fill-submit'),
-            text: 'Kiểm tra',
+            text: tr('Kiểm tra'),
             onPressed: widget.enabled && valid
                 ? () => widget.onSubmit(_controller.text)
                 : null,

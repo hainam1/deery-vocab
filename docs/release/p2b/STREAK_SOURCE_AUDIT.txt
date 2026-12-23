@@ -1,0 +1,35 @@
+Static streak source audit. No SQL executed.
+Scanned 60 migrations and 192 dollar-quoted definitions. No unparsed function starts.
+References: 34 total tokens; 12 in 8 function definitions. Remaining matches are outside CREATE FUNCTION bodies.
+
+Whitespace-normalized comparison: 20261008130000 versus 20261206175949
+private.recompute_lesson_streak body: empty normalized diff, SHA-256 ce35265c436ee86bc617d11276fef505ce66efbccdf4618ef63d32302f943f18
+private.recompute_lesson_streak declaration: empty normalized diff, SHA-256 6a333ccb01ae1816467bfc16c7eec4effc1ef4b669b4483b8a5db06108d62442
+private.refresh_lesson_streak_on_new_mission body: empty normalized diff, SHA-256 0348c6f0b03b447150f4afbdbcfde55572c52d9996c6adc867420140f958fb88
+private.refresh_lesson_streak_on_new_mission declaration: empty normalized diff, SHA-256 d88c7a795d4e0c39d1c554a78d8578b316cff055edc17f5675d069a551b1eba8
+
+Function definitions that reference a streak relation:
+20261004120000_settle_lesson_rewards.sql:136 private.recompute_lesson_streak
+  148: FROM public.lesson_streak_days AS day
+  153: FROM public.lesson_streak_days AS day
+20261004120000_settle_lesson_rewards.sql:173 private.refresh_lesson_streak_on_new_mission
+  184: FROM public.lesson_streak_days AS day
+20261004120000_settle_lesson_rewards.sql:204 private.settle_lesson_completion
+  295: INSERT INTO public.lesson_streak_days (
+20261008130000_add_daily_flame_checkin.sql:33 private.recompute_lesson_streak
+  46: FROM private.streak_activity_days AS day
+  51: FROM private.streak_activity_days AS day
+20261008130000_add_daily_flame_checkin.sql:71 private.refresh_lesson_streak_on_new_mission
+  83: FROM private.streak_activity_days AS day
+20261008130000_add_daily_flame_checkin.sql:100 public.light_streak_flame
+  125: SELECT 1 FROM private.streak_activity_days AS day
+  128: INSERT INTO public.manual_streak_days (user_id, mission_date)
+20261206175949_reconcile_manual_and_lesson_streaks.sql:10 private.recompute_lesson_streak
+  23: FROM private.streak_activity_days AS day
+  28: FROM private.streak_activity_days AS day
+20261206175949_reconcile_manual_and_lesson_streaks.sql:48 private.refresh_lesson_streak_on_new_mission
+  60: FROM private.streak_activity_days AS day
+
+Draft invariants: both onboarding definitions match their source after undoing the three intentional text edits per definition.
+Later wrapper routing: all five 20260924 overloads delegate to complete_verified_onboarding.
+Later helper: p_phone absent from executable body; verified-email check and sync present.

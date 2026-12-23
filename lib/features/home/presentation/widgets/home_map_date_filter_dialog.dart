@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../providers/daily_lesson_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class HomeMapDateFilterDialog extends StatefulWidget {
   const HomeMapDateFilterDialog({
@@ -83,14 +84,14 @@ class _HomeMapDateFilterDialogState extends State<HomeMapDateFilterDialog> {
               Row(children: [
                 const Text('🗓️', style: TextStyle(fontSize: 20)),
                 const SizedBox(width: 8),
-                const Expanded(
-                  child: Text('Chọn Ngày Học Tập',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                Expanded(
+                  child: Text(tr('Chọn Ngày Học Tập'),
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w900)),
                 ),
                 StickerButton(
                   onPressed: () => Navigator.pop(context),
-                  semanticLabel: 'Đóng',
+                  semanticLabel: tr('Đóng'),
                   icon: const Icon(Icons.close_rounded, size: 18),
                   padding: const EdgeInsets.all(7),
                   radius: 10,
@@ -124,7 +125,7 @@ class _HomeMapDateFilterDialogState extends State<HomeMapDateFilterDialog> {
                                         if (m != _today.month) m,
                                     ])
                                       _preset(
-                                          'Tháng $month',
+                                          tr('Tháng {0}', [month]),
                                           _day.month == month,
                                           DateTime(_day.year, month)
                                                   .isAfter(_today)
@@ -189,7 +190,7 @@ class _HomeMapDateFilterDialogState extends State<HomeMapDateFilterDialog> {
                 Expanded(
                   child: StickerButton(
                     key: const Key('home-map-date-filter-clear'),
-                    text: 'Bỏ lọc',
+                    text: tr('Bỏ lọc'),
                     expand: true,
                     minHeight: 48,
                     onPressed: () => _apply(LessonMapPeriod.month, _today),
@@ -199,7 +200,7 @@ class _HomeMapDateFilterDialogState extends State<HomeMapDateFilterDialog> {
                 Expanded(
                   child: StickerButton(
                     key: const Key('home-map-date-filter-apply'),
-                    text: 'Áp dụng 🎯',
+                    text: tr('Áp dụng 🎯'),
                     expand: true,
                     minHeight: 48,
                     surfaceColor: AppColors.duoGreen,

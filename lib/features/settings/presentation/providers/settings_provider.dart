@@ -14,7 +14,6 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   // TODO: các action nghiệp vụ theo luồng chính trong FR-SETT-01, FR-SETT-02, UC-SETT-01
 }
 
-final settingsProvider =
-    StateNotifierProvider<SettingsNotifier, SettingsState>(
+final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsState>(
   (ref) => SettingsNotifier(),
 );

@@ -11,6 +11,7 @@ import '../data/local/groups_database.dart';
 import '../data/local/groups_store.dart';
 import '../domain/group_models.dart';
 import '../domain/groups_repository.dart';
+import '../../../core/i18n/tr.dart';
 
 final groupsEnabledProvider = Provider<bool>(
   (_) => const bool.fromEnvironment('GROUPS_ENABLED', defaultValue: true),
@@ -183,7 +184,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
         if (!_disposed) {
           state = state.copyWith(
             ready: true,
-            message: 'Không đọc được cache nhóm học trên máy.',
+            message: tr('Không đọc được cache nhóm học trên máy.'),
           );
         }
       },
@@ -229,7 +230,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
           ready: true,
           capabilities: null,
           isRefreshing: false,
-          message: 'Chưa thể làm mới nhóm học.',
+          message: tr('Chưa thể làm mới nhóm học.'),
         );
       }
     }
@@ -243,7 +244,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
     if (repository == null || _disposed || state.isMutating) return false;
     if (!state.canManageGroups) {
       state = state.copyWith(
-          message: 'Tài khoản chưa có quyền giáo viên đã xác minh.');
+          message: tr('Tài khoản chưa có quyền giáo viên đã xác minh.'));
       return false;
     }
     state = state.copyWith(isMutating: true, message: null);
@@ -264,7 +265,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: 'Không thể tạo lớp lúc này.',
+          message: tr('Không thể tạo lớp lúc này.'),
         );
       }
       return false;
@@ -291,7 +292,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: 'Không thể gửi yêu cầu tham gia lúc này.',
+          message: tr('Không thể gửi yêu cầu tham gia lúc này.'),
         );
       }
       return false;

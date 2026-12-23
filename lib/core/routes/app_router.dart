@@ -18,13 +18,20 @@ import '../../features/library/presentation/screens/storage_album_screen.dart';
 import '../../features/library/domain/entities/photo_note.dart';
 import '../../features/mini_games/application/lesson_session_controller.dart';
 import '../../features/mini_games/presentation/screens/lesson_session_screen.dart';
+import '../../features/notifications/presentation/screens/notification_center_screen.dart';
 import '../../features/onboarding/application/onboarding_status_store.dart';
 import '../../features/onboarding/presentation/screens/onboarding_wizard_screen.dart';
 import '../../features/pet_shop/presentation/screens/pet_shop_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/solo_arena/domain/arena_models.dart';
+import '../../features/solo_arena/presentation/screens/arena_match_screen.dart';
 import '../../features/solo_arena/presentation/screens/solo_lobby_screen.dart';
 import '../../shared/widgets/graph_paper_background.dart';
+import '../../shared/widgets/ink_card.dart';
+import '../../shared/widgets/sticker_button.dart';
+import '../constants/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../i18n/tr.dart';
 
 /// Ánh xạ routing tương đương activateView(viewId) trong bản HTML gốc.
 class AppRouter {
@@ -73,7 +80,12 @@ class AppRouter {
 
         return null;
       },
-      routes: routes ?? _buildAppRoutes(_refreshListenable),
+      errorBuilder: (_, __) => const _UnknownPage(),
+      routes: [
+        // The bare web address, also reached from a running session.
+        GoRoute(path: '/', redirect: (_, __) => '/home'),
+        ...routes ?? _buildAppRoutes(_refreshListenable),
+      ],
     );
   }
 
@@ -84,6 +96,26 @@ class AppRouter {
     router.dispose();
     _refreshListenable.dispose();
   }
+}
+
+class _UnknownPage extends StatelessWidget {
+  const _UnknownPage();
+
+  @override
+  Widget build(BuildContext context) => GraphPaperScaffold(
+        body: InkMessage(
+          icon: Icons.explore_off_rounded,
+          title: tr('Không tìm thấy trang này.'),
+          action: StickerButton(
+            label: tr('Về Trang chủ'),
+            onPressed: () => context.go('/home'),
+            surfaceColor: AppColors.duoGreen,
+            textColor: Colors.white,
+            minHeight: 48,
+            fontSize: 15,
+          ),
+        ),
+      );
 }
 
 List<RouteBase> _buildAppRoutes(
@@ -98,13 +130,21 @@ List<RouteBase> _buildAppRoutes(
           state,
           child: request is LessonStartRequest
               ? LessonSessionScreen(request: request)
-              : const GraphPaperScaffold(
+              : GraphPaperScaffold(
                   body: Center(
-                    child: Text('Không tìm thấy nhiệm vụ để bắt đầu.'),
+                    child: Text(tr('Không tìm thấy nhiệm vụ để bắt đầu.')),
                   ),
                 ),
         );
       },
+    ),
+    // Outside the shell so the chat bubble never covers a timed question.
+    GoRoute(
+      path: '/solo-arena/:matchId',
+      pageBuilder: (context, state) => _softPage(
+        state,
+        child: ArenaMatchScreen(matchId: state.pathParameters['matchId']!),
+      ),
     ),
     ShellRoute(
       builder: (context, state, child) => OperationalChatOverlay(
@@ -118,7 +158,7 @@ List<RouteBase> _buildAppRoutes(
             child: AuthScreen(
               initialMessage:
                   state.uri.queryParameters['passwordReset'] == 'success'
-                      ? 'Đổi mật khẩu thành công. Hãy đăng nhập lại.'
+                      ? tr('Đổi mật khẩu thành công. Hãy đăng nhập lại.')
                       : null,
             ),
           ),
@@ -179,9 +219,9 @@ List<RouteBase> _buildAppRoutes(
               state,
               child: notes is List<PhotoNote>
                   ? SelectedPhotoVocabularyScreen(notes: notes)
-                  : const GraphPaperScaffold(
+                  : GraphPaperScaffold(
                       body: Center(
-                        child: Text('Không tìm thấy ảnh đã chọn.'),
+                        child: Text(tr('Không tìm thấy ảnh đã chọn.')),
                       ),
                     ),
             );
@@ -220,8 +260,8 @@ List<RouteBase> _buildAppRoutes(
             if (record is! ScanResultRecord) {
               return _softPage(
                 state,
-                child: const GraphPaperScaffold(
-                  body: Center(child: Text('Không tìm thấy kết quả quét.')),
+                child: GraphPaperScaffold(
+                  body: Center(child: Text(tr('Không tìm thấy kết quả quét.'))),
                 ),
               );
             }
@@ -235,7 +275,18 @@ List<RouteBase> _buildAppRoutes(
           path: '/solo-arena',
           pageBuilder: (context, state) => _softPage(
             state,
-            child: const SoloLobbyScreen(),
+            child: SoloLobbyScreen(
+              friend: state.extra is ArenaFriend
+                  ? state.extra! as ArenaFriend
+                  : null,
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/notifications',
+          pageBuilder: (context, state) => _softPage(
+            state,
+            child: const NotificationCenterScreen(),
           ),
         ),
         GoRoute(

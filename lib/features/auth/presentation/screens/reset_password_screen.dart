@@ -8,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../providers/auth_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
   const ResetPasswordScreen({
@@ -131,10 +132,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         children: [
           const Icon(Icons.lock_reset_rounded, size: 54, color: AppColors.ink),
           const SizedBox(height: 12),
-          const Text(
-            'Đặt mật khẩu mới',
+          Text(
+            tr('Đặt mật khẩu mới'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: 'Nunito',
               fontSize: 24,
               fontWeight: FontWeight.w900,
@@ -142,10 +143,11 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Mật khẩu mới cần có ít nhất ${Validators.minimumPasswordLength} ký tự.',
+          Text(
+            tr('Mật khẩu mới cần có ít nhất {0} ký tự.',
+                [Validators.minimumPasswordLength]),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: 'Nunito',
               fontWeight: FontWeight.w600,
               color: AppColors.mutedInk,
@@ -162,14 +164,15 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             autofillHints: const [AutofillHints.newPassword],
             textInputAction: TextInputAction.next,
             decoration: _decoration(
-              label: 'Mật khẩu mới',
+              label: tr('Mật khẩu mới'),
               obscure: _obscurePassword,
               onToggle: () =>
                   setState(() => _obscurePassword = !_obscurePassword),
             ),
             validator: (value) {
               if (!Validators.isValidPassword(value)) {
-                return 'Mật khẩu phải có ít nhất ${Validators.minimumPasswordLength} ký tự.';
+                return tr('Mật khẩu phải có ít nhất {0} ký tự.',
+                    [Validators.minimumPasswordLength]);
               }
               return null;
             },
@@ -186,7 +189,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             textInputAction: TextInputAction.done,
             onFieldSubmitted: isLoading ? null : (_) => _submit(),
             decoration: _decoration(
-              label: 'Nhập lại mật khẩu mới',
+              label: tr('Nhập lại mật khẩu mới'),
               obscure: _obscureConfirmation,
               onToggle: () => setState(
                 () => _obscureConfirmation = !_obscureConfirmation,
@@ -194,7 +197,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             ),
             validator: (value) {
               if (value != _passwordController.text) {
-                return 'Mật khẩu nhập lại không khớp.';
+                return tr('Mật khẩu nhập lại không khớp.');
               }
               return null;
             },
@@ -204,7 +207,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             Text(
               error is AuthFailure
                   ? error.message
-                  : 'Không thể đổi mật khẩu. Vui lòng thử lại.',
+                  : tr('Không thể đổi mật khẩu. Vui lòng thử lại.'),
               key: const Key('reset-password-error'),
               style: const TextStyle(
                 color: Colors.redAccent,
@@ -235,9 +238,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                         color: AppColors.ink,
                       ),
                     )
-                  : const Text(
-                      'Đổi mật khẩu',
-                      style: TextStyle(
+                  : Text(
+                      tr('Đổi mật khẩu'),
+                      style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontWeight: FontWeight.w900,
                       ),
@@ -254,10 +257,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       children: [
         const Icon(Icons.link_off_rounded, size: 54, color: AppColors.ink),
         const SizedBox(height: 12),
-        const Text(
-          'Liên kết không còn hiệu lực',
+        Text(
+          tr('Liên kết không còn hiệu lực'),
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontFamily: 'Nunito',
             fontSize: 22,
             fontWeight: FontWeight.w900,
@@ -265,10 +268,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Liên kết có thể đã hết hạn, đã được sử dụng hoặc được mở trên thiết bị khác. Hãy yêu cầu một liên kết mới.',
+        Text(
+          tr('Liên kết có thể đã hết hạn, đã được sử dụng hoặc được mở trên thiết bị khác. Hãy yêu cầu một liên kết mới.'),
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontFamily: 'Nunito',
             fontWeight: FontWeight.w600,
             height: 1.4,
@@ -290,7 +293,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                 side: const BorderSide(color: AppColors.ink, width: 2),
               ),
             ),
-            child: const Text('Quay lại đăng nhập'),
+            child: Text(tr('Quay lại đăng nhập')),
           ),
         ),
       ],
@@ -315,7 +318,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         borderSide: const BorderSide(color: AppColors.ink, width: 2),
       ),
       suffixIcon: IconButton(
-        tooltip: obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+        tooltip: obscure ? tr('Hiện mật khẩu') : tr('Ẩn mật khẩu'),
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         onPressed: onToggle,
         icon: Icon(

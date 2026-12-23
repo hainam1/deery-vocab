@@ -1,3 +1,5 @@
+import '../../../../core/i18n/tr.dart';
+
 const supportedLanguageCodes = <String>{'vi', 'en'};
 const supportedProficiencyLevels = <String>{
   'beginner',
@@ -44,13 +46,13 @@ class LanguageProfile {
 }
 
 String languageLabel(String? code) => switch (code) {
-      'vi' => 'Tiếng Việt',
-      'en' => 'Tiếng Anh',
-      _ => 'Chưa thiết lập',
+      'vi' => tr('Tiếng Việt'),
+      'en' => tr('Tiếng Anh'),
+      _ => tr('Chưa thiết lập'),
     };
 
 String proficiencyLabel(String code) => switch (code) {
-      'intermediate' => 'Trung cấp',
-      'advanced' => 'Nâng cao',
-      _ => 'Mới bắt đầu',
+      'intermediate' => tr('Trung cấp'),
+      'advanced' => tr('Nâng cao'),
+      _ => tr('Mới bắt đầu'),
     };

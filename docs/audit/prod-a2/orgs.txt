@@ -1,0 +1,1 @@
+{"organizations":[{"id":"xciocviviwatiextqxcq","slug":"xciocviviwatiextqxcq","name":"hainam1's Org"},{"id":"ovjpjpylufqouvvmyrin","slug":"ovjpjpylufqouvvmyrin","name":"CapyVocabApp"}],"message":""}

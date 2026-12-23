@@ -7,6 +7,7 @@ import 'camera_capture_session_stub.dart'
     if (dart.library.js_interop) 'camera_capture_session_web.dart';
 
 export 'camera_capture_session.dart';
+import '../../../../core/i18n/tr.dart';
 
 class CameraCaptureView extends StatefulWidget {
   const CameraCaptureView({
@@ -86,18 +87,17 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
       if (_isPermissionError(error.code)) {
         _showError(
           _CameraErrorKind.permissionDenied,
-          'Cần cấp quyền camera để chụp ảnh.',
+          tr('Cần cấp quyền camera để chụp ảnh.'),
         );
       } else if (_isNoCameraError(error.code)) {
         _showError(
           _CameraErrorKind.noCamera,
-          'Không tìm thấy camera trên thiết bị này. '
-          'Vui lòng đóng màn hình và dùng "Chọn từ thư viện" thay thế.',
+          tr('Không tìm thấy camera trên thiết bị này. Vui lòng đóng màn hình và dùng "Chọn từ thư viện" thay thế.'),
         );
       } else {
         _showError(
           _CameraErrorKind.unavailable,
-          _cameraErrorMessage('Không thể mở camera', error),
+          _cameraErrorMessage(tr('Không thể mở camera'), error),
         );
       }
     } catch (error, stackTrace) {
@@ -108,7 +108,7 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
       if (!mounted || attempt != _initializationAttempt) return;
       _showError(
         _CameraErrorKind.unavailable,
-        'Không thể mở camera. Vui lòng thử lại.',
+        tr('Không thể mở camera. Vui lòng thử lại.'),
       );
     }
   }
@@ -150,7 +150,7 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
     final detail = description == null || description.isEmpty
         ? error.code
         : '${error.code}: $description';
-    return '$prefix ($detail). Vui lòng thử lại.';
+    return tr('{0} ({1}). Vui lòng thử lại.', [prefix, detail]);
   }
 
   void _showError(_CameraErrorKind kind, String message) {
@@ -180,7 +180,7 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
       if (!mounted) return;
       setState(() {
         _isTakingPicture = false;
-        _errorMessage = _cameraErrorMessage('Không thể chụp ảnh', error);
+        _errorMessage = _cameraErrorMessage(tr('Không thể chụp ảnh'), error);
       });
     } catch (error, stackTrace) {
       debugPrint('Unexpected camera capture error: $error');
@@ -188,7 +188,7 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
       if (!mounted) return;
       setState(() {
         _isTakingPicture = false;
-        _errorMessage = 'Không thể chụp ảnh. Vui lòng thử lại.';
+        _errorMessage = tr('Không thể chụp ảnh. Vui lòng thử lại.');
       });
     }
   }
@@ -233,7 +233,7 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
             else if (_errorKind != null || session == null)
               _CameraErrorContent(
                 kind: _errorKind ?? _CameraErrorKind.unavailable,
-                message: _errorMessage ?? 'Không thể mở camera.',
+                message: _errorMessage ?? tr('Không thể mở camera.'),
                 onRetry: () => unawaited(_initializeCamera()),
                 onClose: _close,
               )
@@ -273,11 +273,11 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
                   children: [
                     Semantics(
                       button: true,
-                      label: 'Chụp',
+                      label: tr('Chụp'),
                       child: IconButton.filled(
                         key: const Key('web-camera-capture-button'),
                         onPressed: _isTakingPicture ? null : _takePicture,
-                        tooltip: 'Chụp',
+                        tooltip: tr('Chụp'),
                         iconSize: 38,
                         padding: const EdgeInsets.all(18),
                         style: IconButton.styleFrom(
@@ -296,9 +296,9 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Chụp',
-                      style: TextStyle(
+                    Text(
+                      tr('Chụp'),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -313,7 +313,7 @@ class _CameraCaptureViewState extends State<CameraCaptureView> {
               child: IconButton.filledTonal(
                 key: const Key('web-camera-close-button'),
                 onPressed: _close,
-                tooltip: 'Hủy/Đóng',
+                tooltip: tr('Hủy/Đóng'),
                 icon: const Icon(Icons.close_rounded),
               ),
             ),
@@ -410,7 +410,7 @@ class _CameraErrorContent extends StatelessWidget {
                 key: const Key('web-camera-retry-button'),
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Thử lại'),
+                label: Text(tr('Thử lại')),
               ),
             if (canRetry) const SizedBox(height: 12),
             OutlinedButton(
@@ -419,8 +419,8 @@ class _CameraErrorContent extends StatelessWidget {
               style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
               child: Text(
                 kind == _CameraErrorKind.noCamera
-                    ? 'Đóng để chọn từ thư viện'
-                    : 'Hủy/Đóng',
+                    ? tr('Đóng để chọn từ thư viện')
+                    : tr('Hủy/Đóng'),
               ),
             ),
           ],

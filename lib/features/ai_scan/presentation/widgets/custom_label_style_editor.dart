@@ -7,6 +7,7 @@ import '../../../vocab_scan/presentation/label_connector_painter.dart';
 import '../label_template_store.dart';
 import '../label_visual_style.dart';
 import 'emoji_picker_dialog.dart';
+import '../../../../core/i18n/tr.dart';
 
 class CustomLabelStyleEditor extends StatefulWidget {
   const CustomLabelStyleEditor({
@@ -58,7 +59,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
           _EditorSection(
             sectionKey: const Key('section-label-frame'),
             title: 'Box label',
-            subtitle: 'Nền, hình dáng, viền và chữ',
+            subtitle: tr('Nền, hình dáng, viền và chữ'),
             icon: Icons.crop_square_rounded,
             accent: const Color(0xFFFDA4AF), // Coral Pink Accent
             background: const Color(0xFFFFF0ED), // Pastel Peach
@@ -66,38 +67,38 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
             children: [
               _ChoiceControl(
                 controlKey: 'corner-style',
-                title: 'Hình dạng',
+                title: tr('Hình dạng'),
                 selected: style.cornerStyle,
-                options: const [
-                  _ChoiceOption(LabelCornerStyle.square, 'Góc vuông'),
-                  _ChoiceOption(LabelCornerStyle.soft, 'Bo nhẹ'),
-                  _ChoiceOption(LabelCornerStyle.round, 'Bo tròn'),
+                options: [
+                  _ChoiceOption(LabelCornerStyle.square, tr('Góc vuông')),
+                  _ChoiceOption(LabelCornerStyle.soft, tr('Bo nhẹ')),
+                  _ChoiceOption(LabelCornerStyle.round, tr('Bo tròn')),
                 ],
                 onSelected: (value) =>
                     onChanged(style.copyWith(cornerStyle: value)),
               ),
               _OpacityControl(
                 sliderKey: const Key('card-opacity-slider'),
-                title: 'Độ trong suốt nền',
+                title: tr('Độ trong suốt nền'),
                 value: style.cardOpacity,
                 onChanged: (value) =>
                     onChanged(style.copyWith(cardOpacity: value)),
               ),
               _ChoiceControl(
                 controlKey: 'border-thickness',
-                title: 'Độ dày viền',
+                title: tr('Độ dày viền'),
                 selected: style.borderThickness,
-                options: const [
-                  _ChoiceOption(LabelBorderThickness.thin, 'Mảnh'),
-                  _ChoiceOption(LabelBorderThickness.medium, 'Vừa'),
-                  _ChoiceOption(LabelBorderThickness.bold, 'Đậm'),
+                options: [
+                  _ChoiceOption(LabelBorderThickness.thin, tr('Mảnh')),
+                  _ChoiceOption(LabelBorderThickness.medium, tr('Vừa')),
+                  _ChoiceOption(LabelBorderThickness.bold, tr('Đậm')),
                 ],
                 onSelected: (value) =>
                     onChanged(style.copyWith(borderThickness: value)),
               ),
               _ColorControl(
                 controlKey: 'border-color',
-                title: 'Màu viền',
+                title: tr('Màu viền'),
                 selected: style.borderColor,
                 options: _borderColors,
                 onSelected: (color) =>
@@ -105,7 +106,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
               ),
               _ColorControl(
                 controlKey: 'card-color',
-                title: 'Màu nền label',
+                title: tr('Màu nền label'),
                 selected: style.cardColor,
                 options: _cardColors,
                 onSelected: (color) =>
@@ -113,7 +114,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
               ),
               _ColorControl(
                 controlKey: 'text-color',
-                title: 'Màu chữ',
+                title: tr('Màu chữ'),
                 selected: style.textColor,
                 options: _textColors,
                 onSelected: (color) =>
@@ -121,7 +122,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
               ),
               _ColorControl(
                 controlKey: 'meaning-color',
-                title: 'Màu nghĩa tiếng Việt',
+                title: tr('Màu nghĩa tiếng Việt'),
                 selected: style.meaningColor,
                 options: _meaningColors,
                 onSelected: (color) =>
@@ -131,32 +132,32 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
           ),
           _EditorSection(
             sectionKey: const Key('section-badge'),
-            title: 'Badge số',
-            subtitle: 'Thiết kế riêng, không phụ thuộc box label',
+            title: tr('Badge số'),
+            subtitle: tr('Thiết kế riêng, không phụ thuộc box label'),
             icon: Icons.looks_one_rounded,
             accent: const Color(0xFFFCD34D), // Yellow Accent
             background: const Color(0xFFFEF3C7), // Pastel Yellow
             children: [
               _ChoiceControl(
                 controlKey: 'badge-shape',
-                title: 'Hình dạng badge',
+                title: tr('Hình dạng badge'),
                 selected: style.badgeShape,
-                options: const [
-                  _ChoiceOption(LabelBadgeShape.square, 'Góc vuông'),
-                  _ChoiceOption(LabelBadgeShape.soft, 'Bo nhẹ'),
-                  _ChoiceOption(LabelBadgeShape.pill, 'Viên thuốc'),
+                options: [
+                  _ChoiceOption(LabelBadgeShape.square, tr('Góc vuông')),
+                  _ChoiceOption(LabelBadgeShape.soft, tr('Bo nhẹ')),
+                  _ChoiceOption(LabelBadgeShape.pill, tr('Viên thuốc')),
                 ],
                 onSelected: (value) =>
                     onChanged(style.copyWith(badgeShape: value)),
               ),
               _ChoiceControl(
                 controlKey: 'badge-border-thickness',
-                title: 'Độ dày viền badge',
+                title: tr('Độ dày viền badge'),
                 selected: style.badgeBorderThickness,
-                options: const [
-                  _ChoiceOption(LabelBorderThickness.thin, 'Mảnh'),
-                  _ChoiceOption(LabelBorderThickness.medium, 'Vừa'),
-                  _ChoiceOption(LabelBorderThickness.bold, 'Đậm'),
+                options: [
+                  _ChoiceOption(LabelBorderThickness.thin, tr('Mảnh')),
+                  _ChoiceOption(LabelBorderThickness.medium, tr('Vừa')),
+                  _ChoiceOption(LabelBorderThickness.bold, tr('Đậm')),
                 ],
                 onSelected: (value) => onChanged(
                   style.copyWith(badgeBorderThickness: value),
@@ -164,7 +165,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
               ),
               _ColorControl(
                 controlKey: 'badge-color',
-                title: 'Màu nền badge',
+                title: tr('Màu nền badge'),
                 selected: style.badgeColor,
                 options: _cardColors,
                 onSelected: (color) =>
@@ -172,7 +173,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
               ),
               _ColorControl(
                 controlKey: 'badge-text-color',
-                title: 'Màu chữ số',
+                title: tr('Màu chữ số'),
                 selected: style.badgeTextColor,
                 options: _textColors,
                 onSelected: (color) =>
@@ -180,7 +181,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
               ),
               _ColorControl(
                 controlKey: 'badge-border-color',
-                title: 'Màu viền badge',
+                title: tr('Màu viền badge'),
                 selected: style.badgeBorderColor,
                 options: _borderColors,
                 onSelected: (color) =>
@@ -190,50 +191,50 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
           ),
           _EditorSection(
             sectionKey: const Key('section-connector'),
-            title: 'Đường nối & mũi tên',
-            subtitle: 'Kiểu nét, độ dày và điểm kết thúc',
+            title: tr('Đường nối & mũi tên'),
+            subtitle: tr('Kiểu nét, độ dày và điểm kết thúc'),
             icon: Icons.trending_flat_rounded,
             accent: const Color(0xFF93C5FD), // Blue Accent
             background: const Color(0xFFE0F2FE), // Pastel Blue
             children: [
               _ChoiceControl(
                 controlKey: 'connector-line',
-                title: 'Kiểu đường nối',
+                title: tr('Kiểu đường nối'),
                 selected: style.connectorLineStyle,
-                options: const [
-                  _ChoiceOption(ConnectorLineStyle.solid, 'Nét liền'),
-                  _ChoiceOption(ConnectorLineStyle.dashed, 'Nét đứt'),
+                options: [
+                  _ChoiceOption(ConnectorLineStyle.solid, tr('Nét liền')),
+                  _ChoiceOption(ConnectorLineStyle.dashed, tr('Nét đứt')),
                 ],
                 onSelected: (value) =>
                     onChanged(style.copyWith(connectorLineStyle: value)),
               ),
               _ChoiceControl(
                 controlKey: 'connector-thickness',
-                title: 'Độ dày',
+                title: tr('Độ dày'),
                 selected: style.connectorThickness,
-                options: const [
-                  _ChoiceOption(ConnectorThickness.thin, 'Mảnh'),
-                  _ChoiceOption(ConnectorThickness.medium, 'Vừa'),
-                  _ChoiceOption(ConnectorThickness.bold, 'Đậm'),
+                options: [
+                  _ChoiceOption(ConnectorThickness.thin, tr('Mảnh')),
+                  _ChoiceOption(ConnectorThickness.medium, tr('Vừa')),
+                  _ChoiceOption(ConnectorThickness.bold, tr('Đậm')),
                 ],
                 onSelected: (value) =>
                     onChanged(style.copyWith(connectorThickness: value)),
               ),
               _ChoiceControl(
                 controlKey: 'arrow-style',
-                title: 'Kiểu đầu mũi tên',
+                title: tr('Kiểu đầu mũi tên'),
                 selected: style.connectorArrowStyle,
-                options: const [
-                  _ChoiceOption(ConnectorArrowStyle.pointed, 'Nhọn'),
-                  _ChoiceOption(ConnectorArrowStyle.rounded, 'Tròn'),
-                  _ChoiceOption(ConnectorArrowStyle.dot, 'Chấm tròn'),
+                options: [
+                  _ChoiceOption(ConnectorArrowStyle.pointed, tr('Nhọn')),
+                  _ChoiceOption(ConnectorArrowStyle.rounded, tr('Tròn')),
+                  _ChoiceOption(ConnectorArrowStyle.dot, tr('Chấm tròn')),
                 ],
                 onSelected: (value) =>
                     onChanged(style.copyWith(connectorArrowStyle: value)),
               ),
               _ColorControl(
                 controlKey: 'connector-color',
-                title: 'Màu đường nối',
+                title: tr('Màu đường nối'),
                 selected: style.connectorColor,
                 options: _connectorColors,
                 onSelected: (color) =>
@@ -241,7 +242,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
               ),
               _ToggleControl(
                 toggleKey: const Key('toggle-connector-halo'),
-                title: 'Viền halo trắng',
+                title: tr('Viền halo trắng'),
                 value: style.showConnectorHalo,
                 onChanged: (value) =>
                     onChanged(style.copyWith(showConnectorHalo: value)),
@@ -250,8 +251,8 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
           ),
           _EditorSection(
             sectionKey: const Key('section-decoration'),
-            title: 'Trang trí',
-            subtitle: 'Sticker và icon góc label',
+            title: tr('Trang trí'),
+            subtitle: tr('Sticker và icon góc label'),
             icon: Icons.auto_awesome_rounded,
             accent: const Color(0xFFC4B5FD), // Lavender Accent
             background: const Color(0xFFEDE9FE), // Pastel Lavender
@@ -280,7 +281,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
               ),
               _EmojiPickerControl(
                 controlKey: 'corner-icon',
-                title: 'Icon góc label',
+                title: tr('Icon góc label'),
                 currentEmoji: style.effectiveCornerIconEmoji,
                 onEmojiSelected: (emoji) {
                   if (emoji.isEmpty) {
@@ -327,13 +328,14 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
       widget.onChanged(widget.style);
       showTopNotification(
         context,
-        SnackBar(content: Text('Đã lưu và áp dụng mẫu “${result.name}”')),
+        SnackBar(
+            content: Text(tr('Đã lưu và áp dụng mẫu “{0}”', [result.name]))),
       );
     } catch (_) {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(content: Text('Không thể lưu mẫu. Vui lòng thử lại.')),
+          SnackBar(content: Text(tr('Không thể lưu mẫu. Vui lòng thử lại.'))),
         );
       }
     } finally {
@@ -382,10 +384,10 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Lưu mẫu thiết kế',
-                  style: TextStyle(
+                  tr('Lưu mẫu thiết kế'),
+                  style: const TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
@@ -438,7 +440,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                               onTap: () async {
                                 final newEmoji = await EmojiPickerDialog.show(
                                   context,
-                                  title: 'Chọn icon mẫu',
+                                  title: tr('Chọn icon mẫu'),
                                   currentEmoji: selectedEmoji,
                                   controlKey: 'template-icon',
                                 );
@@ -506,9 +508,9 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text(
-                              'Tên mẫu',
-                              style: TextStyle(
+                            Text(
+                              tr('Tên mẫu'),
+                              style: const TextStyle(
                                 fontFamily: 'Nunito',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w900,
@@ -528,7 +530,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                                 color: AppColors.ink,
                               ),
                               decoration: InputDecoration(
-                                hintText: 'Ví dụ: Capy bạc hà...',
+                                hintText: tr('Ví dụ: Capy bạc hà...'),
                                 hintStyle: const TextStyle(
                                   fontFamily: 'Nunito',
                                   fontSize: 12,
@@ -581,7 +583,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                                 final name = value.trim();
                                 if (name.isEmpty) {
                                   setDialogState(
-                                      () => errorText = 'Hãy nhập tên mẫu');
+                                      () => errorText = tr('Hãy nhập tên mẫu'));
                                 } else {
                                   Navigator.of(dialogContext).pop(
                                     _SaveTemplateResult(
@@ -610,9 +612,9 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                     ),
                     child: Row(
                       children: [
-                        const Text(
-                          'Thẻ xem trước:',
-                          style: TextStyle(
+                        Text(
+                          tr('Thẻ xem trước:'),
+                          style: const TextStyle(
                             fontFamily: 'Nunito',
                             fontSize: 11,
                             color: Color(0xFF4A4A4A),
@@ -639,7 +641,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                         Expanded(
                           child: Text(
                             enteredName.trim().isEmpty
-                                ? 'Tên mẫu của bạn'
+                                ? tr('Tên mẫu của bạn')
                                 : enteredName.trim(),
                             style: TextStyle(
                               fontFamily: 'Nunito',
@@ -675,9 +677,9 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                               width: 1.8,
                             ),
                           ),
-                          child: const Text(
-                            'Huỷ',
-                            style: TextStyle(
+                          child: Text(
+                            tr('Huỷ'),
+                            style: const TextStyle(
                               fontFamily: 'Nunito',
                               fontSize: 12.5,
                               fontWeight: FontWeight.w900,
@@ -695,7 +697,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                             final name = enteredName.trim();
                             if (name.isEmpty) {
                               setDialogState(
-                                  () => errorText = 'Hãy nhập tên mẫu');
+                                  () => errorText = tr('Hãy nhập tên mẫu'));
                             } else {
                               Navigator.of(dialogContext).pop(
                                 _SaveTemplateResult(
@@ -707,9 +709,9 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                           },
                           icon: const Icon(Icons.check_rounded,
                               size: 16, color: AppColors.ink),
-                          label: const Text(
-                            'Lưu & áp dụng',
-                            style: TextStyle(
+                          label: Text(
+                            tr('Lưu & áp dụng'),
+                            style: const TextStyle(
                               fontFamily: 'Nunito',
                               fontSize: 12.5,
                               fontWeight: FontWeight.w900,
@@ -765,7 +767,7 @@ class _SaveTemplateButton extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
       child: Semantics(
         button: true,
-        label: isSaving ? 'Đang lưu mẫu' : 'Lưu mẫu của tôi',
+        label: isSaving ? tr('Đang lưu mẫu') : tr('Lưu mẫu của tôi'),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -809,7 +811,7 @@ class _SaveTemplateButton extends StatelessWidget {
                   ],
                   Flexible(
                     child: Text(
-                      isSaving ? 'Đang cất mẫu...' : 'Lưu mẫu của tôi',
+                      isSaving ? tr('Đang cất mẫu...') : tr('Lưu mẫu của tôi'),
                       style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 14,
@@ -864,14 +866,14 @@ class _EditorHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Thiết kế theo sở thích',
-                  style: TextStyle(
+                  tr('Thiết kế theo sở thích'),
+                  style: const TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
@@ -880,8 +882,8 @@ class _EditorHeader extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Tùy chỉnh màu sắc, viền & icon theo phong cách riêng',
-                  style: TextStyle(
+                  tr('Tùy chỉnh màu sắc, viền & icon theo phong cách riêng'),
+                  style: const TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -1139,8 +1141,8 @@ class _EmojiPickerControl extends StatelessWidget {
                     children: [
                       Text(
                         hasEmoji
-                            ? 'Biểu tượng: $currentEmoji'
-                            : 'Không dùng biểu tượng',
+                            ? tr('Biểu tượng: {0}', [currentEmoji])
+                            : tr('Không dùng biểu tượng'),
                         style: const TextStyle(
                           fontFamily: 'Nunito',
                           fontSize: 13,
@@ -1149,9 +1151,9 @@ class _EmojiPickerControl extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
-                        'Chạm để mở bảng emoji tìm kiếm',
-                        style: TextStyle(
+                      Text(
+                        tr('Chạm để mở bảng emoji tìm kiếm'),
+                        style: const TextStyle(
                           fontFamily: 'Nunito',
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -1177,7 +1179,7 @@ class _EmojiPickerControl extends StatelessWidget {
   void _openEmojiDialog(BuildContext context) {
     EmojiPickerDialog.show(
       context,
-      title: 'Chọn $title',
+      title: tr('Chọn {0}', [title]),
       currentEmoji: currentEmoji,
       controlKey: controlKey,
     ).then((selected) {
@@ -1404,9 +1406,10 @@ class _ToggleControl extends StatelessWidget {
 }
 
 class _ColorChoice {
-  const _ColorChoice(this.name, this.color);
+  const _ColorChoice(this._source, this.color);
 
-  final String name;
+  final String _source;
+  String get name => tr(_source);
   final Color color;
 }
 
@@ -1494,9 +1497,9 @@ class _ColorControl extends StatelessWidget {
             Semantics(
               button: true,
               selected: isCustomSelected,
-              label: '$title: Tự chọn màu',
+              label: tr('{0}: Tự chọn màu', [title]),
               child: Tooltip(
-                message: 'Tự chọn màu',
+                message: tr('Tự chọn màu'),
                 child: InkResponse(
                   key: Key('$controlKey-custom-picker'),
                   radius: 24,
@@ -1660,7 +1663,7 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Tự chọn ${widget.title}',
+              tr('Tự chọn {0}', [widget.title]),
               style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 16,
@@ -1709,7 +1712,7 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
               ),
               const SizedBox(height: 16),
               _buildSliderSection(
-                title: 'Tông màu (Hue)',
+                title: tr('Tông màu (Hue)'),
                 valueText: '${_hue.round()}°',
                 gradient: const LinearGradient(
                   colors: [
@@ -1747,7 +1750,7 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
               ),
               const SizedBox(height: 12),
               _buildSliderSection(
-                title: 'Độ đậm màu (Saturation)',
+                title: tr('Độ đậm màu (Saturation)'),
                 valueText: '${(_saturation * 100).round()}%',
                 gradient: LinearGradient(
                   colors: [
@@ -1780,7 +1783,7 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
               ),
               const SizedBox(height: 12),
               _buildSliderSection(
-                title: 'Độ sáng (Brightness)',
+                title: tr('Độ sáng (Brightness)'),
                 valueText: '${(_value * 100).round()}%',
                 gradient: LinearGradient(
                   colors: [
@@ -1812,9 +1815,9 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Màu sắc gợi ý',
-                style: TextStyle(
+              Text(
+                tr('Màu sắc gợi ý'),
+                style: const TextStyle(
                   fontFamily: 'Nunito',
                   fontSize: 12.5,
                   fontWeight: FontWeight.w900,
@@ -1892,9 +1895,9 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
             ),
             side: const BorderSide(color: AppColors.ink, width: 1.8),
           ),
-          child: const Text(
-            'Huỷ',
-            style: TextStyle(
+          child: Text(
+            tr('Huỷ'),
+            style: const TextStyle(
               fontFamily: 'Nunito',
               fontWeight: FontWeight.w900,
               color: AppColors.ink,
@@ -1912,9 +1915,9 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
           ),
           onPressed: () => Navigator.of(context).pop(currentColor),
           icon: const Icon(Icons.check_rounded, size: 18, color: AppColors.ink),
-          label: const Text(
-            'Chọn màu này',
-            style: TextStyle(
+          label: Text(
+            tr('Chọn màu này'),
+            style: const TextStyle(
               fontFamily: 'Nunito',
               fontWeight: FontWeight.w900,
               color: AppColors.ink,
@@ -1992,14 +1995,14 @@ class _ComparisonPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       key: const Key('custom-label-preview'),
-      label: 'So sánh mẫu mặc định và mẫu đang thiết kế',
+      label: tr('So sánh mẫu mặc định và mẫu đang thiết kế'),
       image: true,
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: _PreviewPanel(
-              panelKey: Key('before-style-preview'),
-              title: 'MẪU GỐC',
+              panelKey: const Key('before-style-preview'),
+              title: tr('MẪU GỐC'),
               style: LabelVisualStyle.standard,
               isActive: false,
             ),
@@ -2008,7 +2011,7 @@ class _ComparisonPreview extends StatelessWidget {
           Expanded(
             child: _PreviewPanel(
               panelKey: const Key('after-style-preview'),
-              title: 'CỦA BẠN',
+              title: tr('CỦA BẠN'),
               style: style,
               isActive: true,
             ),

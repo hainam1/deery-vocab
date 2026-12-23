@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_version.dart';
+import '../../../../core/i18n/app_language_provider.dart';
+import '../../../../shared/widgets/app_language_picker.dart';
 import '../../../../core/entitlements/entitlement_provider.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
@@ -21,6 +24,7 @@ import '../providers/current_user_profile_provider.dart';
 import '../widgets/account_contact_section.dart';
 import '../widgets/settings_dialog.dart';
 import '../widgets/settings_toggle.dart';
+import '../../../../core/i18n/tr.dart';
 
 typedef ResetOnboarding = Future<void> Function();
 
@@ -57,7 +61,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (saved == true && mounted) {
       showTopNotification(
         context,
-        const SnackBar(content: Text('Đã cập nhật ngôn ngữ của bạn.')),
+        SnackBar(content: Text(tr('Đã cập nhật ngôn ngữ của bạn.'))),
       );
     }
   }
@@ -67,26 +71,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => SettingsDialog(
-          title: 'Bật sao lưu đám mây?',
+          title: tr('Bật sao lưu đám mây?'),
           icon: Icons.cloud_upload_rounded,
           accentColor: AppColors.blue,
-          content: const Text(
-            'Ảnh và dữ liệu của các bài quét mới sẽ được tải lên vùng riêng tư '
-            'trên Supabase. Bản trong máy vẫn dùng được khi mất mạng.\n\n'
-            'Bài đã lưu trước đó chỉ được tải lên khi bạn chọn “Sao lưu bài '
-            'đã có”. Đồng ý này không cho phép dùng dữ liệu để huấn luyện AI '
-            'trên thiết bị.',
+          content: Text(
+            tr('Ảnh và dữ liệu của các bài quét mới sẽ được tải lên vùng riêng tư trên Supabase. Bản trong máy vẫn dùng được khi mất mạng.\n\nBài đã lưu trước đó chỉ được tải lên khi bạn chọn “Sao lưu bài đã có”. Đồng ý này không cho phép dùng dữ liệu để huấn luyện AI trên thiết bị.'),
           ),
           actions: [
             SettingsDialogAction(
               actionKey: const Key('cloud-backup-cancel-button'),
-              label: 'Để sau',
+              label: tr('Để sau'),
               onPressed: () => Navigator.of(dialogContext).pop(false),
               surfaceColor: AppColors.softWhite,
             ),
             SettingsDialogAction(
               actionKey: const Key('cloud-backup-confirm-button'),
-              label: 'Đồng ý và bật',
+              label: tr('Đồng ý và bật'),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               icon: const Icon(Icons.cloud_done_rounded),
               surfaceColor: AppColors.blue,
@@ -107,8 +107,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         SnackBar(
           content: Text(
             enabled
-                ? 'Đã bật sao lưu. Bài cũ chỉ tải lên khi bạn chọn.'
-                : 'Đã tắt tải lên. Dữ liệu cloud hiện có chưa bị xóa.',
+                ? tr('Đã bật sao lưu. Bài cũ chỉ tải lên khi bạn chọn.')
+                : tr('Đã tắt tải lên. Dữ liệu cloud hiện có chưa bị xóa.'),
           ),
         ),
       );
@@ -118,8 +118,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!mounted) return;
       showTopNotification(
         context,
-        const SnackBar(
-          content: Text('Không thể cập nhật sao lưu. Vui lòng thử lại.'),
+        SnackBar(
+          content: Text(tr('Không thể cập nhật sao lưu. Vui lòng thử lại.')),
         ),
       );
     } finally {
@@ -131,25 +131,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => SettingsDialog(
-        title: 'Sao lưu các bài đã có?',
+        title: tr('Sao lưu các bài đã có?'),
         icon: Icons.cloud_sync_rounded,
         accentColor: AppColors.mint,
-        content: const Text(
-          'Chỉ các bài đang còn trong Thư viện, có đủ ảnh trên máy hoặc dùng '
-          'ảnh đã nằm trên cloud mới được xếp để sao lưu. Ảnh bị thiếu và bài '
-          'trong thùng rác sẽ được bỏ qua. Dữ liệu này không được dùng để '
-          'train AI.',
+        content: Text(
+          tr('Chỉ các bài đang còn trong Thư viện, có đủ ảnh trên máy hoặc dùng ảnh đã nằm trên cloud mới được xếp để sao lưu. Ảnh bị thiếu và bài trong thùng rác sẽ được bỏ qua. Dữ liệu này không được dùng để train AI.'),
         ),
         actions: [
           SettingsDialogAction(
             actionKey: const Key('cloud-backup-backfill-cancel-button'),
-            label: 'Hủy',
+            label: tr('Hủy'),
             onPressed: () => Navigator.of(dialogContext).pop(false),
             surfaceColor: AppColors.softWhite,
           ),
           SettingsDialogAction(
             actionKey: const Key('cloud-backup-backfill-confirm-button'),
-            label: 'Xác nhận sao lưu',
+            label: tr('Xác nhận sao lưu'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             icon: const Icon(Icons.backup_rounded),
             surfaceColor: AppColors.mint,
@@ -166,13 +163,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final message = switch (result) {
         (:final queuedCount, :final missingMediaCount)
             when queuedCount > 0 && missingMediaCount > 0 =>
-          'Đã xếp $queuedCount bài cũ để sao lưu; bỏ qua '
-              '$missingMediaCount bài thiếu ảnh.',
+          tr('Đã xếp {0} bài cũ để sao lưu; bỏ qua {1} bài thiếu ảnh.',
+              [queuedCount, missingMediaCount]),
         (:final queuedCount, missingMediaCount: _) when queuedCount > 0 =>
-          'Đã xếp $queuedCount bài cũ để sao lưu.',
+          tr('Đã xếp {0} bài cũ để sao lưu.', [queuedCount]),
         (queuedCount: _, :final missingMediaCount) when missingMediaCount > 0 =>
-          'Không có bài đủ điều kiện; $missingMediaCount bài đang thiếu ảnh.',
-        _ => 'Không có bài cũ nào cần sao lưu.',
+          tr('Không có bài đủ điều kiện; {0} bài đang thiếu ảnh.',
+              [missingMediaCount]),
+        _ => tr('Không có bài cũ nào cần sao lưu.'),
       };
       showTopNotification(
         context,
@@ -184,8 +182,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!mounted) return;
       showTopNotification(
         context,
-        const SnackBar(
-          content: Text('Không thể xếp bài cũ để sao lưu. Vui lòng thử lại.'),
+        SnackBar(
+          content:
+              Text(tr('Không thể xếp bài cũ để sao lưu. Vui lòng thử lại.')),
         ),
       );
     } finally {
@@ -197,25 +196,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => SettingsDialog(
-        title: 'Đăng xuất',
+        title: tr('Đăng xuất'),
         icon: Icons.logout_rounded,
         accentColor: AppColors.coral,
-        content: const Text(
-          'Bạn có chắc chắn muốn đăng xuất khỏi DeerVocab?',
-          style: TextStyle(
+        content: Text(
+          tr('Bạn có chắc chắn muốn đăng xuất khỏi DeerVocab?'),
+          style: const TextStyle(
             color: AppColors.mutedInk,
             fontSize: 15,
           ),
         ),
         actions: [
           SettingsDialogAction(
-            label: 'Hủy',
+            label: tr('Hủy'),
             onPressed: () => Navigator.of(dialogContext).pop(false),
             surfaceColor: AppColors.softWhite,
           ),
           SettingsDialogAction(
             actionKey: const Key('logout-confirm-button'),
-            label: 'Đăng xuất',
+            label: tr('Đăng xuất'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             icon: const Icon(Icons.logout_rounded),
             surfaceColor: AppColors.coral,
@@ -247,8 +246,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
       showTopNotification(
         context,
-        const SnackBar(
-          content: Text('Không thể đăng xuất. Vui lòng thử lại.'),
+        SnackBar(
+          content: Text(tr('Không thể đăng xuất. Vui lòng thử lại.')),
         ),
       );
     } finally {
@@ -265,15 +264,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: 'Reset onboarding',
         icon: Icons.restart_alt_rounded,
         accentColor: AppColors.coral,
-        content: const Text('Bạn chắc chắn muốn reset onboarding?'),
+        content: Text(tr('Bạn chắc chắn muốn reset onboarding?')),
         actions: [
           SettingsDialogAction(
-            label: 'Hủy',
+            label: tr('Hủy'),
             onPressed: () => Navigator.of(dialogContext).pop(false),
             surfaceColor: AppColors.softWhite,
           ),
           SettingsDialogAction(
-            label: 'Reset',
+            label: tr('Reset'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             icon: const Icon(Icons.restart_alt_rounded),
             surfaceColor: AppColors.coral,
@@ -306,8 +305,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
       showTopNotification(
         context,
-        const SnackBar(
-          content: Text('Không thể reset onboarding. Vui lòng thử lại.'),
+        SnackBar(
+          content: Text(tr('Không thể reset onboarding. Vui lòng thử lại.')),
         ),
       );
     } finally {
@@ -342,8 +341,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ? databaseDisplayName
         : metadataDisplayName.isNotEmpty
             ? metadataDisplayName
-            : (user?.email?.split('@').first ?? 'Học viên');
-    final email = user?.email ?? 'Chưa liên kết email';
+            : (user?.email?.split('@').first ?? tr('Học viên'));
+    final email = user?.email ?? tr('Chưa liên kết email');
 
     return GraphPaperScaffold(
       body: SafeArea(
@@ -364,7 +363,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   SizedBox.square(
                     dimension: 48,
                     child: StickerButton(
-                      semanticLabel: 'Quay lại',
+                      semanticLabel: tr('Quay lại'),
                       onPressed: () {
                         if (context.canPop()) {
                           context.pop();
@@ -382,12 +381,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Cài đặt',
+                      tr('Cài đặt'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 28,
                         fontWeight: FontWeight.w900,
@@ -506,7 +505,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                   // General Settings Section
                   _buildSectionHeading(
-                    title: 'Ứng dụng',
+                    title: tr('Ứng dụng'),
                     accent: AppColors.blue,
                   ),
                   const SizedBox(height: 8),
@@ -530,18 +529,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: Column(
                       children: [
                         _buildSettingTile(
+                          icon: Icons.translate_rounded,
+                          iconColor: AppColors.yellow,
+                          title: tr('Ngôn ngữ giao diện'),
+                          subtitle: appLanguageSummary(
+                              ref.watch(appLanguageProvider)),
+                          onTap: () => showAppLanguagePicker(context),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                        ),
+                        const Divider(
+                          height: 1,
+                          indent: 56,
+                          color: Color(0x241A1A1A),
+                        ),
+                        _buildSettingTile(
                           icon: Icons.language_rounded,
                           iconColor: AppColors.blue,
-                          title: 'Ngôn ngữ giao tiếp và học',
+                          title: tr('Ngôn ngữ giao tiếp và học'),
                           subtitle: languageProfile == null
                               ? languageUserId == null
-                                  ? 'Đăng nhập để thiết lập'
-                                  : 'Chưa thiết lập'
-                              : 'Giao tiếp: '
-                                  '${languageLabel(languageProfile.nativeLanguageCode)} · '
-                                  'Muốn học: '
-                                  '${languageLabel(languageProfile.learningLanguageCode)}\n'
-                                  '${proficiencyLabel(languageProfile.proficiencyLevel)}',
+                                  ? tr('Đăng nhập để thiết lập')
+                                  : tr('Chưa thiết lập')
+                              : tr('Giao tiếp: {0} · Muốn học: {1}\n{2}', [
+                                  languageLabel(
+                                      languageProfile.nativeLanguageCode),
+                                  languageLabel(
+                                      languageProfile.learningLanguageCode),
+                                  proficiencyLabel(
+                                      languageProfile.proficiencyLevel)
+                                ]),
                           onTap:
                               languageUserId == null || languageState.isSaving
                                   ? null
@@ -563,8 +579,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         _buildSettingTile(
                           icon: Icons.info_outline_rounded,
                           iconColor: AppColors.lime,
-                          title: 'Phiên bản',
-                          subtitle: '1.0.0',
+                          title: tr('Phiên bản'),
+                          subtitle: appVersion,
                         ),
                       ],
                     ),
@@ -573,7 +589,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 16),
 
                   _buildSectionHeading(
-                    title: 'Dữ liệu và quyền riêng tư',
+                    title: tr('Dữ liệu và quyền riêng tư'),
                     accent: AppColors.mint,
                   ),
                   const SizedBox(height: 8),
@@ -640,9 +656,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
-                                        'Sao lưu đám mây',
-                                        style: TextStyle(
+                                      Text(
+                                        tr('Sao lưu đám mây'),
+                                        style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w900,
                                           color: AppColors.ink,
@@ -651,14 +667,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         !cloudBackupAvailable
-                                            ? 'Web đang lưu cục bộ; đồng bộ cloud chưa được bật'
+                                            ? tr(
+                                                'Web đang lưu cục bộ; đồng bộ cloud chưa được bật')
                                             : libraryUserId == null
-                                                ? 'Đăng nhập để bật sao lưu'
+                                                ? tr('Đăng nhập để bật sao lưu')
                                                 : cloudBackupError
-                                                    ? 'Không đọc được trạng thái trên máy'
+                                                    ? tr(
+                                                        'Không đọc được trạng thái trên máy')
                                                     : cloudBackupEnabled
-                                                        ? 'Bài mới tự sao lưu; bài cũ chỉ khi bạn chọn'
-                                                        : 'Chỉ lưu trên thiết bị',
+                                                        ? tr(
+                                                            'Bài mới tự sao lưu; bài cũ chỉ khi bạn chọn')
+                                                        : tr(
+                                                            'Chỉ lưu trên thiết bị'),
                                         style: const TextStyle(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w700,
@@ -672,7 +692,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 SettingsToggle(
                                   key: const Key('cloud-backup-switch'),
                                   value: cloudBackupEnabled,
-                                  semanticLabel: 'Sao lưu đám mây',
+                                  semanticLabel: tr('Sao lưu đám mây'),
                                   onChanged: !cloudBackupAvailable ||
                                           libraryUserId == null ||
                                           cloudBackupLoading ||
@@ -699,17 +719,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 12,
                                 10,
                               ),
-                              title: const Text(
-                                'Sao lưu bài đã có',
-                                style: TextStyle(
+                              title: Text(
+                                tr('Sao lưu bài đã có'),
+                                style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
                                   color: AppColors.ink,
                                 ),
                               ),
-                              subtitle: const Text(
-                                'Chỉ sao lưu bài đủ ảnh sau khi bạn xác nhận',
-                                style: TextStyle(
+                              subtitle: Text(
+                                tr('Chỉ sao lưu bài đủ ảnh sau khi bạn xác nhận'),
+                                style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.mutedInk,
@@ -738,8 +758,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 onPressed: () =>
                                     ref.invalidate(cloudBackupConsentProvider),
                                 icon: const Icon(Icons.refresh_rounded),
-                                text: 'Thử lại',
-                                semanticLabel: 'Thử lại trạng thái sao lưu',
+                                text: tr('Thử lại'),
+                                semanticLabel: tr('Thử lại trạng thái sao lưu'),
                                 surfaceColor: AppColors.yellow,
                                 borderColor: AppColors.ink,
                                 radius: 12,
@@ -759,7 +779,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                   // Account Actions Section
                   _buildSectionHeading(
-                    title: 'Tài khoản',
+                    title: tr('Tài khoản'),
                     accent: AppColors.coral,
                   ),
                   const SizedBox(height: 8),
@@ -826,10 +846,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       ),
                               ),
                               const SizedBox(width: 14),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'Đăng xuất',
-                                  style: TextStyle(
+                                  tr('Đăng xuất'),
+                                  style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w900,
                                     color: AppColors.coral,
@@ -1046,13 +1066,13 @@ class _LanguageProfileDialogState
     final native = _nativeLanguageCode;
     final learning = _learningLanguageCode;
     if (native == null || learning == null) {
-      setState(() => _validationError = 'Vui lòng chọn đủ hai ngôn ngữ.');
+      setState(() => _validationError = tr('Vui lòng chọn đủ hai ngôn ngữ.'));
       return;
     }
     if (native == learning) {
       setState(
         () => _validationError =
-            'Ngôn ngữ muốn học phải khác ngôn ngữ giao tiếp.',
+            tr('Ngôn ngữ muốn học phải khác ngôn ngữ giao tiếp.'),
       );
       return;
     }
@@ -1068,13 +1088,13 @@ class _LanguageProfileDialogState
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(languageProfileProvider);
-    const languageItems = <DropdownMenuItem<String>>[
-      DropdownMenuItem(value: 'vi', child: Text('Tiếng Việt')),
-      DropdownMenuItem(value: 'en', child: Text('Tiếng Anh')),
+    final languageItems = <DropdownMenuItem<String>>[
+      DropdownMenuItem(value: 'vi', child: Text(tr('Tiếng Việt'))),
+      DropdownMenuItem(value: 'en', child: Text(tr('Tiếng Anh'))),
     ];
 
     return SettingsDialog(
-      title: 'Ngôn ngữ giao tiếp và học',
+      title: tr('Ngôn ngữ giao tiếp và học'),
       icon: Icons.translate_rounded,
       accentColor: AppColors.blue,
       content: SizedBox(
@@ -1083,9 +1103,8 @@ class _LanguageProfileDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Ngôn ngữ giao tiếp được dùng khi nhắn tin và góp ý bản dịch. '
-              'Ngôn ngữ muốn học được dùng cho bản dịch và bài luyện tập.',
+            Text(
+              tr('Ngôn ngữ giao tiếp được dùng khi nhắn tin và góp ý bản dịch. Ngôn ngữ muốn học được dùng cho bản dịch và bài luyện tập.'),
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
@@ -1093,7 +1112,7 @@ class _LanguageProfileDialogState
               isExpanded: true,
               initialValue: _nativeLanguageCode,
               decoration: settingsInputDecoration(
-                label: 'Ngôn ngữ giao tiếp',
+                label: tr('Ngôn ngữ giao tiếp'),
               ),
               items: languageItems,
               onChanged: state.isSaving
@@ -1109,7 +1128,7 @@ class _LanguageProfileDialogState
               isExpanded: true,
               initialValue: _learningLanguageCode,
               decoration: settingsInputDecoration(
-                label: 'Ngôn ngữ muốn học',
+                label: tr('Ngôn ngữ muốn học'),
               ),
               items: languageItems,
               onChanged: state.isSaving
@@ -1125,7 +1144,7 @@ class _LanguageProfileDialogState
               isExpanded: true,
               initialValue: _proficiencyLevel,
               decoration: settingsInputDecoration(
-                label: 'Trình độ hiện tại',
+                label: tr('Trình độ hiện tại'),
               ),
               items: supportedProficiencyLevels
                   .map(
@@ -1156,14 +1175,14 @@ class _LanguageProfileDialogState
       ),
       actions: [
         SettingsDialogAction(
-          label: 'Hủy',
+          label: tr('Hủy'),
           onPressed:
               state.isSaving ? null : () => Navigator.of(context).pop(false),
           surfaceColor: AppColors.softWhite,
         ),
         SettingsDialogAction(
           actionKey: const Key('save-language-profile-button'),
-          label: state.isSaving ? 'Đang lưu...' : 'Lưu',
+          label: state.isSaving ? tr('Đang lưu...') : tr('Lưu'),
           onPressed: state.isSaving ? null : _save,
           icon: state.isSaving
               ? const SizedBox.square(

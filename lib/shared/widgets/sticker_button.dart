@@ -127,6 +127,8 @@ class _StickerButtonState extends State<StickerButton>
         (surface.computeLuminance() < 0.45 ? Colors.white : inkCoffee);
 
     Widget content = Semantics(
+      // Its own node, so a surrounding card never swallows the button.
+      container: true,
       button: true,
       enabled: enabled,
       label: widget.semanticLabel ?? widget.displayText,

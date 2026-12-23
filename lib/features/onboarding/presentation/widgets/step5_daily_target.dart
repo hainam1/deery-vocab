@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../providers/onboarding_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class Step5DailyTarget extends ConsumerStatefulWidget {
   const Step5DailyTarget({super.key});
@@ -45,15 +46,15 @@ class _Step5DailyTargetState extends ConsumerState<Step5DailyTarget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(
+        SizedBox(
           height: 0,
-          child:
-              Text('Mục tiêu từ vựng mỗi ngày', style: TextStyle(fontSize: 0)),
+          child: Text(tr('Mục tiêu từ vựng mỗi ngày'),
+              style: const TextStyle(fontSize: 0)),
         ),
         // Step Title Header
-        const Text(
-          '6. Số lượng từ vựng bạn muốn học mỗi ngày? 📚',
-          style: TextStyle(
+        Text(
+          tr('6. Số lượng từ vựng bạn muốn học mỗi ngày? 📚'),
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
@@ -62,9 +63,9 @@ class _Step5DailyTargetState extends ConsumerState<Step5DailyTarget> {
         ),
         const SizedBox(height: 10),
 
-        const Text(
-          'Tự nhập số lượng từ vựng bạn đặt mục tiêu chinh phục mỗi ngày hoặc chọn nhanh bên dưới:',
-          style: TextStyle(
+        Text(
+          tr('Tự nhập số lượng từ vựng bạn đặt mục tiêu chinh phục mỗi ngày hoặc chọn nhanh bên dưới:'),
+          style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: AppColors.mutedInk,
@@ -127,9 +128,9 @@ class _Step5DailyTargetState extends ConsumerState<Step5DailyTarget> {
                   ),
                 ),
               ),
-              const Text(
-                'từ / ngày',
-                style: TextStyle(
+              Text(
+                tr('từ / ngày'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
                   color: AppColors.ink,
@@ -142,9 +143,9 @@ class _Step5DailyTargetState extends ConsumerState<Step5DailyTarget> {
 
         const SizedBox(height: 20),
 
-        const Text(
-          'Gợi ý chọn nhanh:',
-          style: TextStyle(
+        Text(
+          tr('Gợi ý chọn nhanh:'),
+          style: const TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
@@ -167,7 +168,7 @@ class _Step5DailyTargetState extends ConsumerState<Step5DailyTarget> {
           itemBuilder: (context, index) {
             final preset = _presets[index];
             final targetValue = preset['target'] as int;
-            final label = preset['label'] as String;
+            final label = tr(preset['label'] as String);
             final isSelected = currentTarget == targetValue;
 
             return _PresetChipButton(

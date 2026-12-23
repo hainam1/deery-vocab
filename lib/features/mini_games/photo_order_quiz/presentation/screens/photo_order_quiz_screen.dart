@@ -9,6 +9,7 @@ import '../../../application/lesson_question_builder.dart';
 import '../../../domain/lesson_game.dart';
 import '../../../presentation/widgets/lesson_photo_view.dart';
 import '../widgets/order_number_chip.dart';
+import '../../../../../core/i18n/tr.dart';
 
 class PhotoOrderQuizScreen extends StatefulWidget {
   const PhotoOrderQuizScreen({
@@ -111,14 +112,16 @@ class _PhotoOrderQuizScreenState extends State<PhotoOrderQuizScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          widget.sequential ? 'Game 1/2 · Nối từ' : 'Ghép từ với đồ vật',
+          widget.sequential
+              ? tr('Game 1/2 · Nối từ')
+              : tr('Ghép từ với đồ vật'),
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Kéo thẻ vào ô số, hoặc chạm thẻ rồi chạm ô.',
-          style:
-              TextStyle(color: AppColors.mutedInk, fontWeight: FontWeight.w700),
+        Text(
+          tr('Kéo thẻ vào ô số, hoặc chạm thẻ rồi chạm ô.'),
+          style: const TextStyle(
+              color: AppColors.mutedInk, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 14),
         LessonPhotoView(
@@ -131,7 +134,7 @@ class _PhotoOrderQuizScreenState extends State<PhotoOrderQuizScreen> {
               LessonPhotoMarker(
                 box: itemById[target.itemId]!.boundingBox,
                 number: target.marker,
-                semanticLabel: 'Đồ vật số ${target.marker}',
+                semanticLabel: tr('Đồ vật số {0}', [target.marker]),
               ),
           ],
         ),
@@ -146,7 +149,7 @@ class _PhotoOrderQuizScreenState extends State<PhotoOrderQuizScreen> {
                 button: true,
                 selected: _selectedItemId == item.id,
                 excludeSemantics: true,
-                label: 'Thẻ từ ${item.answer}',
+                label: tr('Thẻ từ {0}', [item.answer]),
                 child: Draggable<String>(
                   data: item.id,
                   maxSimultaneousDrags: widget.enabled ? 1 : 0,
@@ -179,8 +182,8 @@ class _PhotoOrderQuizScreenState extends State<PhotoOrderQuizScreen> {
             return Semantics(
               button: true,
               label: placed == null
-                  ? 'Ô số ${target.marker}, chưa có từ'
-                  : 'Ô số ${target.marker}, ${placed.answer}',
+                  ? tr('Ô số {0}, chưa có từ', [target.marker])
+                  : tr('Ô số {0}, {1}', [target.marker, placed.answer]),
               child: InkWell(
                 key: Key('photo-order-slot-${target.marker}'),
                 onTap: !widget.enabled
@@ -223,7 +226,9 @@ class _PhotoOrderQuizScreenState extends State<PhotoOrderQuizScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          placed == null ? 'Chọn một thẻ từ' : 'Đã ghép',
+                          placed == null
+                              ? tr('Chọn một thẻ từ')
+                              : tr('Đã ghép'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -294,7 +299,7 @@ class _PhotoOrderQuizScreenState extends State<PhotoOrderQuizScreen> {
           width: double.infinity,
           child: StickerButton(
             key: const Key('photo-order-submit'),
-            text: 'Kiểm tra',
+            text: tr('Kiểm tra'),
             onPressed: widget.enabled && complete
                 ? () => widget.onSubmit(Map.unmodifiable(_placements))
                 : null,

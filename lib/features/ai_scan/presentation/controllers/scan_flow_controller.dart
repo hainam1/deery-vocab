@@ -9,6 +9,7 @@ import '../../data/datasources/scan_result_local_datasource.dart';
 import '../../data/services/scan_image_storage.dart';
 import '../../data/services/scan_image_picker.dart';
 import '../providers/scan_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class ScanFlowController {
   const ScanFlowController._();
@@ -56,17 +57,17 @@ class ScanFlowController {
       final message = switch (error) {
         GeminiVisionException() => error.message,
         ScanImageStorageException() => error.message,
-        _ => 'Đã có lỗi khi quét ảnh, vui lòng thử lại.',
+        _ => tr('Đã có lỗi khi quét ảnh, vui lòng thử lại.'),
       };
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Không thể quét ảnh'),
+          title: Text(tr('Không thể quét ảnh')),
           content: Text(message),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Đóng'),
+              child: Text(tr('Đóng')),
             ),
           ],
         ),

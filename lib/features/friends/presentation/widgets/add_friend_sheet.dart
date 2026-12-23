@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../providers/friends_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 Future<void> showAddFriendSheet(
   BuildContext context, {
@@ -104,11 +105,11 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
     }
 
     final actionLabel = state.isSending
-        ? 'Đang gửi…'
+        ? tr('Đang gửi…')
         : isSearching
-            ? 'Đang tìm…'
+            ? tr('Đang tìm…')
             : result == null
-                ? 'Kết Bạn'
+                ? tr('Kết Bạn')
                 : _actionLabel(result.state);
 
     return Container(
@@ -130,10 +131,10 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Thêm Bạn Mới 👥',
+              Text(
+                tr('Thêm Bạn Mới 👥'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: 'Nunito',
                   fontSize: 21,
                   fontWeight: FontWeight.w900,
@@ -141,10 +142,10 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Nhập username của bạn bè để kết nối học chung nhé!',
+              Text(
+                tr('Nhập username của bạn bè để kết nối học chung nhé!'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 14,
                   height: 1.4,
                   color: AppColors.mutedInk,
@@ -172,7 +173,7 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                 onSubmitted: (_) => notifier.searchNow(),
                 decoration: InputDecoration(
                   labelText: 'Username',
-                  hintText: 'Ví dụ: deer_friend',
+                  hintText: tr('Ví dụ: deer_friend'),
                   prefixIcon: const Icon(Icons.alternate_email_rounded),
                   suffixIcon: state.phase == FriendSearchPhase.searching
                       ? const Padding(
@@ -185,7 +186,7 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                       : state.query.isNotEmpty
                           ? IconButton(
                               key: const Key('friend-search-clear'),
-                              tooltip: 'Xóa nội dung tìm kiếm',
+                              tooltip: tr('Xóa nội dung tìm kiếm'),
                               onPressed: () {
                                 _queryController.clear();
                                 notifier.queryChanged('');
@@ -196,7 +197,7 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                           : null,
                   errorText: state.validationMessage ??
                       (_emptyQueryError
-                          ? 'Hãy nhập username bạn muốn tìm.'
+                          ? tr('Hãy nhập username bạn muốn tìm.')
                           : null),
                   filled: true,
                   fillColor: Colors.white,
@@ -218,41 +219,41 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                 ),
               ),
               if (!state.ready)
-                const _StatusPanel(
-                  key: Key('friend-search-starting'),
+                _StatusPanel(
+                  key: const Key('friend-search-starting'),
                   icon: Icons.hourglass_top_rounded,
-                  text: 'Đang chuẩn bị chức năng Bạn bè…',
+                  text: tr('Đang chuẩn bị chức năng Bạn bè…'),
                   progress: true,
                 )
               else if (state.phase == FriendSearchPhase.waiting)
-                const _StatusPanel(
-                  key: Key('friend-search-waiting'),
+                _StatusPanel(
+                  key: const Key('friend-search-waiting'),
                   icon: Icons.search_rounded,
-                  text: 'Sẽ tìm sau khi bạn nhập xong.',
+                  text: tr('Sẽ tìm sau khi bạn nhập xong.'),
                 )
               else if (state.phase == FriendSearchPhase.searching)
-                const _StatusPanel(
-                  key: Key('friend-search-loading'),
+                _StatusPanel(
+                  key: const Key('friend-search-loading'),
                   icon: Icons.travel_explore_rounded,
-                  text: 'Đang tìm tài khoản…',
+                  text: tr('Đang tìm tài khoản…'),
                   progress: true,
                 )
               else if (state.phase == FriendSearchPhase.notFound)
-                const _StatusPanel(
-                  key: Key('friend-search-empty'),
+                _StatusPanel(
+                  key: const Key('friend-search-empty'),
                   icon: Icons.person_search_rounded,
-                  text: 'Không tìm thấy tài khoản phù hợp.',
+                  text: tr('Không tìm thấy tài khoản phù hợp.'),
                 )
               else if (state.phase == FriendSearchPhase.failure)
                 _StatusPanel(
                   key: const Key('friend-search-error'),
                   icon: Icons.wifi_off_rounded,
-                  text: state.message ?? 'Chưa thể tìm kiếm lúc này.',
+                  text: state.message ?? tr('Chưa thể tìm kiếm lúc này.'),
                   action: TextButton.icon(
                     key: const Key('friend-search-retry'),
                     onPressed: notifier.retrySearch,
                     icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Thử lại'),
+                    label: Text(tr('Thử lại')),
                   ),
                 )
               else if (result != null) ...[
@@ -286,9 +287,9 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                             ),
                           ),
                         ),
-                        child: const Text(
-                          'Hủy',
-                          style: TextStyle(fontWeight: FontWeight.w900),
+                        child: Text(
+                          tr('Hủy'),
+                          style: const TextStyle(fontWeight: FontWeight.w900),
                         ),
                       ),
                     ),
@@ -365,8 +366,12 @@ class _FriendResultCard extends StatelessWidget {
     return Semantics(
       key: const Key('friend-search-result'),
       container: true,
-      label:
-          '$displayName, username ${profile.username}, streak ${profile.streakDays} ngày, cấp ${profile.userLevel}',
+      label: tr('{0}, username {1}, streak {2} ngày, cấp {3}', [
+        displayName,
+        profile.username,
+        profile.streakDays,
+        profile.userLevel
+      ]),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -414,7 +419,8 @@ class _FriendResultCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '🔥 ${profile.streakDays} ngày  ·  Cấp ${profile.userLevel}',
+                        tr('🔥 {0} ngày  ·  Cấp {1}',
+                            [profile.streakDays, profile.userLevel]),
                         style: const TextStyle(
                           color: AppColors.mutedInk,
                           fontSize: 12.5,
@@ -495,11 +501,11 @@ class _StatusPanel extends StatelessWidget {
 }
 
 String _actionLabel(FriendRelationshipState state) => switch (state) {
-      FriendRelationshipState.none => 'Gửi lời mời',
-      FriendRelationshipState.outgoingPending => 'Đã gửi',
-      FriendRelationshipState.incomingPending => 'Xem lời mời',
-      FriendRelationshipState.accepted => 'Đã là bạn',
-      FriendRelationshipState.rejected => 'Đã từ chối',
+      FriendRelationshipState.none => tr('Gửi lời mời'),
+      FriendRelationshipState.outgoingPending => tr('Đã gửi'),
+      FriendRelationshipState.incomingPending => tr('Xem lời mời'),
+      FriendRelationshipState.accepted => tr('Đã là bạn'),
+      FriendRelationshipState.rejected => tr('Đã từ chối'),
     };
 
 IconData _actionIcon(FriendRelationshipState state) => switch (state) {

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/i18n/app_language.dart';
+import 'core/i18n/app_language_scope.dart';
 import 'core/routes/app_router.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/app_theme.dart';
@@ -62,15 +65,22 @@ class _CapyVocabAppState extends State<CapyVocabApp> {
           child: DailyMissionRuntime(
             currentUserId: () => SupabaseService.auth.currentUser?.id,
             authUserIds: _authUserIds,
-            child: MaterialApp.router(
-              title: 'Deery Vocab',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light,
-              darkTheme: AppTheme.dark,
-              builder: (context, child) => TopNotificationHost(
-                child: child ?? const SizedBox.shrink(),
+            child: AppLanguageScope(
+              builder: (context, locale) => MaterialApp.router(
+                title: 'Deery Vocab',
+                locale: locale,
+                supportedLocales: [
+                  for (final language in AppLanguage.values) language.locale,
+                ],
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.light,
+                darkTheme: AppTheme.dark,
+                builder: (context, child) => TopNotificationHost(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+                routerConfig: _appRouter.router,
               ),
-              routerConfig: _appRouter.router,
             ),
           ),
         ),

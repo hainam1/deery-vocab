@@ -1,0 +1,28 @@
+[
+  {
+    "created_at": 1785829797736,
+    "entrypoint_path": "file:///tmp/user_fn_vmxonxqxrlkssdzsucrg_bfa05ff4-f231-4c38-b86a-780ad4897fbe_41/source/gemini-vision-scan/index.ts",
+    "ezbr_sha256": "e575267c16c5a210397c39670308a889b1ad37033901e0ff794c886ee20a9138",
+    "id": "bfa05ff4-f231-4c38-b86a-780ad4897fbe",
+    "import_map": false,
+    "name": "gemini-vision-scan",
+    "slug": "gemini-vision-scan",
+    "status": "ACTIVE",
+    "updated_at": 1789030628507,
+    "verify_jwt": false,
+    "version": 41
+  },
+  {
+    "created_at": 1787636720496,
+    "entrypoint_path": "file:///tmp/user_fn_vmxonxqxrlkssdzsucrg_458829cd-c67e-466e-abc3-ac6a419ee71a_16/source/functions/gemini-vision-scan/index.ts",
+    "ezbr_sha256": "c1a8a5cb791b69ef47341f2354d74a08fe7f3cce7396d9ec41cdcd9f92a91015",
+    "id": "458829cd-c67e-466e-abc3-ac6a419ee71a",
+    "import_map": false,
+    "name": "gemini-vision-scan-canary",
+    "slug": "gemini-vision-scan-canary",
+    "status": "ACTIVE",
+    "updated_at": 1788022596588,
+    "verify_jwt": false,
+    "version": 19
+  }
+]

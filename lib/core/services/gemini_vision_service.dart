@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/random_uuid.dart';
 import 'supabase_service.dart';
+import '../i18n/tr.dart';
 
 typedef AccessTokenProvider = String? Function();
 typedef SupabaseRestUrlProvider = String Function();
@@ -67,8 +68,8 @@ class GeminiVisionService implements VisionScanClient {
   }) async {
     final accessToken = _accessTokenProvider()?.trim();
     if (accessToken == null || accessToken.isEmpty) {
-      throw const GeminiAuthenticationException(
-        'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+      throw GeminiAuthenticationException(
+        tr('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'),
       );
     }
 
@@ -88,11 +89,11 @@ class GeminiVisionService implements VisionScanClient {
           )
           .timeout(requestTimeout);
     } on TimeoutException {
-      throw const GeminiTimeoutException('Quá thời gian chờ, thử lại');
+      throw GeminiTimeoutException(tr('Quá thời gian chờ, thử lại'));
     } on http.ClientException catch (error) {
       throw GeminiApiException(
         0,
-        'Đã có lỗi, thử lại',
+        tr('Đã có lỗi, thử lại'),
         error.toString(),
       );
     }
@@ -109,14 +110,14 @@ class GeminiVisionService implements VisionScanClient {
         result = GeminiVisionResult.fromJson(decodedBody);
       } on Object catch (error) {
         throw GeminiInvalidResponseException(
-          'Không nhận diện được, thử ảnh khác',
+          tr('Không nhận diện được, thử ảnh khác'),
           response.body,
           error,
         );
       }
       if (result.words.isEmpty) {
-        throw const GeminiRecognitionException(
-          'Không nhận diện được, thử ảnh khác',
+        throw GeminiRecognitionException(
+          tr('Không nhận diện được, thử ảnh khác'),
           errorCode: 'empty_response',
         );
       }
@@ -128,33 +129,33 @@ class GeminiVisionService implements VisionScanClient {
       case 401:
       case 403:
         throw GeminiAuthenticationException(
-          'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+          tr('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'),
           statusCode: response.statusCode,
           errorCode: errorCode,
         );
       case 413:
         throw GeminiImageTooLargeException(
-          'Ảnh quá lớn, vui lòng chọn ảnh khác',
+          tr('Ảnh quá lớn, vui lòng chọn ảnh khác'),
           errorCode: errorCode,
         );
       case 422:
         throw GeminiRecognitionException(
-          'Không nhận diện được, thử ảnh khác',
+          tr('Không nhận diện được, thử ảnh khác'),
           errorCode: errorCode,
         );
       case 429:
         throw GeminiQuotaException(
-          'Hệ thống đang bận, thử lại sau',
+          tr('Hệ thống đang bận, thử lại sau'),
           errorCode: errorCode,
         );
       case 504:
         throw GeminiTimeoutException(
-          'Quá thời gian chờ, thử lại',
+          tr('Quá thời gian chờ, thử lại'),
           errorCode: errorCode,
         );
       case 503:
         throw GeminiUnavailableException(
-          'Dịch vụ Gemini đang tạm thời không khả dụng, vui lòng thử lại sau.',
+          tr('Dịch vụ Gemini đang tạm thời không khả dụng, vui lòng thử lại sau.'),
           errorCode: errorCode,
           upstreamStatus: decodedBody['upstream_status'] is int
               ? decodedBody['upstream_status'] as int
@@ -167,14 +168,14 @@ class GeminiVisionService implements VisionScanClient {
       case 502:
         throw GeminiApiException(
           response.statusCode,
-          'Đã có lỗi, thử lại',
+          tr('Đã có lỗi, thử lại'),
           response.body,
           errorCode: errorCode,
         );
       default:
         throw GeminiApiException(
           response.statusCode,
-          'Đã có lỗi, thử lại',
+          tr('Đã có lỗi, thử lại'),
           response.body,
           errorCode: errorCode,
         );

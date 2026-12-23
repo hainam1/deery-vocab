@@ -9,6 +9,7 @@ import '../../../onboarding/presentation/providers/onboarding_status_provider.da
 import '../../data/repositories/email_confirmation_gateway.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../../../core/i18n/tr.dart';
 
 enum AuthFailureType {
   wrongPassword,
@@ -28,58 +29,58 @@ class AuthFailure implements Exception {
     if (error is AuthException) {
       switch (error.code) {
         case 'invalid_credentials':
-          return const AuthFailure(
+          return AuthFailure(
             AuthFailureType.wrongPassword,
-            'Mật khẩu không đúng.',
+            tr('Mật khẩu không đúng.'),
           );
         case 'email_exists':
         case 'user_already_exists':
-          return const AuthFailure(
+          return AuthFailure(
             AuthFailureType.emailAlreadyExists,
-            'Email này đã tồn tại. Vui lòng đăng ký bằng email khác.',
+            tr('Email này đã tồn tại. Vui lòng đăng ký bằng email khác.'),
           );
         case 'email_not_confirmed':
-          return const AuthFailure(
+          return AuthFailure(
             AuthFailureType.emailNotConfirmed,
-            'Email chưa được xác nhận.',
+            tr('Email chưa được xác nhận.'),
           );
         case 'over_request_rate_limit':
         case 'over_email_send_rate_limit':
-          return const AuthFailure(
+          return AuthFailure(
             AuthFailureType.rateLimited,
-            'Bạn thao tác quá nhanh. Vui lòng chờ một phút rồi thử lại.',
+            tr('Bạn thao tác quá nhanh. Vui lòng chờ một phút rồi thử lại.'),
           );
         case 'weak_password':
-          return const AuthFailure(
+          return AuthFailure(
             AuthFailureType.weakPassword,
-            'Mật khẩu chưa đáp ứng yêu cầu bảo mật.',
+            tr('Mật khẩu chưa đáp ứng yêu cầu bảo mật.'),
           );
         case 'same_password':
-          return const AuthFailure(
+          return AuthFailure(
             AuthFailureType.samePassword,
-            'Mật khẩu mới phải khác mật khẩu hiện tại.',
+            tr('Mật khẩu mới phải khác mật khẩu hiện tại.'),
           );
         case 'otp_expired':
         case 'flow_state_expired':
         case 'bad_code_verifier':
         case 'pkce_verification_failed':
-          return const AuthFailure(
+          return AuthFailure(
             AuthFailureType.invalidRecovery,
-            'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
+            tr('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.'),
           );
       }
 
       if (error.statusCode == '429') {
-        return const AuthFailure(
+        return AuthFailure(
           AuthFailureType.rateLimited,
-          'Bạn thao tác quá nhanh. Vui lòng chờ một phút rồi thử lại.',
+          tr('Bạn thao tác quá nhanh. Vui lòng chờ một phút rồi thử lại.'),
         );
       }
     }
 
-    return const AuthFailure(
+    return AuthFailure(
       AuthFailureType.unknown,
-      'Đã xảy ra lỗi xác thực. Vui lòng thử lại.',
+      tr('Đã xảy ra lỗi xác thực. Vui lòng thử lại.'),
     );
   }
 

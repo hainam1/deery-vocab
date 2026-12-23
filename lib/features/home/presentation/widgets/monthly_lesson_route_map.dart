@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../providers/daily_lesson_provider.dart';
 import 'lesson_route_map.dart';
+import '../../../../core/i18n/tr.dart';
 
 class MonthlyLessonRouteMap extends StatefulWidget {
   const MonthlyLessonRouteMap({
@@ -80,12 +81,12 @@ class _MonthlyLessonRouteMapState extends State<MonthlyLessonRouteMap> {
             spacing: 12,
             runSpacing: 4,
             children: [
-              Text('Tháng ${month.month}/${month.year}',
+              Text(tr('Tháng {0}/{1}', [month.month, month.year]),
                   style: const TextStyle(
                       color: AppColors.ink,
                       fontSize: 13,
                       fontWeight: FontWeight.w900)),
-              Text('$photographed/${days.length} ngày có ảnh',
+              Text(tr('{0}/{1} ngày có ảnh', [photographed, days.length]),
                   style: const TextStyle(
                       color: AppColors.darkGreen,
                       fontSize: 12,
@@ -125,14 +126,14 @@ class _MonthlyLessonRouteMapState extends State<MonthlyLessonRouteMap> {
           StickerButton(
             key: const Key('home-monthly-map-previous'),
             icon: const Icon(Icons.chevron_left_rounded),
-            semanticLabel: '7 ngày trước',
+            semanticLabel: tr('7 ngày trước'),
             minHeight: 48,
             onPressed: page > 0 ? () => _goToPage(page - 1) : null,
           ),
           StickerButton(
             key: const Key('home-monthly-map-next'),
             icon: const Icon(Icons.chevron_right_rounded),
-            semanticLabel: '7 ngày sau',
+            semanticLabel: tr('7 ngày sau'),
             minHeight: 48,
             onPressed: page < lastPage ? () => _goToPage(page + 1) : null,
           ),

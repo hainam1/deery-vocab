@@ -8,12 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/local_storage_service.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../shared/widgets/app_language_picker.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/top_notification.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/capy_video_header.dart';
 import '../widgets/social_auth_button.dart';
+import '../../../../core/i18n/tr.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({
@@ -166,14 +168,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (!mounted) return;
     if (sent) {
       _startResendCooldown();
-      _showTopNotification('Đã gửi lại thư xác nhận.');
+      _showTopNotification(tr('Đã gửi lại thư xác nhận.'));
       return;
     }
     final error = ref.read(emailConfirmationProvider).error;
     _showTopNotification(
       error is AuthFailure
           ? error.message
-          : 'Không thể gửi lại thư xác nhận. Vui lòng thử lại.',
+          : tr('Không thể gửi lại thư xác nhận. Vui lòng thử lại.'),
       isError: true,
     );
   }
@@ -225,7 +227,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         });
         _startResendCooldown();
         _showTopNotification(
-          'Đã gửi email xác nhận. Vui lòng kiểm tra hộp thư để hoàn tất đăng ký Deery Vocab.',
+          tr('Đã gửi email xác nhận. Vui lòng kiểm tra hộp thư để hoàn tất đăng ký Deery Vocab.'),
         );
       }
       return;
@@ -252,7 +254,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         error: (error, _) {
           final message = error is AuthFailure
               ? error.message
-              : 'Đã xảy ra lỗi xác thực. Vui lòng thử lại.';
+              : tr('Đã xảy ra lỗi xác thực. Vui lòng thử lại.');
           _showTopNotification(message, isError: true);
         },
       );
@@ -334,6 +336,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: AppLanguageButton(),
+              ),
+              const SizedBox(height: 6),
               if (_showStagingTestBanner) ...[
                 _buildStagingTestBanner(),
                 const SizedBox(height: 14),
@@ -365,6 +372,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: AppLanguageButton(),
+              ),
+              const SizedBox(height: 6),
               if (_showStagingTestBanner) ...[
                 _buildStagingTestBanner(),
                 const SizedBox(height: 14),
@@ -390,9 +402,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
                   ],
                 ),
-                child: const Column(
+                child: Column(
                   children: [
-                    Text(
+                    const Text(
                       'Deery Vocab',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -404,11 +416,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         height: 1,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
-                      'Học tiếng cùng Deery, đi khắp thế giới',
+                      tr('Học tiếng cùng Deery, đi khắp thế giới'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: AppColors.mutedInk,
@@ -485,7 +497,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             children: [
               if (_isSignUp) ...[
                 _buildFieldLabel(
-                  label: 'Họ tên',
+                  label: tr('Họ tên'),
                   icon: Icons.person_outline_rounded,
                   badgeColor: const Color(0xFFDDD6FE),
                 ),
@@ -509,12 +521,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       fontFamily: 'Nunito',
                     ),
                     decoration: _inputDecoration(
-                      labelText: 'Họ tên',
-                      hintText: 'Nguyễn Văn An',
+                      labelText: tr('Họ tên'),
+                      hintText: tr('Nguyễn Văn An'),
                     ),
                     validator: (value) {
                       if (!Validators.isNotEmpty(value)) {
-                        return 'Vui lòng nhập họ tên.';
+                        return tr('Vui lòng nhập họ tên.');
                       }
                       return null;
                     },
@@ -555,10 +567,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   validator: (value) {
                     if (!Validators.isNotEmpty(value)) {
-                      return 'Vui lòng nhập email.';
+                      return tr('Vui lòng nhập email.');
                     }
                     if (!Validators.isEmail(value!.trim())) {
-                      return 'Email chưa đúng định dạng. Ví dụ: ban@example.com';
+                      return tr(
+                          'Email chưa đúng định dạng. Ví dụ: ban@example.com');
                     }
                     return null;
                   },
@@ -566,7 +579,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               ),
               const SizedBox(height: 16),
               _buildFieldLabel(
-                label: 'Mật khẩu',
+                label: tr('Mật khẩu'),
                 icon: Icons.lock_rounded,
                 badgeColor: AppColors.yellow,
               ),
@@ -597,13 +610,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     letterSpacing: _obscurePassword ? 1.5 : 0.0,
                   ),
                   decoration: _inputDecoration(
-                    labelText: 'Mật khẩu',
-                    hintText: 'Mật khẩu',
+                    labelText: tr('Mật khẩu'),
+                    hintText: tr('Mật khẩu'),
                     suffixIcon: Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: IconButton(
-                        tooltip:
-                            _obscurePassword ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                        tooltip: _obscurePassword
+                            ? tr('Hiện mật khẩu')
+                            : tr('Ẩn mật khẩu'),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints.tightFor(
                           width: 48,
@@ -639,10 +653,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   validator: (value) {
                     if (!Validators.isNotEmpty(value)) {
-                      return 'Vui lòng nhập mật khẩu.';
+                      return tr('Vui lòng nhập mật khẩu.');
                     }
                     if (!Validators.isValidPassword(value)) {
-                      return 'Mật khẩu cần ít nhất ${Validators.minimumPasswordLength} ký tự.';
+                      return tr('Mật khẩu cần ít nhất {0} ký tự.',
+                          [Validators.minimumPasswordLength]);
                     }
                     return null;
                   },
@@ -670,7 +685,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final canResend = !isSending && _resendSeconds == 0;
     return Semantics(
       container: true,
-      label: 'Email đang chờ xác nhận',
+      label: tr('Email đang chờ xác nhận'),
       child: Container(
         key: const Key('email-confirmation-card'),
         width: double.infinity,
@@ -683,9 +698,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Email chưa được xác nhận',
-              style: TextStyle(
+            Text(
+              tr('Email chưa được xác nhận'),
+              style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontWeight: FontWeight.w900,
                 color: AppColors.ink,
@@ -693,7 +708,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Mở thư đã gửi tới ${_pendingConfirmationEmail!}, sau đó đăng nhập để tiếp tục.',
+              tr('Mở thư đã gửi tới {0}, sau đó đăng nhập để tiếp tục.',
+                  [_pendingConfirmationEmail!]),
               style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontWeight: FontWeight.w700,
@@ -714,8 +730,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     : const Icon(Icons.mark_email_unread_outlined),
                 label: Text(
                   _resendSeconds > 0
-                      ? 'Gửi lại sau ${_resendSeconds}s'
-                      : 'Gửi lại thư xác nhận',
+                      ? tr('Gửi lại sau {0}s', [_resendSeconds])
+                      : tr('Gửi lại thư xác nhận'),
                 ),
               ),
             ),
@@ -727,8 +743,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   Widget _buildStagingTestBanner() {
     return Semantics(
-      label:
-          'Môi trường Staging Test. Dữ liệu thử nghiệm tách biệt Production.',
+      label: tr(
+          'Môi trường Staging Test. Dữ liệu thử nghiệm tách biệt Production.'),
       child: Container(
         key: const Key('staging-test-banner'),
         width: double.infinity,
@@ -745,15 +761,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             ),
           ],
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.science_rounded, color: AppColors.ink, size: 28),
-            SizedBox(width: 12),
+            const Icon(Icons.science_rounded, color: AppColors.ink, size: 28),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'STAGING TEST · WEB',
                     style: TextStyle(
                       fontFamily: 'Fredoka',
@@ -763,10 +779,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       letterSpacing: 0.5,
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    'Dữ liệu thử nghiệm tách biệt Production · Chat đang bật',
-                    style: TextStyle(
+                    tr('Dữ liệu thử nghiệm tách biệt Production · Chat đang bật'),
+                    style: const TextStyle(
                       fontFamily: 'Nunito',
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -786,22 +802,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(
+            const Expanded(
               child: Divider(
                 color: AppColors.ink,
                 thickness: 2.0,
               ),
             ),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
-                'HOẶC TIẾP TỤC BẰNG',
+                tr('HOẶC TIẾP TỤC BẰNG'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w900,
                   color: AppColors.ink,
@@ -810,7 +826,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ),
             ),
-            Expanded(
+            const Expanded(
               child: Divider(
                 color: AppColors.ink,
                 thickness: 2.0,
@@ -824,9 +840,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           onPressed: () {
             showTopNotification(
               context,
-              const SnackBar(
-                content: Text('Đăng nhập Google (Demo)'),
-                duration: Duration(seconds: 2),
+              SnackBar(
+                content: Text(tr('Đăng nhập Google (Demo)')),
+                duration: const Duration(seconds: 2),
               ),
             );
           },
@@ -837,9 +853,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           onPressed: () {
             showTopNotification(
               context,
-              const SnackBar(
-                content: Text('Đăng nhập Facebook (Demo)'),
-                duration: Duration(seconds: 2),
+              SnackBar(
+                content: Text(tr('Đăng nhập Facebook (Demo)')),
+                duration: const Duration(seconds: 2),
               ),
             );
           },
@@ -1007,7 +1023,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     return Semantics(
       container: true,
-      label: 'Ghi nhớ tài khoản',
+      label: tr('Ghi nhớ tài khoản'),
       checked: _rememberAccount,
       enabled: !isLoading,
       onTap: onTap,
@@ -1048,13 +1064,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         : null,
                   ),
                   const SizedBox(width: 8),
-                  const Flexible(
+                  Flexible(
                     child: Text(
-                      'Ghi nhớ tài khoản',
-                      key: Key('remember-account-label'),
+                      tr('Ghi nhớ tài khoản'),
+                      key: const Key('remember-account-label'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: AppColors.ink,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
@@ -1078,12 +1094,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         key: const Key('forgot-password-button'),
         borderRadius: BorderRadius.circular(6),
         onTap: isLoading ? null : _showForgotPasswordDialog,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           child: Text(
-            'Quên mật khẩu?',
-            key: Key('forgot-password-label'),
-            style: TextStyle(
+            tr('Quên mật khẩu?'),
+            key: const Key('forgot-password-label'),
+            style: const TextStyle(
               color: AppColors.ink,
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
@@ -1148,10 +1164,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Khôi phục mật khẩu',
-                      style: TextStyle(
+                      tr('Khôi phục mật khẩu'),
+                      style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
@@ -1169,9 +1185,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Nhập email của bạn để nhận liên kết đặt lại mật khẩu.',
-                        style: TextStyle(
+                      Text(
+                        tr('Nhập email của bạn để nhận liên kết đặt lại mật khẩu.'),
+                        style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                           color: AppColors.mutedInk,
@@ -1198,15 +1214,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             fontFamily: 'Nunito',
                           ),
                           decoration: _inputDecoration(
-                            hintText: 'Nhập email của bạn',
+                            hintText: tr('Nhập email của bạn'),
                             labelText: 'Email',
                           ),
                           validator: (value) {
                             if (!Validators.isNotEmpty(value)) {
-                              return 'Vui lòng nhập email.';
+                              return tr('Vui lòng nhập email.');
                             }
                             if (!Validators.isEmail(value!.trim())) {
-                              return 'Email chưa đúng định dạng. Ví dụ: ban@example.com';
+                              return tr(
+                                  'Email chưa đúng định dạng. Ví dụ: ban@example.com');
                             }
                             return null;
                           },
@@ -1234,9 +1251,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   onPressed: isSubmitting
                       ? null
                       : () => Navigator.of(dialogContext).pop(),
-                  child: const Text(
-                    'Hủy',
-                    style: TextStyle(
+                  child: Text(
+                    tr('Hủy'),
+                    style: const TextStyle(
                       fontFamily: 'Nunito',
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
@@ -1279,7 +1296,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 isSubmitting = false;
                                 dialogError = error is AuthFailure
                                     ? error.message
-                                    : 'Không thể gửi email lúc này. Vui lòng thử lại.';
+                                    : tr(
+                                        'Không thể gửi email lúc này. Vui lòng thử lại.');
                               });
                               return;
                             }
@@ -1289,7 +1307,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
                             if (!mounted) return;
                             _showTopNotification(
-                              'Nếu tài khoản tồn tại, bạn sẽ nhận được liên kết đặt lại mật khẩu. Vui lòng kiểm tra cả thư rác.',
+                              tr('Nếu tài khoản tồn tại, bạn sẽ nhận được liên kết đặt lại mật khẩu. Vui lòng kiểm tra cả thư rác.'),
                             );
                           },
                     style: FilledButton.styleFrom(
@@ -1317,9 +1335,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               color: AppColors.ink,
                             ),
                           )
-                        : const Text(
-                            'Gửi liên kết',
-                            style: TextStyle(
+                        : Text(
+                            tr('Gửi liên kết'),
+                            style: const TextStyle(
                               fontFamily: 'Nunito',
                               fontWeight: FontWeight.w900,
                               fontSize: 14,
@@ -1341,7 +1359,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       children: [
         Expanded(
           child: _buildTabItem(
-            title: 'Đăng nhập',
+            title: tr('Đăng nhập'),
             isSelected: !_isSignUp,
             onTap: isLoading ? null : () => _changeMode(false),
           ),
@@ -1349,7 +1367,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _buildTabItem(
-            title: 'Đăng ký',
+            title: tr('Đăng ký'),
             isSelected: _isSignUp,
             onTap: isLoading ? null : () => _changeMode(true),
           ),
@@ -1443,7 +1461,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 children: [
                   const Text('🚀 ', style: TextStyle(fontSize: 16)),
                   Text(
-                    _isSignUp ? 'Đăng ký' : 'Đăng nhập',
+                    _isSignUp ? tr('Đăng ký') : tr('Đăng nhập'),
                     style: const TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w900,
@@ -1460,7 +1478,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   Widget _buildTopBannerNotification() {
     final isError = _topMessageIsError;
-    final title = isError ? 'Chưa thể hoàn tất' : 'Tuyệt vời!';
+    final title = isError ? tr('Chưa thể hoàn tất') : tr('Tuyệt vời!');
     final bgColor = isError ? const Color(0xFFFFE9E4) : const Color(0xFFF2FFD9);
     final accentColor = isError ? AppColors.coral : AppColors.lime;
     final iconData =
@@ -1541,7 +1559,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             IconButton(
               key: const Key('top-notification-dismiss-button'),
               onPressed: _dismissTopNotification,
-              tooltip: 'Đóng thông báo',
+              tooltip: tr('Đóng thông báo'),
               constraints: const BoxConstraints.tightFor(width: 48, height: 48),
               padding: EdgeInsets.zero,
               icon: const Icon(

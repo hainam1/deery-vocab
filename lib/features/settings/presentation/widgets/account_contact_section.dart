@@ -10,6 +10,7 @@ import '../../../auth/domain/account_phone.dart';
 import '../providers/account_contact_provider.dart';
 import 'settings_dialog.dart';
 import 'settings_toggle.dart';
+import '../../../../core/i18n/tr.dart';
 
 class AccountContactSection extends ConsumerStatefulWidget {
   const AccountContactSection({super.key});
@@ -39,7 +40,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
     }
     if (settings == null) {
       return _ContactError(
-        message: state.error ?? 'Không thể tải thông tin liên hệ.',
+        message: state.error ?? tr('Không thể tải thông tin liên hệ.'),
         onRetry: ref.read(accountContactProvider.notifier).load,
       );
     }
@@ -77,9 +78,9 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'EMAIL TÀI KHOẢN',
-                            style: TextStyle(
+                          Text(
+                            tr('EMAIL TÀI KHOẢN'),
+                            style: const TextStyle(
                               fontFamily: 'Nunito',
                               fontSize: 11,
                               fontWeight: FontWeight.w900,
@@ -108,7 +109,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                     ),
                     const SizedBox(width: 8),
                     StickerButton(
-                      semanticLabel: 'Đổi email',
+                      semanticLabel: tr('Đổi email'),
                       onPressed: state.isSaving ? null : _showChangeEmailDialog,
                       icon: const Icon(Icons.edit_rounded),
                       surfaceColor: AppColors.yellow,
@@ -120,32 +121,34 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                 ),
               ),
             ),
-            const Divider(height: 1, indent: 16, endIndent: 16),
-            _ContactVisibilityRow(
-              toggleKey: const Key('show-email-to-friends-switch'),
-              icon: Icons.shield_outlined,
-              iconColor: AppColors.mint,
-              value: settings.showEmailToFriends,
-              onChanged: state.isSaving || !settings.emailConfirmed
-                  ? null
-                  : (value) => ref
-                      .read(accountContactProvider.notifier)
-                      .updateVisibility(email: value),
-              title: 'Cho phép bạn bè xem email',
-              subtitle: settings.emailConfirmed
-                  ? 'Chỉ bạn bè đã chấp nhận mới xem được'
-                  : 'Xác nhận email trước khi bật quyền này',
-            ),
+            if (settings.friendVisibilityAvailable) ...[
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              _ContactVisibilityRow(
+                toggleKey: const Key('show-email-to-friends-switch'),
+                icon: Icons.shield_outlined,
+                iconColor: AppColors.mint,
+                value: settings.showEmailToFriends,
+                onChanged: state.isSaving || !settings.emailConfirmed
+                    ? null
+                    : (value) => ref
+                        .read(accountContactProvider.notifier)
+                        .updateVisibility(email: value),
+                title: tr('Cho phép bạn bè xem email'),
+                subtitle: settings.emailConfirmed
+                    ? tr('Chỉ bạn bè đã chấp nhận mới xem được')
+                    : tr('Xác nhận email trước khi bật quyền này'),
+              ),
+            ],
             if (accountSmsVerificationEnabled) ...[
               const Divider(height: 1, indent: 16, endIndent: 16),
               ListTile(
                 key: const Key('change-phone-tile'),
                 leading: const Icon(Icons.phone_iphone_rounded),
-                title: const Text('Số điện thoại'),
+                title: Text(tr('Số điện thoại')),
                 subtitle: Text(
                   settings.phone == null
-                      ? 'Chưa thiết lập'
-                      : '${maskAccountPhone(settings.phone!)}\n${settings.phoneConfirmed ? 'Đã xác nhận' : 'Chưa xác nhận'}',
+                      ? tr('Chưa thiết lập')
+                      : '${maskAccountPhone(settings.phone!)}\n${settings.phoneConfirmed ? tr('Đã xác nhận') : tr('Chưa xác nhận')}',
                 ),
                 isThreeLine: settings.phone != null,
                 trailing: const Icon(Icons.edit_outlined),
@@ -162,8 +165,8 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                     : (value) => ref
                         .read(accountContactProvider.notifier)
                         .updateVisibility(phone: value),
-                title: 'Cho phép bạn bè xem số điện thoại',
-                subtitle: 'Mặc định ẩn; tắt có hiệu lực ngay',
+                title: tr('Cho phép bạn bè xem số điện thoại'),
+                subtitle: tr('Mặc định ẩn; tắt có hiệu lực ngay'),
               ),
             ],
             if (state.error case final error?)
@@ -194,15 +197,15 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
       barrierDismissible: !busy,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => SettingsDialog(
-          title: 'Đổi email',
+          title: tr('Đổi email'),
           icon: Icons.alternate_email_rounded,
           accentColor: AppColors.blue,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Email cũ vẫn hoạt động cho tới khi bạn xác nhận email mới.',
+              Text(
+                tr('Email cũ vẫn hoạt động cho tới khi bạn xác nhận email mới.'),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -210,7 +213,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                 controller: emailController,
                 enabled: !busy,
                 keyboardType: TextInputType.emailAddress,
-                decoration: settingsInputDecoration(label: 'Email mới'),
+                decoration: settingsInputDecoration(label: tr('Email mới')),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -218,7 +221,8 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                 controller: passwordController,
                 enabled: !busy,
                 obscureText: true,
-                decoration: settingsInputDecoration(label: 'Mật khẩu hiện tại'),
+                decoration:
+                    settingsInputDecoration(label: tr('Mật khẩu hiện tại')),
               ),
               if (error != null) ...[
                 const SizedBox(height: 8),
@@ -228,13 +232,13 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
           ),
           actions: [
             SettingsDialogAction(
-              label: 'Hủy',
+              label: tr('Hủy'),
               onPressed: busy ? null : () => Navigator.pop(dialogContext),
               surfaceColor: AppColors.softWhite,
             ),
             SettingsDialogAction(
               actionKey: const Key('submit-email-change'),
-              label: busy ? 'Đang gửi...' : 'Gửi thư xác nhận',
+              label: busy ? tr('Đang gửi...') : tr('Gửi thư xác nhận'),
               onPressed: busy
                   ? null
                   : () async {
@@ -253,9 +257,9 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                         Navigator.pop(dialogContext);
                         if (!mounted) return;
                         ScaffoldMessenger.of(this.context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             content: Text(
-                              'Đã gửi thư xác nhận tới email mới.',
+                              tr('Đã gửi thư xác nhận tới email mới.'),
                             ),
                           ),
                         );
@@ -294,7 +298,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => SettingsDialog(
-          title: 'Đổi số điện thoại',
+          title: tr('Đổi số điện thoại'),
           icon: Icons.phone_android_rounded,
           accentColor: AppColors.mint,
           content: Column(
@@ -311,7 +315,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                   LengthLimitingTextInputFormatter(24),
                 ],
                 decoration: settingsInputDecoration(
-                  label: 'Số mới có mã quốc gia',
+                  label: tr('Số mới có mã quốc gia'),
                   hint: '+84987654321',
                 ),
               ),
@@ -323,7 +327,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                   enabled: !busy,
                   obscureText: true,
                   decoration:
-                      settingsInputDecoration(label: 'Mật khẩu hiện tại'),
+                      settingsInputDecoration(label: tr('Mật khẩu hiện tại')),
                 ),
               ],
               if (codeSent) ...[
@@ -338,7 +342,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                     LengthLimitingTextInputFormatter(6),
                   ],
                   decoration: settingsInputDecoration(
-                    label: 'Mã SMS gồm 6 số',
+                    label: tr('Mã SMS gồm 6 số'),
                   ),
                 ),
               ],
@@ -350,7 +354,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
           ),
           actions: [
             SettingsDialogAction(
-              label: 'Hủy',
+              label: tr('Hủy'),
               onPressed: busy ? null : () => Navigator.pop(dialogContext),
               surfaceColor: AppColors.softWhite,
             ),
@@ -358,10 +362,10 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
               actionKey: Key(
                   codeSent ? 'verify-phone-change' : 'request-phone-change'),
               label: busy
-                  ? 'Đang xử lý...'
+                  ? tr('Đang xử lý...')
                   : codeSent
-                      ? 'Xác nhận số mới'
-                      : 'Gửi mã SMS',
+                      ? tr('Xác nhận số mới')
+                      : tr('Gửi mã SMS'),
               onPressed: busy
                   ? null
                   : () async {
@@ -396,8 +400,9 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                       Navigator.pop(dialogContext);
                       if (!mounted) return;
                       ScaffoldMessenger.of(this.context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Đã đổi và xác nhận số điện thoại.'),
+                        SnackBar(
+                          content:
+                              Text(tr('Đã đổi và xác nhận số điện thoại.')),
                         ),
                       );
                     },
@@ -467,7 +472,7 @@ class _VerificationBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Flexible(
             child: Text(
-              confirmed ? 'Đã xác nhận' : 'Chưa xác nhận',
+              confirmed ? tr('Đã xác nhận') : tr('Chưa xác nhận'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -576,7 +581,7 @@ class _ContactError extends StatelessWidget {
           Expanded(child: Text(message)),
           SizedBox(
             height: 48,
-            child: TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+            child: TextButton(onPressed: onRetry, child: Text(tr('Thử lại'))),
           ),
         ],
       ),

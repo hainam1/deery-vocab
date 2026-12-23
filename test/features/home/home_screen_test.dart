@@ -90,6 +90,32 @@ void main() {
     router.dispose();
   });
 
+  testWidgets('pet card opens the arena and the shop at 320px', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 740);
+    addTearDown(tester.view.reset);
+    final router = _router();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_TestApp(
+        router: router,
+        dashboard: dashboard,
+        unreadNotifications: 0,
+        lessonOverview: lessonOverview));
+    await tester.pumpAndSettle();
+    for (final (key, page) in [
+      ('home-pet-arena', 'Arena'),
+      ('home-pet-wardrobe', 'Shop'),
+    ]) {
+      router.go('/home');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      expect(find.text(page), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('flame increases once and never opens capture', (tester) async {
     var openedScan = false;
     var openedLesson = false;
@@ -986,6 +1012,10 @@ GoRouter _router({
       GoRoute(
         path: '/pet-shop',
         builder: (context, state) => const Scaffold(body: Text('Shop')),
+      ),
+      GoRoute(
+        path: '/solo-arena',
+        builder: (context, state) => const Scaffold(body: Text('Arena')),
       ),
       GoRoute(
         path: '/scan',

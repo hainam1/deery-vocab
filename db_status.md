@@ -1,5 +1,15 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-23 coins, shop, Solo Arena, notifications: **IMPLEMENTED / LOCAL POSTGRES + WEB VERIFIED; STAGING AND PRODUCTION PENDING**.
+>
+> Later on 2026-12-23: Production was compared read-only and matches the 23-version baseline; `20261223130000` and `20261223140000` tighten client privileges. Not deployed.
+>
+> Four new migrations: `20261206184202` (email-only onboarding), `20261223100000` (notification center), `20261223110000` (coin ledger and shop) and `20261223120000` (server-ruled arena). Both replay orders passed from an empty local database, followed by 20/20 rollout, 77/77 economy/security and 5/5 parallel-session checks on each. No remote project was contacted. Details are in the 2026-12-23 change-log entry.
+
+> Dated change log — 2026-12-06 Phase P2 core catch-up rehearsal: **BLOCKED BEFORE LOCAL RESTORE**.
+>
+> Exported production schema, role metadata and the 23-version migration history. No user rows or media were copied. Docker's metadata filesystem became read-only while the isolated local stack started. No subset migration, advisor comparison or Android smoke ran. Added an unapplied forward reconciliation migration to union manual and lesson dates and restore the later flame helpers. Current email-only Flutter onboarding still sends a blank phone, which the proposed subset's older helpers reject. See [the core rollout gate](docs/release/PROD_ROLLOUT_CORE.md). Production received no application writes, migration or function deployment.
+
 > Dated change log — 2026-11-12 GitHub integration checkpoint: **LOCAL CHECKS PASSED; BACKEND/DEVICE ACCEPTANCE PENDING**.
 > Prepared the existing Home, Library, Chat, Friends and Groups integration on
 > integration/app-sync-20261112, preserving the pending origin/chat merge parent.
@@ -1045,6 +1055,9 @@ file, Library repository, sync, consent, retention hoặc ML dataset phải:
 | Friend management (F1–F6) | DEFAULT ON / EXACT-STAGING GUARDED 2026-09-25 | Friends and Chat source defaults are ON so eligible Staging accounts work without extra build flags. Exact-Staging URL, signed-in owner, accepted relationship and language-profile guards remain authoritative; Production is denied. Public search exposes exact username only; email/phone lookup stays dormant |
 | Learning Group GT5 | EXACT-STAGING PREFLIGHT VERIFIED / APPLY APPROVAL PENDING 2026-10-20 | System task “học N từ mới”, owner dashboard và opt-in text-only vocabulary projection pass SQL 17/17, Groups 25/25, full Flutter 792 + 1 skip, analyzer và Web release; exact dry-run chỉ GT5, backup DPAPI 530.396 byte verified, Staging vẫn ở GT4 và Production không đổi |
 | Account contact verification (A0–A6) | EMAIL-ONLY LOCAL, SMS DORMANT / NOT DEPLOYED 2026-09-25 | Email confirmation remains the onboarding gate. SMS fields/actions, phone sharing and phone change are hidden behind one disabled feature flag; dormant code/data contracts remain. Subscription phone snapshots are optional and the server no longer requires a verified phone. Verification for this increment is recorded in the change log; no push, remote migration, Auth config change or deploy |
+| Coin ledger and shop | IMPLEMENTED / LOCAL SQL + WEB E2E VERIFIED 2026-12-23 | `coin_ledger` is append-only and `users.total_coins` always equals its sum. `private.apply_coin_event` is the only writer; purchases are atomic, priced by the server and idempotent. Staging and Production pending |
+| Solo Arena | IMPLEMENTED / LOCAL SQL + WEB E2E VERIFIED 2026-12-23 | Questions, answers, timing, stakes and settlement are decided by the server. Answers live in the private schema until a question is closed. Staging and Production pending |
+| Notifications | IMPLEMENTED / LOCAL SQL + WEB E2E VERIFIED 2026-12-23 | Server-written only; the owner may read, mark as read and delete. Realtime delivery checked in a browser. Staging and Production pending |
 | On-device trainer | PENDING | Chưa có dataset builder, trainer, scheduler hoặc model activation runtime |
 
 ## Luồng runtime native hiện tại
@@ -2028,6 +2041,46 @@ Sau Production Gate 3:
 - `PROJECT_STATUS.md`
 
 ## Change log
+
+### 2026-12-23 — Production comparison and client privilege hardening (LOCAL VERIFIED / NOT DEPLOYED)
+
+- Read Production metadata and aggregate counts only; no Production write. Its
+  23-version schema matches a local rebuild exactly, including function bodies.
+- Production's default privileges are wider than the local CLI's. Rehearsals now
+  reproduce them; without that, grant mistakes stay invisible locally.
+- Added `20261223130000` (removes unused `anon` writes and client `TRUNCATE`,
+  `REFERENCES`, `TRIGGER` on public tables) and `20261223140000` (removes write
+  grants left on three learning-group tables; RLS already blocked the writes).
+- Both waves passed: 20/20 rollout, 77/77 economy and 5/5 client privileges;
+  5/5 parallel-session checks on the core wave.
+- No change to data, media, consent, retention or ML lineage.
+
+### 2026-12-23 — Coins, pet shop, Solo Arena and notifications (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261206184202_allow_email_only_onboarding.sql`: onboarding accepts an empty
+  phone. The three public `complete_onboarding` wrappers are byte-identical
+  before and after.
+- `20261223100000_add_notification_center.sql`: owner-only notifications with a
+  route and a source key, bounded history and Realtime.
+- `20261223110000_add_coin_ledger_and_shop.sql`: ledger with one opening entry
+  per existing balance, 25-item catalog, atomic purchase and equip RPCs. Lesson
+  rewards and streak milestones now post through the ledger.
+- `20261223120000_add_server_ruled_solo_arena.sql`: practice and friend matches,
+  skills, stakes, refunds, expiry and settlement.
+- Period rankings now count earnings plus arena won minus arena lost, never
+  below 0. Purchases do not lower them.
+- Removed the client code that wrote coins, streaks and purchases directly.
+- `docker exec … psql` on two throwaway local databases, rebuilt from empty:
+  Production order (23 applied versions, then the 16 selected files) and
+  chronological order. `supabase/tests/core_rollout_matrix.sql` 20/20,
+  `economy_arena_security.sql` 77/77 and `economy_concurrency.sh` 5/5 on both.
+- Browser run on the local stack: sign-up, onboarding, purchases, a practice
+  match and a 50-coin friend match. Wallet 2080 → 2030 → 2130, opponent
+  200 → 150, matching the ledger. Android API 35 emulator: sign-in, Home and one
+  purchase, 2100 → 1500.
+- Not covered: the baseline came from repository migrations rather than a
+  Production dump, no Supabase advisors ran, and no media, consent, retention,
+  SQLite or ML lineage changed.
 
 ### 2026-10-08 — Daily flame action instead of capture
 

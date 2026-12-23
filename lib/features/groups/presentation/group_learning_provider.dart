@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/group_models.dart';
 import '../domain/groups_repository.dart';
 import 'groups_provider.dart';
+import '../../../core/i18n/tr.dart';
 
 typedef GroupLearningKey = ({
   GroupOwner owner,
@@ -120,7 +121,7 @@ final class GroupLearningNotifier extends StateNotifier<GroupLearningState> {
         state = state.copyWith(
           ready: true,
           isRefreshing: false,
-          message: 'Chưa tải được tiến độ học tập.',
+          message: tr('Chưa tải được tiến độ học tập.'),
         );
       }
     }
@@ -178,7 +179,7 @@ final class GroupLearningNotifier extends StateNotifier<GroupLearningState> {
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: 'Không tải được danh sách từ vựng.',
+          message: tr('Không tải được danh sách từ vựng.'),
         );
       }
       return null;
@@ -202,7 +203,7 @@ final class GroupLearningNotifier extends StateNotifier<GroupLearningState> {
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: 'Không thể cập nhật tiến độ lúc này.',
+          message: tr('Không thể cập nhật tiến độ lúc này.'),
         );
       }
       return false;

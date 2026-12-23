@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../library/domain/entities/local_vocabulary_match.dart';
 import '../domain/operational_chat.dart';
+import '../../../core/i18n/tr.dart';
 
 /// Adds C5 bilingual text and C6A speech without replacing the raw message UI.
 class OperationalChatMessageBody extends StatelessWidget {
@@ -46,7 +47,7 @@ class OperationalChatMessageBody extends StatelessWidget {
           _SelectableLanguageLine(
             key: ValueKey('chat-primary-${message.id}'),
             lineKey: 'chat-primary-${message.id}',
-            label: 'Tin gốc',
+            label: tr('Tin gốc'),
             languageCode: message.sourceLanguageCode,
             text: rawDisplayText,
             style: effectivePrimary,
@@ -83,7 +84,7 @@ class OperationalChatMessageBody extends StatelessWidget {
         _SelectableLanguageLine(
           key: ValueKey('chat-primary-${message.id}'),
           lineKey: 'chat-primary-${message.id}',
-          label: 'Tin gốc',
+          label: tr('Tin gốc'),
           languageCode: primaryLanguage,
           text: rawDisplayText,
           style: effectivePrimary,
@@ -96,7 +97,7 @@ class OperationalChatMessageBody extends StatelessWidget {
         _SelectableLanguageLine(
           key: ValueKey('chat-secondary-${message.id}'),
           lineKey: 'chat-secondary-${message.id}',
-          label: 'Bản dịch',
+          label: tr('Bản dịch'),
           languageCode: secondaryLanguage,
           text: translatedText,
           style: secondaryStyle,
@@ -156,7 +157,7 @@ class _SelectableLanguageLine extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   label:
-                      '${primary ? 'Dòng chính' : 'Dòng phụ'}, $label, ${_languageLabel(languageCode)}: $text',
+                      '${primary ? tr('Dòng chính') : tr('Dòng phụ')}, $label, ${_languageLabel(languageCode)}: $text',
                   excludeSemantics: true,
                   child: SelectableText(
                     text,
@@ -173,7 +174,8 @@ class _SelectableLanguageLine extends StatelessWidget {
                 const SizedBox(width: 4),
                 IconButton(
                   key: ValueKey('chat-speak-$lineKey'),
-                  tooltip: 'Nghe $label bằng ${_languageLabel(languageCode)}',
+                  tooltip: tr('Nghe {0} bằng {1}',
+                      [label, _languageLabel(languageCode)]),
                   visualDensity: VisualDensity.standard,
                   onPressed:
                       speaking ? null : () => onSpeak!(text, languageCode),
@@ -208,7 +210,7 @@ class _SelectableLanguageLine extends StatelessWidget {
       items.insert(
         0,
         ContextMenuButtonItem(
-          label: 'Tra từ',
+          label: tr('Tra từ'),
           onPressed: () {
             ContextMenuController.removeAny();
             onLookup!(selected, languageCode);
@@ -265,46 +267,52 @@ class _TranslationState extends StatelessWidget {
 
   (IconData, String) _state() {
     if (message.sendStatus == ChatSendStatus.pending) {
-      return (Icons.schedule_rounded, 'Chờ gửi tin gốc trước khi dịch');
+      return (Icons.schedule_rounded, tr('Chờ gửi tin gốc trước khi dịch'));
     }
     if (message.sendStatus == ChatSendStatus.blocked) {
-      return (Icons.error_outline_rounded, 'Tin chưa gửi nên chưa thể dịch');
+      return (
+        Icons.error_outline_rounded,
+        tr('Tin chưa gửi nên chưa thể dịch')
+      );
     }
     if (cacheError) {
-      return (Icons.warning_amber_rounded, 'Không đọc được trạng thái dịch');
+      return (
+        Icons.warning_amber_rounded,
+        tr('Không đọc được trạng thái dịch')
+      );
     }
     if (translation == null) {
       return cacheLoading
-          ? (Icons.translate_rounded, 'Đang đọc bản dịch đã lưu…')
-          : (Icons.schedule_rounded, 'Đang chờ bản dịch…');
+          ? (Icons.translate_rounded, tr('Đang đọc bản dịch đã lưu…'))
+          : (Icons.schedule_rounded, tr('Đang chờ bản dịch…'));
     }
     return switch (translation!.status) {
       ChatTranslationStatus.queued => (
           Icons.schedule_rounded,
-          'Đang chờ bản dịch…'
+          tr('Đang chờ bản dịch…')
         ),
       ChatTranslationStatus.processing => (
           Icons.translate_rounded,
-          'Đang dịch…'
+          tr('Đang dịch…')
         ),
       ChatTranslationStatus.failed when translation!.nextAttemptAt != null => (
           Icons.sync_rounded,
-          'Dịch tạm gián đoạn · sẽ tự thử lại'
+          tr('Dịch tạm gián đoạn · sẽ tự thử lại')
         ),
       ChatTranslationStatus.failed => (
           Icons.error_outline_rounded,
-          'Chưa dịch được · tin gốc vẫn hiển thị'
+          tr('Chưa dịch được · tin gốc vẫn hiển thị')
         ),
       ChatTranslationStatus.succeeded => (
           Icons.check_rounded,
-          'Bản dịch đã sẵn sàng'
+          tr('Bản dịch đã sẵn sàng')
         ),
     };
   }
 }
 
 String _languageLabel(String code) => switch (code) {
-      'vi' => 'Tiếng Việt',
-      'en' => 'Tiếng Anh',
+      'vi' => tr('Tiếng Việt'),
+      'en' => tr('Tiếng Anh'),
       _ => code.toUpperCase(),
     };

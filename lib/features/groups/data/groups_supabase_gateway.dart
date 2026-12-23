@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/group_models.dart';
 import '../domain/groups_repository.dart';
+import '../../../core/i18n/tr.dart';
 
 /// A session-fenced client: a token/account change invalidates every result.
 final class GroupsSupabaseGateway implements GroupsRemoteGateway {
@@ -95,9 +96,9 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
     if (normalizedTitle.isEmpty ||
         normalizedTitle.length > 80 ||
         normalizedDescription.length > 500) {
-      throw const GroupException(
+      throw GroupException(
         GroupFailureKind.invalidInput,
-        'Tên lớp phải có 1–80 ký tự và mô tả tối đa 500 ký tự.',
+        tr('Tên lớp phải có 1–80 ký tự và mô tả tối đa 500 ký tự.'),
       );
     }
     return _request(() async {
@@ -121,9 +122,9 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
     final token = inviteToken.trim().toLowerCase();
     requireGroupUuid(requestId, 'requestId');
     if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(token)) {
-      throw const GroupException(
+      throw GroupException(
         GroupFailureKind.invalidInput,
-        'Mã mời không hợp lệ hoặc đã hết hạn.',
+        tr('Mã mời không hợp lệ hoặc đã hết hạn.'),
       );
     }
     return _request(() async {
@@ -132,9 +133,9 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
         'p_request_id': requestId,
       });
       if (value == null) {
-        throw const GroupException(
+        throw GroupException(
           GroupFailureKind.notFound,
-          'Mã mời không hợp lệ, đã hết hạn hoặc bạn thao tác quá nhanh.',
+          tr('Mã mời không hợp lệ, đã hết hạn hoặc bạn thao tác quá nhanh.'),
         );
       }
       if (value is! String) {
@@ -198,9 +199,9 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
   }) {
     final id = requireGroupUuid(groupId, 'groupId');
     if (limit < 1 || limit > 200) {
-      throw const GroupException(
+      throw GroupException(
         GroupFailureKind.invalidInput,
-        'Giới hạn nhật ký quản trị phải từ 1–200.',
+        tr('Giới hạn nhật ký quản trị phải từ 1–200.'),
       );
     }
     return _request(() async {
@@ -277,9 +278,9 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
         targetWordCount < 1 ||
         targetWordCount > 100 ||
         !deadline.isAfter(DateTime.now().toUtc())) {
-      throw const GroupException(
+      throw GroupException(
         GroupFailureKind.invalidInput,
-        'Nhiệm vụ cần tên, mục tiêu 1–100 từ và hạn trong tương lai.',
+        tr('Nhiệm vụ cần tên, mục tiêu 1–100 từ và hạn trong tương lai.'),
       );
     }
     return _request(() async {
@@ -337,9 +338,9 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
     int limit = 200,
   }) {
     if (limit < 1 || limit > 500) {
-      throw const GroupException(
+      throw GroupException(
         GroupFailureKind.invalidInput,
-        'Giới hạn từ vựng phải từ 1–500.',
+        tr('Giới hạn từ vựng phải từ 1–500.'),
       );
     }
     return _request(() async {
@@ -431,9 +432,9 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
     final now = DateTime.now().toUtc();
     if (!expiry.isAfter(now) ||
         expiry.isAfter(now.add(const Duration(days: 90)))) {
-      throw const GroupException(
+      throw GroupException(
         GroupFailureKind.invalidInput,
-        'Hạn dùng mã mời phải trong vòng 90 ngày.',
+        tr('Hạn dùng mã mời phải trong vòng 90 ngày.'),
       );
     }
     final value = await _rpc('rotate_learning_group_invite', {
@@ -465,9 +466,9 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
   }) async {
     final normalized = body.trim();
     if (normalized.isEmpty || normalized.length > 2000) {
-      throw const GroupException(
+      throw GroupException(
         GroupFailureKind.invalidInput,
-        'Thông báo phải có 1–2000 ký tự.',
+        tr('Thông báo phải có 1–2000 ký tự.'),
       );
     }
     final value = await _rpc('create_learning_group_announcement', {
@@ -549,15 +550,15 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
     } on GroupException {
       rethrow;
     } on ArgumentError catch (_) {
-      throw const GroupDataException('Dữ liệu Groups từ server không hợp lệ.');
+      throw GroupDataException(tr('Dữ liệu Groups từ server không hợp lệ.'));
     } on FormatException catch (_) {
-      throw const GroupDataException('Dữ liệu Groups từ server không hợp lệ.');
+      throw GroupDataException(tr('Dữ liệu Groups từ server không hợp lệ.'));
     } on TypeError catch (_) {
-      throw const GroupDataException('Dữ liệu Groups từ server không hợp lệ.');
+      throw GroupDataException(tr('Dữ liệu Groups từ server không hợp lệ.'));
     } catch (_) {
-      throw const GroupException(
+      throw GroupException(
         GroupFailureKind.unavailable,
-        'Chưa kết nối được dịch vụ nhóm học.',
+        tr('Chưa kết nối được dịch vụ nhóm học.'),
       );
     }
   }
@@ -656,14 +657,16 @@ List<Map<String, dynamic>> _rows(Object? raw) {
 }
 
 String _safeMessage(GroupFailureKind kind) => switch (kind) {
-      GroupFailureKind.invalidInput => 'Yêu cầu nhóm học không hợp lệ.',
-      GroupFailureKind.unauthenticated => 'Hãy đăng nhập lại để tiếp tục.',
-      GroupFailureKind.denied => 'Bạn không có quyền thực hiện thao tác này.',
-      GroupFailureKind.notFound => 'Không tìm thấy nhóm hoặc mã mời hợp lệ.',
-      GroupFailureKind.conflict => 'Dữ liệu nhóm đã thay đổi. Hãy làm mới.',
+      GroupFailureKind.invalidInput => tr('Yêu cầu nhóm học không hợp lệ.'),
+      GroupFailureKind.unauthenticated => tr('Hãy đăng nhập lại để tiếp tục.'),
+      GroupFailureKind.denied =>
+        tr('Bạn không có quyền thực hiện thao tác này.'),
+      GroupFailureKind.notFound =>
+        tr('Không tìm thấy nhóm hoặc mã mời hợp lệ.'),
+      GroupFailureKind.conflict => tr('Dữ liệu nhóm đã thay đổi. Hãy làm mới.'),
       GroupFailureKind.rateLimited =>
-        'Bạn thao tác quá nhanh. Hãy thử lại sau.',
+        tr('Bạn thao tác quá nhanh. Hãy thử lại sau.'),
       GroupFailureKind.invalidResponse =>
-        'Dữ liệu Groups từ server không hợp lệ.',
-      GroupFailureKind.unavailable => 'Chưa kết nối được dịch vụ nhóm học.',
+        tr('Dữ liệu Groups từ server không hợp lệ.'),
+      GroupFailureKind.unavailable => tr('Chưa kết nối được dịch vụ nhóm học.'),
     };

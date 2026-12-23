@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import '../../../../core/i18n/tr.dart';
 
 abstract interface class ScanImageCompressor {
   Future<Uint8List> compress(Uint8List sourceBytes);
@@ -16,7 +17,7 @@ class FlutterScanImageCompressor implements ScanImageCompressor {
   @override
   Future<Uint8List> compress(Uint8List sourceBytes) async {
     if (sourceBytes.isEmpty) {
-      throw const ScanImagePreparationException('Ảnh đã chọn không hợp lệ.');
+      throw ScanImagePreparationException(tr('Ảnh đã chọn không hợp lệ.'));
     }
 
     final sourceSize = await _readImageSize(sourceBytes);
@@ -51,10 +52,10 @@ class FlutterScanImageCompressor implements ScanImageCompressor {
     }
 
     if (smallest == null) {
-      throw const ScanImagePreparationException('Không thể xử lý ảnh đã chọn.');
+      throw ScanImagePreparationException(tr('Không thể xử lý ảnh đã chọn.'));
     }
-    throw const ScanImagePreparationException(
-      'Ảnh vẫn quá lớn sau khi nén, vui lòng chọn ảnh khác.',
+    throw ScanImagePreparationException(
+      tr('Ảnh vẫn quá lớn sau khi nén, vui lòng chọn ảnh khác.'),
     );
   }
 
@@ -67,7 +68,7 @@ class FlutterScanImageCompressor implements ScanImageCompressor {
       codec.dispose();
       return size;
     } on Object {
-      throw const ScanImagePreparationException('Ảnh đã chọn không hợp lệ.');
+      throw ScanImagePreparationException(tr('Ảnh đã chọn không hợp lệ.'));
     }
   }
 }

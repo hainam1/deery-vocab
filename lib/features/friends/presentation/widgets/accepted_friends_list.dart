@@ -10,6 +10,7 @@ import '../providers/accepted_friends_provider.dart';
 import '../providers/friends_provider.dart';
 import 'friend_list_item.dart';
 import 'friend_contact_dialog.dart';
+import '../../../../core/i18n/tr.dart';
 
 class AcceptedFriendsList extends ConsumerWidget {
   const AcceptedFriendsList({super.key, required this.owner});
@@ -44,26 +45,26 @@ class AcceptedFriendsList extends ConsumerWidget {
           _AcceptedNotice(
             key: const Key('accepted-friends-error'),
             message: state.error!,
-            actionLabel: 'Thử lại',
+            actionLabel: tr('Thử lại'),
             onAction: notifier.refresh,
           ),
         if (state.message != null)
           _AcceptedNotice(
             key: const Key('accepted-friends-message'),
             message: state.message!,
-            actionLabel: 'Đóng',
+            actionLabel: tr('Đóng'),
             onAction: notifier.clearMessage,
           ),
         Expanded(
           child: state.items.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
-                    padding: EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(20),
                     child: Text(
-                      'Bạn chưa có bạn bè đã chấp nhận.',
-                      key: Key('accepted-friends-empty'),
+                      tr('Bạn chưa có bạn bè đã chấp nhận.'),
+                      key: const Key('accepted-friends-empty'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: AppColors.mutedInk,
                         fontWeight: FontWeight.w700,
                       ),
@@ -147,9 +148,9 @@ class _ChatAvailabilityBanner extends StatelessWidget {
     return _AcceptedNotice(
       key: const Key('accepted-friends-chat-gate'),
       message: needsProfile
-          ? 'Thiết lập hồ sơ ngôn ngữ để bắt đầu Chat.'
-          : 'Chat đang chuẩn bị. Danh sách bạn bè vẫn dùng được.',
-      actionLabel: needsProfile ? 'Mở Cài đặt' : null,
+          ? tr('Thiết lập hồ sơ ngôn ngữ để bắt đầu Chat.')
+          : tr('Chat đang chuẩn bị. Danh sách bạn bè vẫn dùng được.'),
+      actionLabel: needsProfile ? tr('Mở Cài đặt') : null,
       onAction: needsProfile ? () => context.push('/settings') : null,
     );
   }

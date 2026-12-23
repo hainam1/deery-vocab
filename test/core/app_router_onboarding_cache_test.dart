@@ -61,6 +61,38 @@ void main() {
     expect(refresher, isNotNull);
   });
 
+  testWidgets('the bare address opens Home and unknown ones offer a way back',
+      (tester) async {
+    final store = MemoryOnboardingStatusStore();
+    await store.setStatus('user-a', OnboardingStatus.complete);
+    addTearDown(store.dispose);
+    final appRouter = AppRouter(
+      currentUserId: () => 'user-a',
+      authUserIds: const Stream.empty(),
+      onboardingStatusStore: store,
+      initialLocation: '/',
+      routes: [
+        for (final path in ['/auth', '/onboarding', '/home'])
+          GoRoute(
+            path: path,
+            builder: (_, state) => Scaffold(body: Text(state.matchedLocation)),
+          ),
+      ],
+    );
+    addTearDown(appRouter.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: appRouter.router));
+    await tester.pumpAndSettle();
+    expect(find.text('/home'), findsOneWidget);
+
+    appRouter.router.go('/no-such-page');
+    await tester.pumpAndSettle();
+    expect(find.text('Không tìm thấy trang này.'), findsOneWidget);
+    await tester.tap(find.text('Về Trang chủ'));
+    await tester.pumpAndSettle();
+    expect(find.text('/home'), findsOneWidget);
+  });
+
   testWidgets('unknown status fails open without leaking another user status',
       (tester) async {
     var userId = 'user-a';

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/responsive_layout.dart';
+import '../../../../shared/widgets/app_language_picker.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/capy_onboarding_header.dart';
@@ -13,6 +14,7 @@ import '../widgets/step2_age_phone.dart';
 import '../widgets/step3_role_selector.dart';
 import '../widgets/step4_study_time.dart';
 import '../widgets/step5_daily_target.dart';
+import '../../../../core/i18n/tr.dart';
 
 const _onboardingStepCount = 6;
 
@@ -27,6 +29,8 @@ class OnboardingWizardScreen extends ConsumerWidget {
     Step4StudyTime(),
     Step5DailyTarget(),
   ];
+
+  static const _languageStep = 1;
 
   static const _stepTitles = [
     'Thông tin cá nhân',
@@ -77,7 +81,7 @@ class OnboardingWizardScreen extends ConsumerWidget {
                       key: const Key('retry-load-onboarding-button'),
                       onPressed: notifier.loadInitialData,
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Thử lại'),
+                      label: Text(tr('Thử lại')),
                     ),
                   ],
                 ),
@@ -123,7 +127,15 @@ class OnboardingWizardScreen extends ConsumerWidget {
                 key: const Key('onboarding-header'),
                 currentStep: state.currentStep,
               ),
-              const SizedBox(height: 16),
+              // The language step shows its own, larger language card.
+              if (state.currentStep != _languageStep) ...[
+                const SizedBox(height: 8),
+                const Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AppLanguageButton(),
+                ),
+              ],
+              const SizedBox(height: 8),
               _buildStepContentCard(state.currentStep),
               if (state.saveError != null) ...[
                 const SizedBox(height: 12),
@@ -175,11 +187,18 @@ class OnboardingWizardScreen extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (state.currentStep != _languageStep) ...[
+                        const Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: AppLanguageButton(),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
                       CapyOnboardingHeader(currentStep: state.currentStep),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Thiết lập lộ trình học',
-                        style: TextStyle(
+                      Text(
+                        tr('Thiết lập lộ trình học'),
+                        style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
                           color: AppColors.ink,
@@ -188,7 +207,11 @@ class OnboardingWizardScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Bước ${state.currentStep + 1}/${_steps.length}: ${_stepTitles[state.currentStep]}',
+                        tr('Bước {0}/{1}: {2}', [
+                          state.currentStep + 1,
+                          _steps.length,
+                          tr(_stepTitles[state.currentStep])
+                        ]),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -246,7 +269,7 @@ class OnboardingWizardScreen extends ConsumerWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  _stepTitles[index],
+                                  tr(_stepTitles[index]),
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     fontFamily: 'Nunito',
@@ -423,10 +446,10 @@ class _NavigationBar extends StatelessWidget {
     final isLastStep = currentStep == _onboardingStepCount - 1;
 
     final nextButtonText = isBusy
-        ? (isSaving ? 'Đang lưu...' : 'Đang kiểm tra...')
+        ? (isSaving ? tr('Đang lưu...') : tr('Đang kiểm tra...'))
         : isLastStep
-            ? (hasSaveError ? 'Thử lại' : 'HOÀN TẤT & BẮT ĐẦU 🚀')
-            : 'Tiếp Tục →';
+            ? (hasSaveError ? tr('Thử lại') : tr('HOÀN TẤT & BẮT ĐẦU 🚀'))
+            : tr('Tiếp Tục →');
 
     return Row(
       children: [
@@ -456,10 +479,10 @@ class _NavigationBar extends StatelessWidget {
                   key: const Key('onboarding-back-button'),
                   onTap: isBusy ? null : onBack,
                   borderRadius: BorderRadius.circular(12),
-                  child: const Center(
+                  child: Center(
                     child: Text(
-                      '← Quay lại',
-                      style: TextStyle(
+                      tr('← Quay lại'),
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
                         color: AppColors.ink,

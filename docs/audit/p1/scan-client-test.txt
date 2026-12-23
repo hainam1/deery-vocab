@@ -1,0 +1,26 @@
+00:00 +0: loading C:/Users/LEGION/AppData/Local/Temp/CapyVocab-phase-a-06792ed5/test/core/services/gemini_vision_service_test.dart
+00:00 +0: timeout client đủ dài để Edge Function thử toàn bộ model chain
+00:00 +1: endpoint mặc định dùng đúng project host từ Supabase runtime
+00:00 +2: gửi JWT, base64 và chuẩn hóa box 0-1000
+00:00 +3: analyzeImageBytes gửi JSON base64 tương thích Edge production
+00:00 +4: giữ raw response trước client ranking để làm scan evidence
+00:00 +5: trùng word chỉ giữ box riêng lẻ lớn nhất và bảo toàn scene context
+00:00 +6: top 15 luôn giữ object có diện tích nhỏ nhất bất kể response order
+00:00 +7: response cũ thiếu number được đánh số lại sau khi xếp hạng
+00:00 +8: response scan cũ chỉ có words vẫn tương thích
+00:00 +9: response scan mới đọc metadata tier và model mà không đổi words
+00:00 +10: không gửi request khi không có access token
+00:00 +11: HTTP 429 quota_exceeded được ánh xạ riêng
+00:00 +12: HTTP 422 truncated_response được ánh xạ riêng
+00:00 +13: HTTP 422 empty_response được ánh xạ riêng
+00:00 +14: HTTP 504 timeout được ánh xạ riêng
+00:00 +15: HTTP 413 image_too_large được ánh xạ riêng
+00:00 +16: HTTP 500 internal_error được ánh xạ riêng
+00:00 +17: HTTP 502 upstream_error được ánh xạ riêng
+00:00 +18: HTTP 503 upstream_unavailable được ánh xạ riêng
+00:00 +19: response 200 sai schema không bị coi là thành công rỗng
+00:00 +20: response 200 words rỗng được ánh xạ thành lỗi nhận diện
+00:00 +21: bounding box chạm biên phải và dưới vẫn hợp lệ
+00:00 +22: bounding box tràn biên ảnh bị từ chối: {x: 800, y: 100, w: 201, h: 100}
+00:00 +23: bounding box tràn biên ảnh bị từ chối: {x: 100, y: 900, w: 100, h: 101}
+00:00 +24: All tests passed!

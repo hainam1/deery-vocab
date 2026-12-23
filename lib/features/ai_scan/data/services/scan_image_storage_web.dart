@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../../../library/data/local/library_web_media_blob_store.dart';
 import 'scan_image_storage.dart';
+import '../../../../core/i18n/tr.dart';
 
 ScanImageStorage createScanImageStorage() => WebScanImageStorage();
 
@@ -16,7 +17,7 @@ final class WebScanImageStorage implements ScanImageStorage {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         ScanImageStorageException(
-          'Không thể lưu ảnh trong trình duyệt.',
+          tr('Không thể lưu ảnh trong trình duyệt.'),
           cause: error,
         ),
         stackTrace,
@@ -31,7 +32,7 @@ final class WebScanImageStorage implements ScanImageStorage {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         ScanImageStorageException(
-          'Không thể đọc ảnh đã lưu trong trình duyệt.',
+          tr('Không thể đọc ảnh đã lưu trong trình duyệt.'),
           cause: error,
         ),
         stackTrace,
@@ -46,7 +47,7 @@ final class WebScanImageStorage implements ScanImageStorage {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         ScanImageStorageException(
-          'Không thể dọn ảnh quét trong trình duyệt.',
+          tr('Không thể dọn ảnh quét trong trình duyệt.'),
           cause: error,
         ),
         stackTrace,

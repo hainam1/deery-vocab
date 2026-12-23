@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/i18n/tr.dart';
 
 /// Places transient app messages at the top of the current viewport.
 ///
@@ -97,7 +98,7 @@ void showTopNotification(BuildContext context, SnackBar snackBar) {
           ),
         TextButton(
           onPressed: messenger.hideCurrentMaterialBanner,
-          child: const Text('Đóng'),
+          child: Text(tr('Đóng')),
         ),
       ],
     ),
@@ -128,7 +129,7 @@ class _TopNotificationBanner extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       container: true,
-      label: 'Thông báo',
+      label: tr('Thông báo'),
       child: Container(
         key: const Key('top-notification-banner'),
         decoration: BoxDecoration(
@@ -175,7 +176,7 @@ class _TopNotificationBanner extends StatelessWidget {
                   ),
                 Semantics(
                   button: true,
-                  label: 'Đóng thông báo',
+                  label: tr('Đóng thông báo'),
                   child: IconButton(
                     key: const Key('top-notification-dismiss-button'),
                     onPressed: onDismiss,

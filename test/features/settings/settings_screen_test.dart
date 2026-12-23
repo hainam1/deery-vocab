@@ -143,6 +143,8 @@ void main() {
       resetOnboarding: () async {},
     );
 
+    await tester.ensureVisible(find.byKey(const Key('logout-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout-button')));
     await tester.pumpAndSettle();
 
@@ -167,6 +169,8 @@ void main() {
       resetOnboarding: () async {},
     );
 
+    await tester.ensureVisible(find.byKey(const Key('logout-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout-button')));
     await tester.pumpAndSettle();
 
@@ -190,6 +194,8 @@ void main() {
       resetOnboarding: () async {},
     );
 
+    await tester.ensureVisible(find.byKey(const Key('logout-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout-confirm-button')));

@@ -10,6 +10,7 @@ import '../../../library/data/local/sqlite_library_store.dart';
 import '../../../library/data/local/sqlite_library_store_factory.dart';
 import '../../../library/domain/library_domain.dart' as library_domain;
 import '../services/scan_image_picker.dart';
+import '../../../../core/i18n/tr.dart';
 
 typedef ScanUserIdProvider = String? Function();
 typedef ScanImageSizeReader = Future<(int width, int height)> Function(
@@ -246,7 +247,7 @@ String _responseSchemaVersion(Map<String, Object?> response) {
 }
 
 String _photoNoteTitle(GeminiVisionResult result) {
-  if (result.detectedVocabulary.isEmpty) return 'Ảnh từ vựng';
+  if (result.detectedVocabulary.isEmpty) return tr('Ảnh từ vựng');
   return result.detectedVocabulary
       .take(3)
       .map((detection) => detection.word.trim())

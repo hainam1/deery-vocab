@@ -6,6 +6,7 @@ import '../../../../shared/widgets/gold_coin_icon.dart';
 import '../../domain/weekly_yuzu_leaderboard.dart';
 import '../../domain/yuzu_leaderboard_period.dart';
 import 'laurel_avatar.dart';
+import '../../../../core/i18n/tr.dart';
 
 typedef MiniLeaderboardEntry = WeeklyYuzuLeaderboardEntry;
 
@@ -56,7 +57,8 @@ class MiniLeaderboardPodium extends StatelessWidget {
         final compact = constraints.maxWidth < 340;
         return Semantics(
           button: true,
-          label: 'Mở bảng xếp hạng bạn bè ${period.label.toLowerCase()}',
+          label: tr(
+              'Mở bảng xếp hạng bạn bè {0}', [tr(period.label).toLowerCase()]),
           child: Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: DecoratedBox(
@@ -92,7 +94,7 @@ class MiniLeaderboardPodium extends StatelessWidget {
                             SizedBox(width: compact ? 5 : 8),
                             Expanded(
                               child: Text(
-                                'Bảng Xếp Hạng Bạn Bè',
+                                tr('Bảng Xếp Hạng Bạn Bè'),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -113,7 +115,7 @@ class MiniLeaderboardPodium extends StatelessWidget {
                               child: PopupMenuButton<YuzuLeaderboardPeriod>(
                                 key: const Key(
                                     'home-leaderboard-period-selector'),
-                                tooltip: 'Chọn thời gian xếp hạng',
+                                tooltip: tr('Chọn thời gian xếp hạng'),
                                 position: PopupMenuPosition.under,
                                 offset: const Offset(0, -8),
                                 constraints: BoxConstraints.tightFor(
@@ -157,7 +159,7 @@ class MiniLeaderboardPodium extends StatelessWidget {
                                               ? AppColors.yellow
                                               : AppColors.softWhite,
                                           child: Text(
-                                            option.label,
+                                            tr(option.label),
                                             style: TextStyle(
                                               color: AppColors.ink,
                                               fontSize: 12,
@@ -198,7 +200,7 @@ class MiniLeaderboardPodium extends StatelessWidget {
                                         GoldCoinIcon(size: compact ? 15 : 24),
                                         const SizedBox(width: 5),
                                         Text(
-                                          period.label,
+                                          tr(period.label),
                                           maxLines: 1,
                                           style: TextStyle(
                                             color: AppColors.ink,
@@ -223,8 +225,9 @@ class MiniLeaderboardPodium extends StatelessWidget {
                         if (isOffline)
                           Text(
                             lastUpdatedAt == null
-                                ? 'Đang offline · chưa có dữ liệu đã lưu'
-                                : 'Đang offline · cập nhật lần cuối ${_formatTime(lastUpdatedAt!)}',
+                                ? tr('Đang offline · chưa có dữ liệu đã lưu')
+                                : tr('Đang offline · cập nhật lần cuối {0}',
+                                    [_formatTime(lastUpdatedAt!)]),
                             key: const Key('home-leaderboard-offline-label'),
                             style: TextStyle(
                               color: AppColors.mutedInk,
@@ -234,7 +237,7 @@ class MiniLeaderboardPodium extends StatelessWidget {
                           )
                         else if (lastUpdatedAt != null)
                           Text(
-                            'Cập nhật ${_formatTime(lastUpdatedAt!)}',
+                            tr('Cập nhật {0}', [_formatTime(lastUpdatedAt!)]),
                             style: TextStyle(
                               color: AppColors.mutedInk,
                               fontSize: compact ? 11 : 13,
@@ -246,10 +249,12 @@ class MiniLeaderboardPodium extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(vertical: 20),
                             child: Text(
                               isLoading
-                                  ? 'Đang tải bảng xếp hạng…'
+                                  ? tr('Đang tải bảng xếp hạng…')
                                   : hasError
-                                      ? 'Không tải được bảng xếp hạng. Hãy thử lại sau.'
-                                      : 'Chưa có điểm ${period.label.toLowerCase()} đã xác nhận.',
+                                      ? tr(
+                                          'Không tải được bảng xếp hạng. Hãy thử lại sau.')
+                                      : tr('Chưa có điểm {0} đã xác nhận.',
+                                          [tr(period.label).toLowerCase()]),
                               key: const Key('home-leaderboard-empty'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -313,9 +318,9 @@ class _LeaderboardPodiumPlace extends StatelessWidget {
             ? Color.lerp(AppColors.softWhite, AppColors.blue, .16)!
             : Color.lerp(AppColors.softWhite, AppColors.coral, .16)!;
     final displayName = currentEntry == null
-        ? 'Chờ bạn'
+        ? tr('Chờ bạn')
         : currentEntry.userId == ownerId
-            ? 'Bạn (${currentEntry.displayName})'
+            ? tr('Bạn ({0})', [currentEntry.displayName])
             : currentEntry.displayName;
 
     return Padding(

@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_user_avatar.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../providers/friend_requests_provider.dart';
 import '../providers/friends_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class FriendRequestsWorkspace extends ConsumerWidget {
   const FriendRequestsWorkspace({
@@ -65,16 +66,16 @@ class FriendRequestsWorkspace extends ConsumerWidget {
                       key: const Key('friend-incoming-tab'),
                       height: 48,
                       child: Semantics(
-                        label:
-                            'Lời mời, ${state.incomingCount} lời mời đang chờ',
+                        label: tr('Lời mời, {0} lời mời đang chờ',
+                            [state.incomingCount]),
                         excludeSemantics: true,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Flexible(
+                            Flexible(
                               child: Text(
-                                'Lời mời',
+                                tr('Lời mời'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -92,15 +93,15 @@ class FriendRequestsWorkspace extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const Tab(
-                      key: Key('friend-outgoing-tab'),
+                    Tab(
+                      key: const Key('friend-outgoing-tab'),
                       height: 48,
-                      text: 'Đã gửi',
+                      text: tr('Đã gửi'),
                     ),
-                    const Tab(
-                      key: Key('friend-accepted-tab'),
+                    Tab(
+                      key: const Key('friend-accepted-tab'),
                       height: 48,
-                      text: 'Bạn bè',
+                      text: tr('Bạn bè'),
                     ),
                   ],
                 ),
@@ -147,7 +148,7 @@ class FriendRequestsWorkspace extends ConsumerWidget {
                         ),
                         IconButton(
                           key: const Key('friend-request-message-close'),
-                          tooltip: 'Đóng thông báo',
+                          tooltip: tr('Đóng thông báo'),
                           constraints: const BoxConstraints.tightFor(
                             width: 48,
                             height: 48,
@@ -191,11 +192,11 @@ class _RequestPane extends ConsumerWidget {
     final notifier = ref.read(friendRequestsProvider(owner).notifier);
 
     if (!state.ready || !loaded) {
-      return const Center(
+      return Center(
         child: _PaneStatus(
-          key: Key('friend-requests-loading'),
+          key: const Key('friend-requests-loading'),
           icon: Icons.hourglass_top_rounded,
-          text: 'Đang đọc lời mời đã lưu…',
+          text: tr('Đang đọc lời mời đã lưu…'),
           progress: true,
         ),
       );
@@ -210,7 +211,7 @@ class _RequestPane extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  incoming ? 'Lời mời đang chờ' : 'Lời mời bạn đã gửi',
+                  incoming ? tr('Lời mời đang chờ') : tr('Lời mời bạn đã gửi'),
                   style: const TextStyle(
                     fontFamily: 'Nunito',
                     fontSize: 16,
@@ -230,7 +231,7 @@ class _RequestPane extends ConsumerWidget {
               else
                 IconButton(
                   key: Key('friend-refresh-${kind.name}'),
-                  tooltip: 'Làm mới',
+                  tooltip: tr('Làm mới'),
                   constraints:
                       const BoxConstraints.tightFor(width: 48, height: 48),
                   onPressed: () => notifier.refresh(kind),
@@ -253,8 +254,8 @@ class _RequestPane extends ConsumerWidget {
                         ? Icons.mark_email_read_outlined
                         : Icons.outbox_outlined,
                     text: incoming
-                        ? 'Bạn chưa có lời mời đang chờ.'
-                        : 'Bạn chưa gửi lời mời nào.',
+                        ? tr('Bạn chưa có lời mời đang chờ.')
+                        : tr('Bạn chưa gửi lời mời nào.'),
                   ),
                 )
               : RefreshIndicator(
@@ -304,8 +305,12 @@ class _RequestCard extends StatelessWidget {
     return Semantics(
       key: ValueKey('friend-request-${profile.id}'),
       container: true,
-      label:
-          '$displayName, username ${profile.username}, streak ${profile.streakDays} ngày, cấp ${profile.userLevel}',
+      label: tr('{0}, username {1}, streak {2} ngày, cấp {3}', [
+        displayName,
+        profile.username,
+        profile.streakDays,
+        profile.userLevel
+      ]),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -353,7 +358,8 @@ class _RequestCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '🔥 ${profile.streakDays} ngày · Cấp ${profile.userLevel}',
+                        tr('🔥 {0} ngày · Cấp {1}',
+                            [profile.streakDays, profile.userLevel]),
                         style: const TextStyle(
                           color: AppColors.mutedInk,
                           fontSize: 12.5,
@@ -388,9 +394,10 @@ class _RequestCard extends StatelessWidget {
                                   strokeWidth: 2.2,
                                 ),
                               )
-                            : const Text(
-                                'Chấp nhận',
-                                style: TextStyle(fontWeight: FontWeight.w900),
+                            : Text(
+                                tr('Chấp nhận'),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w900),
                               ),
                       ),
                     ),
@@ -418,9 +425,10 @@ class _RequestCard extends StatelessWidget {
                                   strokeWidth: 2.2,
                                 ),
                               )
-                            : const Text(
-                                'Từ chối',
-                                style: TextStyle(fontWeight: FontWeight.w900),
+                            : Text(
+                                tr('Từ chối'),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w900),
                               ),
                       ),
                     ),
@@ -433,9 +441,9 @@ class _RequestCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: null,
                   icon: const Icon(Icons.schedule_send_rounded),
-                  label: const Text(
-                    'Đã gửi · đang chờ phản hồi',
-                    style: TextStyle(fontWeight: FontWeight.w900),
+                  label: Text(
+                    tr('Đã gửi · đang chờ phản hồi'),
+                    style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
               ),
@@ -484,7 +492,7 @@ class _ErrorBanner extends StatelessWidget {
               style: TextButton.styleFrom(
                 minimumSize: const Size(48, 48),
               ),
-              child: const Text('Thử lại'),
+              child: Text(tr('Thử lại')),
             ),
           ],
         ),

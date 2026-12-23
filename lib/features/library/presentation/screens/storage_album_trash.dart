@@ -7,37 +7,37 @@ class LibraryTrashScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notes = ref.watch(libraryTrashPhotoNotesProvider);
     return GraphPaperScaffold(
-      appBar: AppBar(title: const Text('Thùng rác')),
+      appBar: AppBar(title: Text(tr('Thùng rác'))),
       body: SafeArea(
         child: notes.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => _StateMessage(
             key: const Key('library-trash-error'),
             icon: Icons.delete_outline_rounded,
-            title: 'Không thể đọc thùng rác',
-            message: 'Dữ liệu local chưa đọc được. Hãy thử lại.',
-            actionLabel: 'Thử lại',
+            title: tr('Không thể đọc thùng rác'),
+            message: tr('Dữ liệu local chưa đọc được. Hãy thử lại.'),
+            actionLabel: tr('Thử lại'),
             onAction: () => ref.invalidate(libraryTrashPhotoNotesProvider),
           ),
           data: (items) => items.isEmpty
-              ? const _StateMessage(
-                  key: Key('library-trash-empty'),
+              ? _StateMessage(
+                  key: const Key('library-trash-empty'),
                   icon: Icons.delete_sweep_outlined,
-                  title: 'Thùng rác đang trống',
-                  message:
-                      'Bài đã chuyển vào đây có thể khôi phục trong 30 ngày.',
+                  title: tr('Thùng rác đang trống'),
+                  message: tr(
+                      'Bài đã chuyển vào đây có thể khôi phục trong 30 ngày.'),
                 )
               : Column(
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                       child: Card(
                         margin: EdgeInsets.zero,
-                        color: Color(0xFFFFF3D6),
+                        color: const Color(0xFFFFF3D6),
                         child: Padding(
-                          padding: EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(12),
                           child: Text(
-                            'Bài trong thùng rác được giữ 30 ngày. Xóa vĩnh viễn có thể cần chờ đồng bộ cloud khi thiết bị có mạng.',
+                            tr('Bài trong thùng rác được giữ 30 ngày. Xóa vĩnh viễn có thể cần chờ đồng bộ cloud khi thiết bị có mạng.'),
                           ),
                         ),
                       ),
@@ -78,9 +78,9 @@ Future<void> _restorePhotoNote(
 ) async {
   final confirmed = await _showLibraryConfirmation(
     context: context,
-    title: 'Khôi phục ảnh?',
-    message: 'Bài và ảnh sẽ được khôi phục về danh sách Thư viện của bạn.',
-    confirmLabel: 'Khôi phục',
+    title: tr('Khôi phục ảnh?'),
+    message: tr('Bài và ảnh sẽ được khôi phục về danh sách Thư viện của bạn.'),
+    confirmLabel: tr('Khôi phục'),
     confirmKey: const Key('library-restore-confirm-action'),
     confirmColor: AppColors.duoGreen,
   );
@@ -97,14 +97,14 @@ Future<void> _restorePhotoNote(
     if (context.mounted) {
       showTopNotification(
         context,
-        const SnackBar(content: Text('Đã khôi phục bài vào Thư viện.')),
+        SnackBar(content: Text(tr('Đã khôi phục bài vào Thư viện.'))),
       );
     }
   } catch (_) {
     if (context.mounted) {
       showTopNotification(
         context,
-        const SnackBar(content: Text('Không thể khôi phục bài.')),
+        SnackBar(content: Text(tr('Không thể khôi phục bài.'))),
       );
     }
   }
@@ -117,10 +117,10 @@ Future<void> _requestPermanentDelete(
 ) async {
   final confirmed = await _showLibraryConfirmation(
     context: context,
-    title: 'Yêu cầu xóa vĩnh viễn?',
-    message:
-        'Bài, ảnh và dữ liệu nguồn sẽ bị xóa khỏi thiết bị và không thể khôi phục. Nếu đã sao lưu, bản cloud cũng được đưa vào hàng chờ xóa kể cả khi Cloud Backup đang tắt.',
-    confirmLabel: 'Xóa vĩnh viễn',
+    title: tr('Yêu cầu xóa vĩnh viễn?'),
+    message: tr(
+        'Bài, ảnh và dữ liệu nguồn sẽ bị xóa khỏi thiết bị và không thể khôi phục. Nếu đã sao lưu, bản cloud cũng được đưa vào hàng chờ xóa kể cả khi Cloud Backup đang tắt.'),
+    confirmLabel: tr('Xóa vĩnh viễn'),
     confirmKey: const Key('library-permanent-delete-confirm-action'),
     confirmColor: _libraryDangerColor,
   );
@@ -143,9 +143,9 @@ Future<void> _requestPermanentDelete(
     if (context.mounted) {
       showTopNotification(
         context,
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Đã xóa khỏi thiết bị. Nếu có bản cloud, app sẽ tiếp tục xóa khi có mạng.',
+            tr('Đã xóa khỏi thiết bị. Nếu có bản cloud, app sẽ tiếp tục xóa khi có mạng.'),
           ),
         ),
       );
@@ -154,7 +154,7 @@ Future<void> _requestPermanentDelete(
     if (context.mounted) {
       showTopNotification(
         context,
-        const SnackBar(content: Text('Không thể tạo yêu cầu xóa.')),
+        SnackBar(content: Text(tr('Không thể tạo yêu cầu xóa.'))),
       );
     }
   }
@@ -222,7 +222,7 @@ class _TrashPhotoNoteCard extends ConsumerWidget {
                           )
                         : _LocalLibraryImage(
                             mediaAsset: value.mediaAsset,
-                            semanticLabel: 'Ảnh đã xóa ${note.title}',
+                            semanticLabel: tr('Ảnh đã xóa {0}', [note.title]),
                           ),
                   ),
                 ),
@@ -238,7 +238,9 @@ class _TrashPhotoNoteCard extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       key: Key('library-trash-days-left-${note.id}'),
-                      daysLeft > 0 ? 'Còn $daysLeft ngày' : 'Đã hết hạn',
+                      daysLeft > 0
+                          ? tr('Còn {0} ngày', [daysLeft])
+                          : tr('Đã hết hạn'),
                       style: const TextStyle(
                         color: Color(0xFFE55353),
                         fontWeight: FontWeight.w800,
@@ -253,7 +255,7 @@ class _TrashPhotoNoteCard extends ConsumerWidget {
                       alignment: Alignment.centerRight,
                       child: Text(
                         key: Key('library-trash-deleted-at-${note.id}'),
-                        'Đã xóa ${_formatDate(deletedAt)}',
+                        tr('Đã xóa {0}', [_formatDate(deletedAt)]),
                         style: const TextStyle(
                           color: Color(0xFF786A61),
                           fontSize: 8.5,
@@ -273,8 +275,8 @@ class _TrashPhotoNoteCard extends ConsumerWidget {
                     child: StickerButton(
                       key: Key('library-trash-restore-${note.id}'),
                       onPressed: onRestore,
-                      text: 'Khôi phục',
-                      semanticLabel: 'Khôi phục',
+                      text: tr('Khôi phục'),
+                      semanticLabel: tr('Khôi phục'),
                       surfaceColor: const Color(0xFFEAF9DF),
                       textColor: AppColors.ink,
                       edgeColor: const Color(0xFFB7DFA3),
@@ -301,8 +303,8 @@ class _TrashPhotoNoteCard extends ConsumerWidget {
                     child: StickerButton(
                       key: Key('library-trash-delete-${note.id}'),
                       onPressed: onDelete,
-                      text: 'Xóa vĩnh viễn',
-                      semanticLabel: 'Xóa vĩnh viễn',
+                      text: tr('Xóa vĩnh viễn'),
+                      semanticLabel: tr('Xóa vĩnh viễn'),
                       surfaceColor: const Color(0xFFFFECEB),
                       textColor: AppColors.ink,
                       edgeColor: const Color(0xFFE5B5B5),

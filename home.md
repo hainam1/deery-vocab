@@ -1,5 +1,10 @@
 # KẾ HOẠCH CHỨC NĂNG VÀ LUỒNG UX — TRANG CHỦ (HOME)
 
+> Cập nhật 23/12/2026: Home có thú cưng, chuông thông báo và số dư dẫn tới cửa
+> hàng. Hạng **Hôm nay / Tuần này / Tháng này** cộng thêm xu thắng và trừ xu
+> thua ở Đấu trường, không xuống dưới 0. Luật xu đầy đủ:
+> [docs/coin_rules_plan.md](docs/coin_rules_plan.md).
+
 > Cập nhật 08/10/2026: bảng xếp hạng Home mặc định **Tổng**, theo số dư
 > `users.total_coins` hiện tại. Bộ lọc **Hôm nay / Tuần này / Tháng này** cộng
 > `wallet_yuzu` đã xác nhận theo thời điểm nhận thưởng (`created_at`) trong

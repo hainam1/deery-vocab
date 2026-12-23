@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
 import 'scan_image_storage.dart';
+import '../../../../core/i18n/tr.dart';
 
 ScanImageStorage createScanImageStorage() => IoScanImageStorage();
 
@@ -37,7 +38,7 @@ class IoScanImageStorage implements ScanImageStorage {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         ScanImageStorageException(
-          'Không thể dọn ảnh quét chưa được lưu.',
+          tr('Không thể dọn ảnh quét chưa được lưu.'),
           cause: error,
         ),
         stackTrace,
@@ -62,7 +63,7 @@ class IoScanImageStorage implements ScanImageStorage {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         ScanImageStorageException(
-          'Không thể lưu ảnh đã chọn. Vui lòng thử lại.',
+          tr('Không thể lưu ảnh đã chọn. Vui lòng thử lại.'),
           cause: error,
         ),
         stackTrace,
@@ -81,7 +82,7 @@ class IoScanImageStorage implements ScanImageStorage {
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         ScanImageStorageException(
-          'Không thể đọc ảnh đã lưu. Vui lòng thử lại.',
+          tr('Không thể đọc ảnh đã lưu. Vui lòng thử lại.'),
           cause: error,
         ),
         stackTrace,

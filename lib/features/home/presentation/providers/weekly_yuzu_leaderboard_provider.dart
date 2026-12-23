@@ -6,6 +6,7 @@ import '../../data/remote/supabase_weekly_yuzu_leaderboard_gateway.dart';
 import '../../domain/weekly_yuzu_leaderboard.dart';
 import 'daily_mission_provider.dart';
 import 'home_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 final weeklyYuzuLeaderboardGatewayProvider =
     Provider<WeeklyYuzuLeaderboardGateway>(
@@ -20,7 +21,7 @@ final weeklyYuzuLeaderboardProvider =
     StreamProvider.autoDispose<WeeklyYuzuLeaderboard>((ref) async* {
   final session = ref.watch(authProvider).asData?.value;
   if (session == null) {
-    throw StateError('Bạn cần đăng nhập để xem bảng xếp hạng.');
+    throw StateError(tr('Bạn cần đăng nhập để xem bảng xếp hạng.'));
   }
 
   // A confirmed wallet update can contain a new H5 settlement; refresh H5C.

@@ -12,9 +12,9 @@ class LibraryPhotoNoteDetailScreen extends ConsumerWidget {
     );
     return GraphPaperScaffold(
       appBar: AppBar(
-        title: const Text(
-          'Bài đã lưu',
-          style: TextStyle(
+        title: Text(
+          tr('Bài đã lưu'),
+          style: const TextStyle(
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
           ),
@@ -31,18 +31,19 @@ class LibraryPhotoNoteDetailScreen extends ConsumerWidget {
           error: (error, stackTrace) => _StateMessage(
             key: const Key('library-detail-error-state'),
             icon: Icons.menu_book_rounded,
-            title: 'Không thể mở bài đã lưu',
-            message: 'Dữ liệu trên máy chưa đọc được. Hãy thử lại.',
-            actionLabel: 'Thử lại',
+            title: tr('Không thể mở bài đã lưu'),
+            message: tr('Dữ liệu trên máy chưa đọc được. Hãy thử lại.'),
+            actionLabel: tr('Thử lại'),
             onAction: () =>
                 ref.invalidate(libraryPhotoNoteSnapshotProvider(photoNoteId)),
           ),
           data: (value) => value == null
-              ? const _StateMessage(
-                  key: Key('library-detail-missing-state'),
+              ? _StateMessage(
+                  key: const Key('library-detail-missing-state'),
                   icon: Icons.search_off_rounded,
-                  title: 'Không tìm thấy bài này',
-                  message: 'Bài có thể đã bị xóa khỏi thư viện trên thiết bị.',
+                  title: tr('Không tìm thấy bài này'),
+                  message:
+                      tr('Bài có thể đã bị xóa khỏi thư viện trên thiết bị.'),
                 )
               : _PhotoNoteDetail(snapshot: value),
         ),
@@ -114,8 +115,10 @@ class _SelectedPhotoVocabularyCardState
             Semantics(
               button: true,
               label: widget.expanded
-                  ? 'Đóng từ vựng của ảnh ${widget.position} trên ${widget.total}'
-                  : 'Mở từ vựng của ảnh ${widget.position} trên ${widget.total}',
+                  ? tr('Đóng từ vựng của ảnh {0} trên {1}',
+                      [widget.position, widget.total])
+                  : tr('Mở từ vựng của ảnh {0} trên {1}',
+                      [widget.position, widget.total]),
               child: InkWell(
                 key: Key('library-selected-vocabulary-toggle-${note.id}'),
                 onTap: widget.onToggle,
@@ -148,8 +151,8 @@ class _SelectedPhotoVocabularyCardState
                             }
                             return _LocalLibraryImage(
                               mediaAsset: value.mediaAsset,
-                              semanticLabel:
-                                  'Ảnh đã chọn ${widget.position} của ${note.title}',
+                              semanticLabel: tr('Ảnh đã chọn {0} của {1}',
+                                  [widget.position, note.title]),
                               showRetry: true,
                               allowCloudRestore: true,
                               overlayWords: _libraryOverlayWords(value),
@@ -184,7 +187,8 @@ class _SelectedPhotoVocabularyCardState
                         children: [
                           Expanded(
                             child: Text(
-                              'Ảnh ${widget.position}/${widget.total}',
+                              tr('Ảnh {0}/{1}',
+                                  [widget.position, widget.total]),
                               style: const TextStyle(
                                 color: AppColors.ink,
                                 fontWeight: FontWeight.w900,
@@ -230,14 +234,14 @@ class _SelectedPhotoVocabularyCardState
           children: [
             const Divider(height: 1),
             const SizedBox(height: 12),
-            const Text('Không thể đọc danh sách từ vựng.'),
+            Text(tr('Không thể đọc danh sách từ vựng.')),
             Align(
               alignment: Alignment.centerLeft,
               child: StickerButton(
                 onPressed: () => ref.invalidate(
                   libraryPhotoNoteSnapshotProvider(widget.note.id),
                 ),
-                text: 'Thử lại',
+                text: tr('Thử lại'),
               ),
             ),
           ],
@@ -245,9 +249,9 @@ class _SelectedPhotoVocabularyCardState
       ),
       data: (value) {
         if (value == null) {
-          return const Padding(
-            padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
-            child: Text('Không tìm thấy dữ liệu từ vựng.'),
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: Text(tr('Không tìm thấy dữ liệu từ vựng.')),
           );
         }
         return Padding(
@@ -261,7 +265,7 @@ class _SelectedPhotoVocabularyCardState
               _buildLabelControls(),
               const SizedBox(height: 18),
               Text(
-                'Từ vựng nhận diện',
+                tr('Từ vựng nhận diện'),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: AppColors.ink,
                       fontWeight: FontWeight.w900,
@@ -269,7 +273,7 @@ class _SelectedPhotoVocabularyCardState
               ),
               const SizedBox(height: 10),
               if (value.detections.isEmpty)
-                const Text('Ảnh này không có từ vựng được nhận diện.')
+                Text(tr('Ảnh này không có từ vựng được nhận diện.'))
               else
                 ...value.detections.map(
                   (detection) => _DetectionCard(
@@ -307,7 +311,7 @@ class _SelectedPhotoVocabularyCardState
           Expanded(
             child: _buildLabelControlButton(
               buttonKey: Key('library-toggle-labels-${widget.note.id}'),
-              label: _showLabels ? 'ẨN LABEL' : 'HIỆN LABEL',
+              label: _showLabels ? tr('ẨN LABEL') : tr('HIỆN LABEL'),
               activeColor: const Color(0xFFFDE047),
               isActive: !_showLabels,
               onTap: _showLabels ? _hideAllLabels : _setAllLabelsVisible,
@@ -317,7 +321,7 @@ class _SelectedPhotoVocabularyCardState
           Expanded(
             child: _buildLabelControlButton(
               buttonKey: Key('library-toggle-word-${widget.note.id}'),
-              label: 'TỪ VỰNG',
+              label: tr('TỪ VỰNG'),
               activeColor: const Color(0xFFBBF7D0),
               isActive: _hasExplicitLabelSelection && _showLabels && _showWord,
               onTap: () => _toggleLabelField(_LibraryLabelField.word),
@@ -327,7 +331,7 @@ class _SelectedPhotoVocabularyCardState
           Expanded(
             child: _buildLabelControlButton(
               buttonKey: Key('library-toggle-phonetic-${widget.note.id}'),
-              label: 'PHIÊN ÂM',
+              label: tr('PHIÊN ÂM'),
               activeColor: const Color(0xFFBAE6FD),
               isActive:
                   _hasExplicitLabelSelection && _showLabels && _showPhonetic,
@@ -338,7 +342,7 @@ class _SelectedPhotoVocabularyCardState
           Expanded(
             child: _buildLabelControlButton(
               buttonKey: Key('library-toggle-meaning-${widget.note.id}'),
-              label: 'DỊCH',
+              label: tr('DỊCH'),
               activeColor: const Color(0xFFFBCFE8),
               isActive:
                   _hasExplicitLabelSelection && _showLabels && _showMeaning,
@@ -544,7 +548,7 @@ class _PhotoNoteCard extends ConsumerWidget {
                           }
                           return _LocalLibraryImage(
                             mediaAsset: value.mediaAsset,
-                            semanticLabel: 'Ảnh của ${note.title}',
+                            semanticLabel: tr('Ảnh của {0}', [note.title]),
                           );
                         },
                       ),
@@ -578,7 +582,7 @@ class _PhotoNoteCard extends ConsumerWidget {
                             const Text('🏷️', style: TextStyle(fontSize: 10)),
                             const SizedBox(width: 3),
                             Text(
-                              '$vocabCount từ',
+                              tr('{0} từ', [vocabCount]),
                               style: const TextStyle(
                                 color: AppColors.ink,
                                 fontWeight: FontWeight.w900,
@@ -606,8 +610,8 @@ class _PhotoNoteCard extends ConsumerWidget {
                           key: Key('library-note-menu-${note.id}'),
                           button: true,
                           label: onRemoveFromAlbum != null
-                              ? 'Gỡ khỏi Album'
-                              : 'Xóa bài',
+                              ? tr('Gỡ khỏi Album')
+                              : tr('Xóa bài'),
                           excludeSemantics: true,
                           onTap: () {
                             if (onRemoveFromAlbum != null) {
@@ -633,8 +637,8 @@ class _PhotoNoteCard extends ConsumerWidget {
                                     dimension: 32,
                                     child: StickerButton(
                                       semanticLabel: onRemoveFromAlbum != null
-                                          ? 'Gỡ khỏi Album'
-                                          : 'Xóa bài',
+                                          ? tr('Gỡ khỏi Album')
+                                          : tr('Xóa bài'),
                                       onPressed: () {},
                                       surfaceColor: const Color(0xFFFFECEB),
                                       edgeColor: const Color(0xFFE5B5B5),
@@ -697,7 +701,7 @@ class _PhotoNoteCard extends ConsumerWidget {
 
     return Semantics(
       button: true,
-      label: 'Mở bài đã lưu ${note.title}',
+      label: tr('Mở bài đã lưu {0}', [note.title]),
       child: card,
     );
   }
@@ -776,7 +780,7 @@ class _PhotoNoteDetail extends StatelessWidget {
             aspectRatio: imageRatio,
             child: _LocalLibraryImage(
               mediaAsset: media,
-              semanticLabel: 'Ảnh đã lưu của ${note.title}',
+              semanticLabel: tr('Ảnh đã lưu của {0}', [note.title]),
               showRetry: true,
               allowCloudRestore: true,
             ),
@@ -801,7 +805,8 @@ class _PhotoNoteDetail extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          '${snapshot.vocabCount} từ vựng • ${_formatDateTime(note.createdAt)}',
+          tr('{0} từ vựng • {1}',
+              [snapshot.vocabCount, _formatDateTime(note.createdAt)]),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: const Color(0xFF786A61),
               ),
@@ -816,21 +821,21 @@ class _PhotoNoteDetail extends StatelessWidget {
             minimumSize: const Size.fromHeight(52),
           ),
           icon: const Icon(Icons.school_outlined),
-          label: const Text('Ôn lại từ ảnh này'),
+          label: Text(tr('Ôn lại từ ảnh này')),
         ),
         const SizedBox(height: 22),
         Text(
-          'Từ vựng nhận diện',
+          tr('Từ vựng nhận diện'),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
         ),
         const SizedBox(height: 10),
         if (snapshot.detections.isEmpty)
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Bài quét này không có từ vựng được nhận diện.'),
+              padding: const EdgeInsets.all(16),
+              child: Text(tr('Bài quét này không có từ vựng được nhận diện.')),
             ),
           )
         else
@@ -844,7 +849,7 @@ class _PhotoNoteDetail extends StatelessWidget {
         if (snapshot.primaryScanRun != null) ...[
           const SizedBox(height: 14),
           Text(
-            'Nguồn nhận diện: ${snapshot.primaryScanRun!.modelName}',
+            tr('Nguồn nhận diện: {0}', [snapshot.primaryScanRun!.modelName]),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: const Color(0xFF786A61),
                 ),
@@ -869,30 +874,30 @@ Future<void> _chooseReviewMode(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Chọn cách ôn lại',
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+            Text(
+              tr('Chọn cách ôn lại'),
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 12),
             _ReviewModeTile(
               key: const Key('library-review-mixed'),
               icon: Icons.shuffle_rounded,
-              title: 'Trộn cả hai',
-              subtitle: 'Tự phối hợp ghép từ và điền chữ.',
+              title: tr('Trộn cả hai'),
+              subtitle: tr('Tự phối hợp ghép từ và điền chữ.'),
               onTap: () => context.pop(LessonGamePreference.mixed),
             ),
             _ReviewModeTile(
               key: const Key('library-review-order'),
               icon: Icons.drag_indicator_rounded,
-              title: 'Ghép từ',
-              subtitle: 'Ưu tiên ảnh có từ hai đồ vật trở lên.',
+              title: tr('Ghép từ'),
+              subtitle: tr('Ưu tiên ảnh có từ hai đồ vật trở lên.'),
               onTap: () => context.pop(LessonGamePreference.order),
             ),
             _ReviewModeTile(
               key: const Key('library-review-fill'),
               icon: Icons.keyboard_alt_outlined,
-              title: 'Điền chữ',
-              subtitle: 'Điền từng từ cho vùng được tô sáng.',
+              title: tr('Điền chữ'),
+              subtitle: tr('Điền từng từ cho vùng được tô sáng.'),
               onTap: () => context.pop(LessonGamePreference.fill),
             ),
           ],
@@ -1069,10 +1074,10 @@ class _LocalLibraryImageState extends ConsumerState<_LocalLibraryImage> {
           isLoading: _restoring,
           message: widget.showRetry
               ? canRestore
-                  ? 'Ảnh đang có trên Cloud Backup'
-                  : 'Không tìm thấy ảnh local'
+                  ? tr('Ảnh đang có trên Cloud Backup')
+                  : tr('Không tìm thấy ảnh local')
               : null,
-          actionLabel: canRestore ? 'Tải ảnh từ cloud' : 'Thử lại',
+          actionLabel: canRestore ? tr('Tải ảnh từ cloud') : tr('Thử lại'),
           onAction: widget.showRetry && !_restoring
               ? canRestore
                   ? () => _restoreFromCloud(restoreService)
@@ -1089,7 +1094,8 @@ class _LocalLibraryImageState extends ConsumerState<_LocalLibraryImage> {
               semanticLabel: widget.semanticLabel,
               gaplessPlayback: true,
               errorBuilder: (_, __, ___) => _ImagePlaceholder(
-                message: widget.showRetry ? 'Ảnh local không đọc được' : null,
+                message:
+                    widget.showRetry ? tr('Ảnh local không đọc được') : null,
               ),
             )
           : Semantics(
@@ -1122,15 +1128,15 @@ class _LocalLibraryImageState extends ConsumerState<_LocalLibraryImage> {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(content: Text('Đã tải ảnh về thiết bị.')),
+          SnackBar(content: Text(tr('Đã tải ảnh về thiết bị.'))),
         );
       }
     } catch (_) {
       if (mounted) {
         showTopNotification(
           context,
-          const SnackBar(
-            content: Text('Không thể tải ảnh từ Cloud Backup.'),
+          SnackBar(
+            content: Text(tr('Không thể tải ảnh từ Cloud Backup.')),
           ),
         );
       }
@@ -1193,7 +1199,7 @@ class _OfflineBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Dữ liệu có thể xem khi không có mạng',
+      label: tr('Dữ liệu có thể xem khi không có mạng'),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
@@ -1242,23 +1248,23 @@ class _OfflineNotice extends ConsumerWidget {
       loading: () => (
         Icons.hourglass_top_rounded,
         const Color(0xFF786A61),
-        'Từ vựng đã lưu trên máy. Đang kiểm tra ảnh local.',
+        tr('Từ vựng đã lưu trên máy. Đang kiểm tra ảnh local.'),
       ),
       data: (_) => (
         Icons.phone_android_rounded,
         const Color(0xFF3F8F00),
-        'Ảnh và từ vựng này được đọc từ bộ nhớ trên máy, không cần mạng.',
+        tr('Ảnh và từ vựng này được đọc từ bộ nhớ trên máy, không cần mạng.'),
       ),
       error: (_, __) => mediaAsset.remoteDisplayPath == null
           ? (
               Icons.broken_image_outlined,
               const Color(0xFFB5483A),
-              'Từ vựng đã lưu trên máy và vẫn xem offline. Ảnh local đang bị thiếu.',
+              tr('Từ vựng đã lưu trên máy và vẫn xem offline. Ảnh local đang bị thiếu.'),
             )
           : (
               Icons.cloud_outlined,
               const Color(0xFF2879A7),
-              'Từ vựng đã lưu trên máy. Ảnh vẫn ở Cloud Backup và chỉ tải khi bạn chọn.',
+              tr('Từ vựng đã lưu trên máy. Ảnh vẫn ở Cloud Backup và chỉ tải khi bạn chọn.'),
             ),
     );
     return Container(
@@ -1289,32 +1295,32 @@ class _SyncStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, icon, color) = switch (status) {
       SyncStatus.synced => (
-          'Đã sao lưu',
+          tr('Đã sao lưu'),
           Icons.cloud_done_rounded,
           const Color(0xFF2879A7),
         ),
       SyncStatus.pending || SyncStatus.syncing => (
-          'Đang sao lưu',
+          tr('Đang sao lưu'),
           Icons.cloud_upload_rounded,
           const Color(0xFFE07B00),
         ),
       SyncStatus.failedRetryable => (
-          'Sẽ thử lại',
+          tr('Sẽ thử lại'),
           Icons.cloud_sync_rounded,
           const Color(0xFFE07B00),
         ),
       SyncStatus.blockedAuth || SyncStatus.blockedContract => (
-          'Chưa sao lưu',
+          tr('Chưa sao lưu'),
           Icons.cloud_off_rounded,
           const Color(0xFFB5483A),
         ),
       SyncStatus.quarantined => (
-          'Cần kiểm tra',
+          tr('Cần kiểm tra'),
           Icons.warning_amber_rounded,
           const Color(0xFFB5483A),
         ),
       SyncStatus.localOnly => (
-          'Chỉ trên máy',
+          tr('Chỉ trên máy'),
           Icons.phone_android_rounded,
           const Color(0xFF786A61),
         ),
@@ -1446,7 +1452,8 @@ String _formatDate(DateTime value) {
 
 String _formatDateTime(DateTime value) {
   final local = value.toLocal();
-  return '${_formatDate(value)} lúc ${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
+  return tr('{0} lúc {1}:{2}',
+      [_formatDate(value), _twoDigits(local.hour), _twoDigits(local.minute)]);
 }
 
 void _invalidateLibraryProviders(WidgetRef ref, String photoNoteId) {
@@ -1468,9 +1475,10 @@ String _formatBytes(int bytes) {
 String _storageSecondarySummary(LibraryStorageSummary summary) {
   final parts = <String>[
     if (summary.cloudOnlyMediaCount > 0)
-      '${summary.cloudOnlyMediaCount} trên cloud',
-    if (summary.missingMediaCount > 0) '${summary.missingMediaCount} bị thiếu',
-    '${summary.trashCount} trong rác',
+      tr('{0} trên cloud', [summary.cloudOnlyMediaCount]),
+    if (summary.missingMediaCount > 0)
+      tr('{0} bị thiếu', [summary.missingMediaCount]),
+    tr('{0} trong rác', [summary.trashCount]),
   ];
   return parts.join('\n');
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../providers/onboarding_provider.dart';
+import '../../../../core/i18n/tr.dart';
 
 class Step1NameUsername extends ConsumerWidget {
   const Step1NameUsername({super.key});
@@ -15,14 +16,15 @@ class Step1NameUsername extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(
+        SizedBox(
           height: 0,
-          child: Text('Họ tên và tên đăng nhập', style: TextStyle(fontSize: 0)),
+          child: Text(tr('Họ tên và tên đăng nhập'),
+              style: const TextStyle(fontSize: 0)),
         ),
         // Step Title Header
-        const Text(
-          '1. Họ tên & Biệt danh Username 👤',
-          style: TextStyle(
+        Text(
+          tr('1. Họ tên & Biệt danh Username 👤'),
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
@@ -33,7 +35,7 @@ class Step1NameUsername extends ConsumerWidget {
 
         // Display Name Label & Field
         _buildFieldLabel(
-          label: 'Họ và tên của bạn',
+          label: tr('Họ và tên của bạn'),
           icon: Icons.person_outline_rounded,
           badgeColor: const Color(0xFFDDD6FE),
         ),
@@ -52,7 +54,7 @@ class Step1NameUsername extends ConsumerWidget {
             fontFamily: 'Nunito',
           ),
           decoration: _inputDecoration(
-            hintText: 'Deer Mây',
+            hintText: tr('Deer Mây'),
             errorText: state.fieldErrors['displayName'],
           ),
           onChanged: notifier.updateDisplayName,
@@ -62,7 +64,7 @@ class Step1NameUsername extends ConsumerWidget {
 
         // Username Label & Field
         _buildFieldLabel(
-          label: 'Biệt danh Username (@)',
+          label: tr('Biệt danh Username (@)'),
           icon: Icons.alternate_email_rounded,
           badgeColor: const Color(0xFF7DD3FC),
         ),

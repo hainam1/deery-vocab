@@ -1,5 +1,41 @@
 # Kế hoạch rule xu (Capy Coins)
 
+## Luật đã chốt và triển khai ngày 2026-12-23
+
+Chủ dự án giao quyền thiết kế; phần này trả lời các câu hỏi ở mục 9 và thay cho mọi nhận định "chưa triển khai" bên dưới. Đã kiểm chứng trên Postgres cục bộ, chưa lên Staging hay Production.
+
+**Nhận xu**
+
+| Nguồn | Xu |
+|---|---:|
+| Tài khoản mới | 100 (một lần) |
+| Hoàn thành bài: đủ mục tiêu / từ 150% / từ 200% | 100 / 130 / 150 |
+| Hoàn thành muộn, cùng ba mức | 67 / 87 / 100 |
+| Chơi lại bài | 1/3 mức thưởng |
+| Chuỗi bài học 3 / 7 / 14 / 30 / 60 / 100 ngày | 30 / 70 / 150 / 300 / 600 / 1000 |
+| Thắp lửa thủ công | 0 |
+
+**Giá cửa hàng**
+
+| Nhóm | Vật phẩm |
+|---|---|
+| Thú cưng | Capy (tặng), Miu 500, Deery 600, Shibo 800, Pingo 1200, Ryu 2500 |
+| Đội đầu | Nón lá 120, Mũ tiệc 150, Vòng hoa 220, Mũ cử nhân 400, Vương miện 900 |
+| Mặt và cổ | Kính tròn 150, Kính râm 250, Nơ 140, Khăn 180, Huy chương 500 |
+| Bối cảnh | Đồng cỏ (tặng), Bãi biển 300, Hoa anh đào 450, Suối nóng 700, Ngân hà 1000 |
+| Kỹ năng (dùng một lần, giữ tối đa 99) | Thêm 10 giây 30, Loại 50% 40, Khiên 60, Nhân đôi 80 |
+
+- Vật phẩm đã mua không hoàn xu. Chưa có nạp xu bằng tiền thật.
+- Mua đồ không làm tụt hạng theo ngày, tuần, tháng.
+
+**Đấu trường**
+
+- 10 câu, mỗi câu 15 giây. Đúng được 100 điểm và tối đa 50 điểm tốc độ. Mỗi trận dùng tối đa 2 kỹ năng.
+- Đấu tập với Capy máy không cược. Đấu bạn bè cược 0–200 xu, bước 10; người thắng nhận cả hai phần, không thu phí.
+- Hòa, từ chối, rút lời mời hoặc hết hạn khi chưa ai chơi xong: hoàn cược. Trận hết hạn sau 24 giờ; nếu chỉ một người đã chơi xong thì người đó thắng.
+- Muốn cược phải từ 13 tuổi, đã nhận thưởng ít nhất một bài học và không quá 5 trận cược trong 24 giờ.
+- Điểm đối thủ được giấu tới khi mình chơi xong.
+
 ## Đồng bộ GitHub ngày 2026-10-07
 
 Đã nhập source Home từ `origin/home` tại `664a7c9` theo yêu cầu đồng bộ toàn bộ chức năng mới. Hai game ảnh, session SQLite, đồng bộ kết quả, thưởng xu vàng và leaderboard đã có implementation; nhận định scaffold/chưa triển khai bên dưới là snapshot trước đồng bộ. Luồng Home hiện hành được mô tả trong [home.md](../home.md); kiểm chứng bản tích hợp và khác biệt với các đề xuất cũ nằm trong [github-home-sync-2026-10-07.md](github-home-sync-2026-10-07.md). Các rule đề xuất chưa khớp implementation không được xem là đã nghiệm thu hoặc tự động thay thế contract hiện hành.

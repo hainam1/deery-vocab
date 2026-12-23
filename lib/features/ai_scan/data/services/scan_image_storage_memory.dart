@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'scan_image_storage.dart';
+import '../../../../core/i18n/tr.dart';
 
 ScanImageStorage createScanImageStorage() => MemoryScanImageStorage();
 
@@ -24,7 +25,7 @@ class MemoryScanImageStorage implements ScanImageStorage {
   Future<Uint8List> readBytes(String localPath) async {
     final bytes = _images[localPath];
     if (bytes == null) {
-      throw const ScanImageStorageException('Không tìm thấy ảnh đã quét.');
+      throw ScanImageStorageException(tr('Không tìm thấy ảnh đã quét.'));
     }
     return Uint8List.fromList(bytes);
   }
