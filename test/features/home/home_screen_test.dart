@@ -342,7 +342,7 @@ void main() {
     expect(find.text('0/10 từ hợp lệ'), findsOneWidget);
     expect(find.text('Còn thiếu: 10 từ'), findsOneWidget);
     expect(find.text('Chưa đủ dữ liệu'), findsWidgets);
-    expect(find.byKey(const Key('home-lesson-map-grid')), findsOneWidget);
+    expect(find.byKey(const Key('home-lesson-map-grid')), findsNothing);
 
     await tester.tap(find.text('Nhiệm vụ hôm nay'));
     await tester.pumpAndSettle();
@@ -384,6 +384,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await _toggleMap(tester);
+    expect(find.byKey(const Key('home-lesson-map-grid')), findsOneWidget);
+    await _toggleMap(tester);
+    expect(find.byKey(const Key('home-lesson-map-grid')), findsNothing);
+    expect(find.byKey(const Key('home-lesson-period-toggle')), findsNothing);
+    await _toggleMap(tester);
     final filter = find.byKey(const Key('home-lesson-period-toggle'));
     await tester.ensureVisible(filter);
     expect(find.descendant(of: filter, matching: find.text('Lọc ngày')),
@@ -487,6 +493,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
       await _expandDailyTask(tester);
+      await _toggleMap(tester);
       final scrollable = find
           .descendant(
             of: find.byKey(const Key('home-scroll-view')),
@@ -838,6 +845,13 @@ void main() {
     expect(find.text('Chờ bạn'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _toggleMap(WidgetTester tester) async {
+  final title = find.text('🗺️ Bản đồ Học tập');
+  await tester.ensureVisible(title);
+  await tester.tap(title);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _expandDailyTask(WidgetTester tester) async {

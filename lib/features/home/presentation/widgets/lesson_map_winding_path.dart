@@ -42,10 +42,7 @@ class LessonMapWindingPath extends ConsumerWidget {
       data: (overview) {
         final sessionKey = userId == null
             ? null
-            : (
-                userId: userId,
-                missionDate: overview.todayNode.day,
-              );
+            : (userId: userId, missionDate: overview.todayNode.day);
         final dailySession = sessionKey == null
             ? null
             : ref.watch(dailyLessonSessionProvider(sessionKey)).asData?.value;
@@ -72,49 +69,50 @@ class LessonMapWindingPath extends ConsumerWidget {
                 isToday: true,
               ),
               onRetake: () => context.push('/scan'),
-              onChooseSameDay: () => _openSameDayLibrary(
-                context,
-                overview.todayNode,
-              ),
+              onChooseSameDay: () =>
+                  _openSameDayLibrary(context, overview.todayNode),
             ),
             const SizedBox(height: 16),
             _LessonMapShell(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: ExpansionTile(
+                key: const Key('home-map-toggle'),
+                maintainState: true,
+                tilePadding: EdgeInsets.zero,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                iconColor: AppColors.ink,
+                collapsedIconColor: AppColors.ink,
+                title: const Text(
+                  '🗺️ Bản đồ Học tập',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const Expanded(
-                          child: Text(
-                        '🗺️ Bản đồ Học tập',
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      )),
-                      const SizedBox(width: 8),
-                      _PeriodToggle(
-                        onChooseDate: () async {
-                          final result = await showDialog<
-                              ({LessonMapPeriod period, DateTime day})>(
-                            context: context,
-                            builder: (_) => HomeMapDateFilterDialog(
-                              selection: overview.selection,
-                              today: overview.today,
-                            ),
-                          );
-                          if (result == null || !context.mounted) return;
-                          ref
-                              .read(homeLessonMapPeriodProvider.notifier)
-                              .setPeriod(result.period);
-                          ref
-                              .read(homeLessonMapAnchorProvider.notifier)
-                              .goToDay(result.day);
-                        },
-                      ),
-                    ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _PeriodToggle(
+                      onChooseDate: () async {
+                        final result = await showDialog<
+                            ({LessonMapPeriod period, DateTime day})>(
+                          context: context,
+                          builder: (_) => HomeMapDateFilterDialog(
+                            selection: overview.selection,
+                            today: overview.today,
+                          ),
+                        );
+                        if (result == null || !context.mounted) return;
+                        ref
+                            .read(homeLessonMapPeriodProvider.notifier)
+                            .setPeriod(result.period);
+                        ref
+                            .read(homeLessonMapAnchorProvider.notifier)
+                            .goToDay(result.day);
+                      },
+                    ),
                   ),
                   const SizedBox(height: 12),
                   if (overview.selection.period == LessonMapPeriod.month)
@@ -179,11 +177,7 @@ class _DailyTaskCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.ink, width: 2.5),
         boxShadow: const [
-          BoxShadow(
-            color: AppColors.ink,
-            offset: Offset(3, 3),
-            blurRadius: 0,
-          ),
+          BoxShadow(color: AppColors.ink, offset: Offset(3, 3), blurRadius: 0),
         ],
       ),
       child: ExpansionTile(
@@ -312,8 +306,9 @@ class _DailyTaskCard extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: status.color,
                   foregroundColor: AppColors.ink,
-                  disabledBackgroundColor:
-                      AppColors.mutedInk.withValues(alpha: .2),
+                  disabledBackgroundColor: AppColors.mutedInk.withValues(
+                    alpha: .2,
+                  ),
                   disabledForegroundColor: AppColors.mutedInk,
                   minimumSize: const Size.fromHeight(48),
                   textStyle: const TextStyle(fontWeight: FontWeight.w900),
@@ -382,11 +377,7 @@ class _LessonMapShell extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.ink, width: 2.5),
         boxShadow: const [
-          BoxShadow(
-            color: AppColors.ink,
-            offset: Offset(3, 3),
-            blurRadius: 0,
-          ),
+          BoxShadow(color: AppColors.ink, offset: Offset(3, 3), blurRadius: 0),
         ],
       ),
       child: child,
@@ -406,8 +397,11 @@ class _PeriodToggle extends StatelessWidget {
         height: 48,
         child: StickerButton(
           text: 'L\u1ecdc ng\u00e0y',
-          icon: const Icon(Icons.calendar_month_rounded,
-              color: Color(0xFF3897DC), size: 17),
+          icon: const Icon(
+            Icons.calendar_month_rounded,
+            color: Color(0xFF3897DC),
+            size: 17,
+          ),
           fontSize: 12,
           minHeight: 48,
           expand: true,
@@ -533,7 +527,9 @@ Future<void> _openNode(
       } catch (_) {
         if (context.mounted) {
           _showMessage(
-              context, 'Chưa thể thử lại. Kết quả vẫn được giữ trên máy.');
+            context,
+            'Chưa thể thử lại. Kết quả vẫn được giữ trên máy.',
+          );
         }
       }
     case DailyLessonStatus.completed:
@@ -755,10 +751,8 @@ bool _sameDay(DateTime left, DateTime right) =>
     left.month == right.month &&
     left.day == right.day;
 
-Color _lightSurface(Color accent) => Color.alphaBlend(
-      accent.withValues(alpha: 0.22),
-      AppColors.softWhite,
-    );
+Color _lightSurface(Color accent) =>
+    Color.alphaBlend(accent.withValues(alpha: 0.22), AppColors.softWhite);
 
 class _StatusPresentation {
   const _StatusPresentation(this.label, this.color, this.icon);
