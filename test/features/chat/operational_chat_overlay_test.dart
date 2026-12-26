@@ -10,6 +10,8 @@ import 'package:capy_vocab/features/chat/domain/operational_chat.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_overlay.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_correction_panel.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_provider.dart';
+import 'package:capy_vocab/features/groups/domain/group_models.dart';
+import 'package:capy_vocab/features/groups/presentation/groups_provider.dart';
 import 'package:capy_vocab/features/language_profile/application/language_profile_store.dart';
 import 'package:capy_vocab/features/language_profile/data/language_profile_repository.dart';
 import 'package:capy_vocab/features/language_profile/domain/entities/language_profile.dart';
@@ -22,10 +24,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../groups/groups_screen_test.dart' show ScreenGroupsRepository;
 import 'operational_chat_coordinator_test.dart' show Gateway;
 
-const _user = '10000000-0000-0000-0000-000000000001';
-const _friend = '10000000-0000-0000-0000-000000000002';
+const _user = '10000000-0000-4000-8000-000000000001';
+const _friend = '10000000-0000-4000-8000-000000000002';
 const _conversation = '20000000-0000-0000-0000-000000000001';
 
 void main() {
@@ -385,7 +388,7 @@ void main() {
       tester.platformDispatcher.clearTextScaleFactorTestValue();
     });
     final semantics = tester.ensureSemantics();
-    const groupId = '60000000-0000-0000-0000-000000000001';
+    const groupId = '60000000-0000-4000-8000-000000000001';
     final groupConversation = ChatConversation.group(
       id: '60000000-0000-0000-0000-000000000002',
       groupId: groupId,
@@ -405,12 +408,35 @@ void main() {
       rawText: 'Chào cả lớp',
       sendStatus: ChatSendStatus.sent,
     );
+    final classes = ScreenGroupsRepository(
+      capabilities: const GroupCapabilities(
+        accountRole: 'student',
+        teacherVerificationStatus: 'none',
+        canManageGroups: true,
+      ),
+      groups: [
+        LearningGroupSummary(
+          id: groupId,
+          title: 'Lớp Anh văn A',
+          description: '',
+          status: LearningGroupStatus.archived,
+          role: LearningGroupRole.student,
+          membershipStatus: LearningGroupMembershipStatus.active,
+          isMuted: false,
+          activeStudentCount: 3,
+          pendingStudentCount: 0,
+          updatedAt: DateTime.utc(2026, 10, 17),
+        ),
+      ],
+    );
+    addTearDown(classes.dispose);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         operationalChatEnabledProvider.overrideWithValue(true),
         operationalChatOwnerProvider.overrideWithValue(owner),
         operationalChatInboxProvider(owner)
             .overrideWith((_) => Stream.value([groupConversation])),
+        groupsRepositoryProvider.overrideWith((_, __) async => classes),
         operationalChatFriendsProvider(owner).overrideWith((_) async => []),
         operationalChatPeerProfilesProvider(owner)
             .overrideWith((_) => Stream.value([profile])),
@@ -447,6 +473,10 @@ void main() {
         isFalse);
     expect(find.bySemanticsLabel('Gửi tin nhắn'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // The settings of a class open from its chat.
+    await tester.tap(find.byKey(const Key('chat-mailbox-social-group-manage')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('group-dashboard-list')), findsOneWidget);
     semantics.dispose();
   });
 

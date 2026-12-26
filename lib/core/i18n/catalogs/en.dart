@@ -3712,7 +3712,7 @@ const enCatalog = <String, String>{
   'Hoạt động 7 ngày': 'Active, 7 days',
   'Vắng 30 ngày': 'Away 30 days',
   'Mới nhất': 'Newest',
-  'Vừa vào app': 'Last seen',
+  'Hoạt động gần nhất': 'Most recent activity',
   'Nhiều xu': 'Most coins',
   'Quét nhiều': 'Most scans',
   'Không có người dùng nào khớp.': 'Nobody matches.',
@@ -4224,4 +4224,105 @@ const enCatalog = <String, String>{
   'Từ khác': 'Other words',
   'Có bản mới': 'New version',
   'Cập nhật': 'Update',
+  'Thêm vào nhóm': 'Add to the group',
+  'Bạn bè được chọn vào nhóm ngay và đọc được cả tin nhắn cũ của nhóm.':
+      "The friends you pick join right away and can read the group's earlier messages too.",
+  'Xóa {0} khỏi nhóm?': 'Remove {0} from the group?',
+  'Bạn ấy không đọc được tin nhắn của nhóm nữa. Bạn có thể thêm lại sau.':
+      "They can no longer read the group's messages. You can add them again later.",
+  'Xóa khỏi nhóm': 'Remove from the group',
+  'Xóa nhóm chat?': 'Delete the group chat?',
+  'Nhóm và toàn bộ tin nhắn sẽ mất với tất cả thành viên. Lớp học đã mở từ nhóm này vẫn còn.':
+      'The group and all its messages will be gone for every member. A class opened from this group stays.',
+  'Xóa nhóm': 'Delete group',
+  'Mở lớp cho nhóm này?': 'Open a class for this group?',
+  'Bài tập được giao trong lớp học. App tạo một lớp cùng tên, thêm những người trong nhóm đang là bạn bè của bạn và báo cho họ.':
+      'Homework is given in a class. The app creates a class with the same name, adds the people in this group who are your friends and tells them.',
+  'Mở lớp': 'Open class',
+  'Thêm thành viên': 'Add members',
+  'Giao bài tập': 'Give homework',
+  'Mới kết bạn': 'Newest friends',
+  'Hoạt động gần đây': 'Recently active',
+  'Chưa xếp được theo hoạt động. Kiểm tra mạng rồi thử lại.':
+      "Couldn't sort by activity. Check your connection and try again.",
+  'Chọn người để thêm': 'Pick people to add',
+  'Thêm {0} người': 'Add {0} people',
+  'Bạn chưa có bạn bè nào. Hãy kết bạn trước rồi quay lại.':
+      'You have no friends yet. Add a friend first, then come back.',
+  'Tất cả bạn bè của bạn đã ở trong này rồi.':
+      'All your friends are already in here.',
+  'Đã hết chỗ: chỉ còn thêm được {0} người.':
+      'No room left: only {0} more can be added.',
+  'Chỉ thêm được người đã là bạn bè của bạn.':
+      'You can only add people who are your friends.',
+  'Lớp có tối đa 50 học viên. Hãy bớt người rồi thử lại.':
+      'A class holds up to 50 students. Pick fewer people and try again.',
+  'Tôi hiểu là không khôi phục được.': "I understand this can't be undone.",
+  'Không tìm thấy lớp này.': "This class wasn't found.",
+  'Đã xóa lớp {0}.': '{0} was deleted.',
+  'Xóa lớp': 'Delete class',
+  'Duyệt cả {0} bạn': 'Approve all {0}',
+  'Thêm học viên': 'Add students',
+  'Báo cho cả lớp': 'Tell the class',
+  'Xem ai xong, ai chưa': 'See who is done',
+  'Ôn từ bạn chọn': 'Review words you pick',
+  'Bạn nhập tối đa 10 từ, học viên lật thẻ để ôn.':
+      'You type up to 10 words, students review them with flashcards.',
+  'Bạn bè được chọn vào lớp ngay và nhận thông báo. Người chưa là bạn bè thì gửi mã mời.':
+      "The friends you pick join right away and get a notice. Send the invite code to anyone who isn't your friend.",
+  'Đã thêm {0} học viên vào lớp.': 'Students added to the class: {0}.',
+  'Đã duyệt {0} bạn vào lớp.': 'Students approved: {0}.',
+  'Xóa lớp {0}?': 'Delete {0}?',
+  'Bài tập, kết quả, thông báo và toàn bộ tin nhắn của lớp sẽ mất với tất cả mọi người. Nếu chỉ muốn tạm nghỉ, hãy chọn Lưu trữ lớp.':
+      'The homework, results, announcements and all messages of this class will be gone for everyone. If you only want a break, archive the class instead.',
+  'Đã thêm {0} vào lớp': 'Added {0} to the class',
+  'Theo tên': 'By name',
+  'Vắng từ {0} ngày ({1})': 'Away {0}+ days ({1})',
+  'Đang tắt chat ({0})': 'Chat muted ({0})',
+  'Tìm học viên...': 'Find a student...',
+  'Không có học viên nào khớp.': 'No student matches.',
+  'Chưa thấy vào app': 'Not seen in the app yet',
+  'Vào app hôm nay': 'In the app today',
+  'Vào app hôm qua': 'In the app yesterday',
+  'Vào app {0} ngày trước': 'In the app {0} days ago',
+  'Đã nhắc {0} bạn chưa xong.': "Reminded students who aren't done: {0}.",
+  '{0} bạn đã xong · {1} bạn chưa xong': '{0} done · {1} not done',
+  'Nhắc {0} bạn chưa xong': 'Remind the {0} not done',
+  'Đã xong': 'Done',
+  'Chưa bật chia sẻ kết quả học, nên chưa đếm được.':
+      "Doesn't share learning results, so this can't be counted.",
+  'Chưa ôn': 'Not reviewed yet',
+  'Đã học {0}/{1} từ': '{0}/{1} words learned',
+  'Ôn từ trong bài': "Review the lesson's words",
+  'Nhập ít nhất một từ.': 'Type at least one word.',
+  'Mỗi bài có tối đa {0} từ. Bạn đang nhập {1} từ.':
+      'A task holds up to {0} words. You typed {1}.',
+  'Chưa có thẻ ôn cho: {0}. Hãy bỏ hoặc sửa lại.':
+      'There is no flashcard for: {0}. Remove or correct it.',
+  'Ngôn ngữ của từ': 'Language of the words',
+  'Các từ cần ôn': 'Words to review',
+  'Tối đa 10 từ, cách nhau bằng dấu phẩy hoặc xuống dòng.':
+      'Up to 10 words, separated by commas or new lines.',
+  'Lớp đã bị xóa: {0}': 'Class deleted: {0}',
+  'Nhắc làm bài: {0}': 'Homework reminder: {0}',
+  'Bạn đã vào nhóm chat: {0}': 'You joined the group chat: {0}',
+  'Bạn không còn trong nhóm chat: {0}':
+      "You're no longer in the group chat: {0}",
+  'Nhóm chat đã bị xóa: {0}': 'Group chat deleted: {0}',
+  'Giáo viên đã thêm bạn vào lớp.': 'The teacher added you to the class.',
+  'Giáo viên đã xóa lớp. Bài tập và tin nhắn của lớp không còn nữa.':
+      'The teacher deleted the class. Its homework and messages are gone.',
+  'Mở tin nhắn để trò chuyện cùng nhóm.':
+      'Open messages to chat with the group.',
+  'Trưởng nhóm đã đưa bạn ra khỏi nhóm.':
+      'The group owner removed you from the group.',
+  'Trưởng nhóm đã xóa nhóm. Tin nhắn của nhóm không còn nữa.':
+      'The group owner deleted the group. Its messages are gone.',
+  'Hạn {0}. Bật chia sẻ kết quả học trong lớp để bài được tính.':
+      'Due {0}. Turn on sharing your learning results in the class so it counts.',
+  '{0} từ đang chờ bạn ôn, hạn {1}.':
+      '{0} words are waiting for your review, due {1}.',
+  'Đã học {0}/{1} từ, hạn {2}.': '{0}/{1} words learned, due {2}.',
+  'Chưa thêm được. Người bạn chọn phải là bạn bè, đã chọn ngôn ngữ trong app, và nhóm có tối đa 20 người.':
+      'Nobody was added. The people you pick must be your friends and have chosen a language in the app, and a group holds up to 20 people.',
 };

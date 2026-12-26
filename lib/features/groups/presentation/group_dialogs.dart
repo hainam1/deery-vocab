@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/i18n/tr.dart';
 
 /// Asks before something that cannot be undone with one tap.
@@ -28,6 +29,61 @@ Future<bool> confirmGroupAction(
       ),
     ) ??
     false;
+
+/// Asks before something that can never be undone: the button works only after
+/// a tick.
+Future<bool> confirmGroupDeletion(
+  BuildContext context, {
+  required String title,
+  required String text,
+  required String action,
+}) async {
+  var understood = false;
+  return await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (_, setState) => AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(text),
+                  const SizedBox(height: 8),
+                  CheckboxListTile(
+                    key: const Key('group-delete-understood'),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: understood,
+                    title: Text(tr('Tôi hiểu là không khôi phục được.')),
+                    onChanged: (value) =>
+                        setState(() => understood = value ?? false),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(tr('Hủy')),
+              ),
+              FilledButton(
+                key: const Key('group-delete-confirm'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.redText,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: understood
+                    ? () => Navigator.of(dialogContext).pop(true)
+                    : null,
+                child: Text(action),
+              ),
+            ],
+          ),
+        ),
+      ) ??
+      false;
+}
 
 typedef GroupText = ({String title, String description});
 

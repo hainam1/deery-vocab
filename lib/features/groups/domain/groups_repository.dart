@@ -1,4 +1,5 @@
 import 'group_models.dart';
+import 'group_teaching.dart';
 import 'photo_homework.dart';
 
 abstract interface class GroupsRemoteGateway {
@@ -94,6 +95,36 @@ abstract interface class GroupsRemoteGateway {
     required String groupId,
     required String studentUserId,
     required String requestId,
+  });
+
+  /// Lets in friends of the teacher and people who asked to join. Tells how
+  /// many were not in the class yet.
+  Future<int> addMembers({
+    required String groupId,
+    required List<String> userIds,
+  });
+
+  /// Takes homework, chat and results with it.
+  Future<void> deleteGroup(String groupId);
+
+  /// The students, the one who used the app last first.
+  Future<List<LearningGroupActivity>> listActivity(String groupId);
+  Future<List<LearningGroupTaskProgress>> getTaskProgress(String taskId);
+
+  /// How many students have not finished and got a notice.
+  Future<int> remindTask(String taskId);
+
+  /// Those of [words] that have a card to learn from.
+  Future<Set<String>> findWordsWithCard({
+    required String language,
+    required List<String> words,
+  });
+
+  /// The class that belongs to a chat group of friends. Without [create] null
+  /// means that there is none yet.
+  Future<String?> openClassOfChatGroup(
+    String conversationId, {
+    required bool create,
   });
   Future<void> updateGroup({
     required String groupId,
@@ -243,6 +274,36 @@ abstract interface class GroupsRepository {
     required String groupId,
     required String studentUserId,
     required String requestId,
+  });
+
+  /// Lets in friends of the teacher and people who asked to join. Tells how
+  /// many were not in the class yet.
+  Future<int> addMembers({
+    required String groupId,
+    required List<String> userIds,
+  });
+
+  /// Takes homework, chat and results with it.
+  Future<void> deleteGroup(String groupId);
+
+  /// The students, the one who used the app last first.
+  Future<List<LearningGroupActivity>> listActivity(String groupId);
+  Future<List<LearningGroupTaskProgress>> getTaskProgress(String taskId);
+
+  /// How many students have not finished and got a notice.
+  Future<int> remindTask(String taskId);
+
+  /// Those of [words] that have a card to learn from.
+  Future<Set<String>> findWordsWithCard({
+    required String language,
+    required List<String> words,
+  });
+
+  /// The class that belongs to a chat group of friends. Without [create] null
+  /// means that there is none yet.
+  Future<String?> openClassOfChatGroup(
+    String conversationId, {
+    required bool create,
   });
   Future<void> updateGroup({
     required String groupId,

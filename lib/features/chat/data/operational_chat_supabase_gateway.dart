@@ -284,7 +284,8 @@ final class OperationalChatSupabaseGateway implements OperationalChatGateway {
           socialOwnerId is! String ||
           !{'active', 'closed'}.contains(status) ||
           memberCount is! int ||
-          memberCount < 2 ||
+          // The owner stays alone when everybody else has left.
+          memberCount < 1 ||
           memberCount > 20) {
         throw const FormatException('Invalid social group conversation.');
       }
@@ -440,6 +441,54 @@ final class OperationalChatSupabaseGateway implements OperationalChatGateway {
           params: {'p_conversation_id': conversationId},
         ));
     if (result != conversationId) {
+      throw const FormatException('Invalid social group mutation result.');
+    }
+  }
+
+  @override
+  Future<ChatConversation> addSocialChatGroupMembers(
+      String conversationId, List<String> memberIds) async {
+    validateChatUuid(conversationId);
+    memberIds.forEach(validateChatUuid);
+    final result = await _request(() => _client.rpc(
+          'add_social_chat_group_members',
+          params: {
+            'p_conversation_id': conversationId,
+            'p_member_ids': memberIds,
+          },
+        ));
+    if (result is! int) {
+      throw const FormatException('Invalid social group mutation result.');
+    }
+    return _socialConversation(conversationId);
+  }
+
+  @override
+  Future<ChatConversation> removeSocialChatGroupMember(
+      String conversationId, String memberId) async {
+    validateChatUuid(conversationId);
+    validateChatUuid(memberId);
+    final result = await _request(() => _client.rpc(
+          'remove_social_chat_group_member',
+          params: {
+            'p_conversation_id': conversationId,
+            'p_member_id': memberId,
+          },
+        ));
+    if (result != true) {
+      throw const FormatException('Invalid social group mutation result.');
+    }
+    return _socialConversation(conversationId);
+  }
+
+  @override
+  Future<void> deleteSocialChatGroup(String conversationId) async {
+    validateChatUuid(conversationId);
+    final result = await _request(() => _client.rpc(
+          'delete_social_chat_group',
+          params: {'p_conversation_id': conversationId},
+        ));
+    if (result != true) {
       throw const FormatException('Invalid social group mutation result.');
     }
   }

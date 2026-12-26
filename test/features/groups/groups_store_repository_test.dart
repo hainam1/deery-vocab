@@ -6,6 +6,7 @@ import 'package:capy_vocab/features/groups/domain/photo_homework.dart';
 import 'package:capy_vocab/features/groups/data/local/groups_database.dart';
 import 'package:capy_vocab/features/groups/data/local/groups_store.dart';
 import 'package:capy_vocab/features/groups/domain/group_models.dart';
+import 'package:capy_vocab/features/groups/domain/group_teaching.dart';
 import 'package:capy_vocab/features/groups/domain/groups_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -53,6 +54,52 @@ final class FakeGroupsGateway implements GroupsRemoteGateway {
   int listCalls = 0;
   int createCalls = 0;
   int joinCalls = 0;
+
+  final calls = <String>[];
+
+  @override
+  Future<int> addMembers({
+    required String groupId,
+    required List<String> userIds,
+  }) async {
+    calls.add('add');
+    return userIds.length;
+  }
+
+  @override
+  Future<void> deleteGroup(String groupId) async {
+    calls.add('delete');
+    groups = [
+      for (final group in groups)
+        if (group.id != groupId) group
+    ];
+  }
+
+  @override
+  Future<List<LearningGroupActivity>> listActivity(String groupId) async =>
+      const [];
+
+  @override
+  Future<List<LearningGroupTaskProgress>> getTaskProgress(
+          String taskId) async =>
+      const [];
+
+  @override
+  Future<int> remindTask(String taskId) async => 0;
+
+  @override
+  Future<Set<String>> findWordsWithCard({
+    required String language,
+    required List<String> words,
+  }) async =>
+      words.toSet();
+
+  @override
+  Future<String?> openClassOfChatGroup(
+    String conversationId, {
+    required bool create,
+  }) async =>
+      create ? conversationId : null;
 
   @override
   Stream<GroupRemoteSignal> get signals => const Stream.empty();
@@ -614,5 +661,18 @@ void main() {
       ),
       isEmpty,
     );
+  });
+
+  test('adding students and deleting a class refresh the list', () async {
+    remote.groups = [summary(1), summary(2)];
+    await repository.refresh();
+    expect(
+      await repository.addMembers(groupId: groupId(1), userIds: [accountB]),
+      1,
+    );
+    await repository.deleteGroup(groupId(1));
+    expect(remote.calls, ['add', 'delete']);
+    expect(
+        (await repository.readCached()).map((group) => group.id), [groupId(2)]);
   });
 }

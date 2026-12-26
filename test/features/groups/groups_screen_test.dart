@@ -2,7 +2,13 @@ import 'dart:async';
 
 import 'package:capy_vocab/features/chat/domain/operational_chat.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_provider.dart';
+import 'package:capy_vocab/features/friends/domain/entities/friend_entity.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/accepted_friends_provider.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/friend_activity_provider.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/friend_presence_provider.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/friends_provider.dart';
 import 'package:capy_vocab/features/groups/domain/group_models.dart';
+import 'package:capy_vocab/features/groups/domain/group_teaching.dart';
 import 'package:capy_vocab/features/groups/domain/groups_repository.dart';
 import 'package:capy_vocab/features/groups/domain/photo_homework.dart';
 import 'package:capy_vocab/features/groups/presentation/groups_provider.dart';
@@ -12,6 +18,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import '../friends/friend_requests_workspace_test.dart' as f;
 
 const ownerId = '10000000-0000-4000-8000-000000000001';
 const studentId = '10000000-0000-4000-8000-000000000002';
@@ -61,6 +69,57 @@ final class ScreenGroupsRepository implements GroupsRepository {
   /// What was asked of the server, in order.
   final calls = <String>[];
   LearningGroupInviteSecret? invite;
+  List<LearningGroupActivity> activity = const [];
+  var activityReads = 0;
+  List<LearningGroupTaskProgress> progress = const [];
+  GroupException? addFailure;
+
+  @override
+  Future<int> addMembers({
+    required String groupId,
+    required List<String> userIds,
+  }) async {
+    calls.add('add ${userIds.join(',')}');
+    if (addFailure case final failure?) throw failure;
+    return userIds.length;
+  }
+
+  @override
+  Future<void> deleteGroup(String groupId) async => calls.add('delete class');
+
+  @override
+  Future<List<LearningGroupActivity>> listActivity(String groupId) async {
+    activityReads++;
+    return activity;
+  }
+
+  @override
+  Future<List<LearningGroupTaskProgress>> getTaskProgress(
+          String taskId) async =>
+      progress;
+
+  @override
+  Future<int> remindTask(String taskId) async {
+    calls.add('remind');
+    return progress.where((student) => !student.isDone).length;
+  }
+
+  @override
+  Future<Set<String>> findWordsWithCard({
+    required String language,
+    required List<String> words,
+  }) async =>
+      words.toSet().difference({'qwxz'});
+
+  @override
+  Future<String?> openClassOfChatGroup(
+    String conversationId, {
+    required bool create,
+  }) async {
+    if (!create) return null;
+    calls.add('class of $conversationId');
+    return groupId;
+  }
 
   @override
   Stream<GroupRemoteSignal> get remoteSignals => signals.stream;
@@ -461,6 +520,41 @@ final _threeSharing = [
     ),
 ];
 
+String _studentId(int n) =>
+    '10000000-0000-4000-8000-${(100 + n).toString().padLeft(12, '0')}';
+
+LearningGroupMember _student(
+  int n, {
+  String? name,
+  bool muted = false,
+  LearningGroupMembershipStatus status = LearningGroupMembershipStatus.active,
+}) =>
+    LearningGroupMember(
+      userId: _studentId(n),
+      displayName: name ?? 'Học viên $n',
+      username: 'student.$n',
+      avatarUrl: null,
+      role: LearningGroupRole.student,
+      status: status,
+      isMuted: muted,
+      updatedAt: DateTime.utc(2026, 10, 13, 8),
+    );
+
+LearningGroupSystemTask _openTask() => LearningGroupSystemTask(
+      id: taskId,
+      title: 'Học 10 từ mới',
+      targetWordCount: 10,
+      dueAt: DateTime.now().add(const Duration(days: 3)),
+      status: 'active',
+      createdAt: DateTime.utc(2026, 10, 20, 8),
+      learnedWordCount: 0,
+      masteryPercent: 0,
+      progressStatus: 'owner_view',
+      sharingEnabled: false,
+      assignedStudentCount: 3,
+      completedStudentCount: 1,
+    );
+
 Future<void> _openGroup(WidgetTester tester, Finder target) async {
   await tester.tap(find.byKey(const ValueKey('group-card-$groupId')));
   await tester.pumpAndSettle();
@@ -474,8 +568,9 @@ Future<void> _openGroup(WidgetTester tester, Finder target) async {
 
 Future<void> pumpGroups(
   WidgetTester tester,
-  ScreenGroupsRepository repository,
-) async {
+  ScreenGroupsRepository repository, {
+  List<FriendConnection> friends = const [],
+}) async {
   final router = GoRouter(
     initialLocation: '/groups',
     routes: [
@@ -504,6 +599,18 @@ Future<void> pumpGroups(
         )),
         operationalChatCoordinatorProvider.overrideWith((ref) async => null),
         groupsOwnerProvider.overrideWithValue(testOwner),
+        friendsEnabledProvider.overrideWithValue(true),
+        friendsOwnerProvider.overrideWith((_) => f.testOwner),
+        friendsRepositoryProvider.overrideWith((ref, owner) async {
+          final repository = f.WorkspaceFriendsRepository(accepted: friends);
+          ref.onDispose(repository.dispose);
+          return repository;
+        }),
+        friendsNetworkProvider.overrideWithValue(() async => true),
+        friendChatAccessProvider
+            .overrideWith((ref, owner) => const FriendChatAccess.unavailable()),
+        friendsPresenceLoaderProvider.overrideWithValue(() async => const {}),
+        friendActivityLoaderProvider.overrideWithValue(() async => const []),
         groupsRepositoryProvider.overrideWith(
           (ref, owner) async => repository,
         ),
@@ -648,6 +755,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('group-card-$groupId')));
     await tester.pumpAndSettle();
 
+    await tester.dragUntilVisible(
+      find.text('4/12 học viên hoàn thành'),
+      find.byKey(const Key('group-dashboard-list')),
+      const Offset(0, -100),
+    );
     expect(find.text('Học 10 từ mới'), findsOneWidget);
     expect(find.text('4/12 học viên hoàn thành'), findsOneWidget);
     final vocabularyButton = find.byKey(
@@ -1075,5 +1187,235 @@ void main() {
 
     expect(find.byKey(const Key('group-dashboard-list')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('teacher adds friends who are not in the class yet',
+      (tester) async {
+    final repository = ScreenGroupsRepository(
+      capabilities: _teacher,
+      groups: [groupSummary()],
+      members: [_student(1)],
+    );
+    await pumpGroups(tester, repository, friends: [
+      f.request(FriendListKind.accepted,
+          id: _studentId(1), displayName: 'Đã ở trong lớp'),
+      f.request(FriendListKind.accepted,
+          id: _studentId(2), displayName: 'Bạn mới'),
+    ]);
+    await tester.tap(find.byKey(const ValueKey('group-card-$groupId')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-quick-add')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(ValueKey('friend-pick-${_studentId(1)}')), findsNothing);
+    final submit = find.byKey(const Key('friend-picker-submit'));
+    expect(tester.widget<ButtonStyleButton>(submit).onPressed, isNull);
+    await tester.tap(find.byKey(ValueKey('friend-pick-${_studentId(2)}')));
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(repository.calls, contains('add ${_studentId(2)}'));
+    expect(find.text('Đã thêm 1 học viên vào lớp.'), findsWidgets);
+  });
+
+  testWidgets('a refused student is explained in the class', (tester) async {
+    final repository = ScreenGroupsRepository(
+      capabilities: _teacher,
+      groups: [groupSummary()],
+    )..addFailure = const GroupException(GroupFailureKind.denied, 'Không được');
+    await pumpGroups(tester, repository,
+        friends: [f.request(FriendListKind.accepted, id: _studentId(2))]);
+    await tester.tap(find.byKey(const ValueKey('group-card-$groupId')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-quick-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('friend-pick-${_studentId(2)}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('friend-picker-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Không được'), findsWidgets);
+    expect(find.textContaining('Đã thêm'), findsNothing);
+  });
+
+  testWidgets('teacher approves everybody who waits at once', (tester) async {
+    final repository = ScreenGroupsRepository(
+      capabilities: _teacher,
+      groups: [groupSummary()],
+      members: [
+        for (final n in [1, 2])
+          _student(n, status: LearningGroupMembershipStatus.pending),
+      ],
+    );
+    await pumpGroups(tester, repository);
+    await tester.tap(find.byKey(const ValueKey('group-card-$groupId')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-approve-all')));
+    await tester.pumpAndSettle();
+    expect(repository.calls, contains('add ${_studentId(1)},${_studentId(2)}'));
+  });
+
+  testWidgets('teacher orders and filters students by activity',
+      (tester) async {
+    final repository = ScreenGroupsRepository(
+      capabilities: _teacher,
+      groups: [groupSummary()],
+      members: [
+        _student(1, name: 'An'),
+        _student(2, name: 'Bình', muted: true),
+        _student(3, name: 'Chi'),
+      ],
+    )..activity = [
+        LearningGroupActivity(
+            userId: _studentId(3), isOnline: true, daysAgo: 0),
+        LearningGroupActivity(userId: _studentId(1), daysAgo: 1),
+        LearningGroupActivity(userId: _studentId(2), daysAgo: 9),
+      ];
+    await pumpGroups(tester, repository);
+    final away = find.byKey(const Key('group-members-away'));
+    await _openGroup(tester, away);
+    await tester.dragUntilVisible(
+      find.text('Bình'),
+      find.byKey(const Key('group-dashboard-list')),
+      const Offset(0, -120),
+    );
+    List<String> order() {
+      final names = ['An', 'Bình', 'Chi']
+          .where((name) => find.text(name).evaluate().isNotEmpty)
+          .toList();
+      return names
+        ..sort((a, b) => tester
+            .getTopLeft(find.text(a))
+            .dy
+            .compareTo(tester.getTopLeft(find.text(b)).dy));
+    }
+
+    expect(order(), ['Chi', 'An', 'Bình']);
+    expect(find.textContaining('Đang online'), findsOneWidget);
+    expect(find.textContaining('Vào app hôm qua'), findsOneWidget);
+    expect(find.textContaining('Vào app 9 ngày trước'), findsOneWidget);
+
+    Future<void> tap(String key) async {
+      final chip = find.byKey(Key('group-members-$key'));
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('order-name');
+    expect(order(), ['An', 'Bình', 'Chi']);
+    await tap('away');
+    expect(order(), ['Bình']);
+    await tap('away');
+    await tap('muted');
+    expect(order(), ['Bình']);
+  });
+
+  testWidgets('a student is never shown when others were in the app',
+      (tester) async {
+    final repository = ScreenGroupsRepository(
+      capabilities: _teacher,
+      groups: [groupSummary(role: LearningGroupRole.student)],
+      members: [_student(1), _student(2)],
+    );
+    await pumpGroups(tester, repository);
+    await tester.tap(find.byKey(const ValueKey('group-card-$groupId')));
+    await tester.pumpAndSettle();
+    expect(repository.activityReads, 0);
+    for (final key in ['group-quick-add', 'group-delete']) {
+      expect(find.byKey(Key(key), skipOffstage: false), findsNothing);
+    }
+  });
+
+  testWidgets('teacher sees who is done and reminds the others',
+      (tester) async {
+    final repository = ScreenGroupsRepository(
+      capabilities: _teacher,
+      groups: [groupSummary()],
+      tasks: [_openTask()],
+    )..progress = [
+        LearningGroupTaskProgress(
+            userId: _studentId(1),
+            displayName: 'An',
+            learnedWordCount: 10,
+            isDone: true),
+        LearningGroupTaskProgress(
+            userId: _studentId(2),
+            displayName: 'Bình',
+            learnedWordCount: 4,
+            isDone: false),
+        LearningGroupTaskProgress(
+            userId: _studentId(3),
+            displayName: 'Chi',
+            learnedWordCount: null,
+            isDone: false),
+      ];
+    await pumpGroups(tester, repository);
+    final open = find.byKey(const Key('task-progress-open-$taskId'));
+    await _openGroup(tester, open);
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('1 bạn đã xong · 2 bạn chưa xong'), findsOneWidget);
+    expect(find.text('Đã học 4/10 từ'), findsOneWidget);
+    expect(find.textContaining('Chưa bật chia sẻ kết quả học'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('task-progress-remind')));
+    await tester.pumpAndSettle();
+    expect(repository.calls, contains('remind'));
+    expect(find.text('Đã nhắc 2 bạn chưa xong.'), findsOneWidget);
+  });
+
+  testWidgets('teacher gives a review of words they type', (tester) async {
+    final repository = ScreenGroupsRepository(
+      capabilities: _teacher,
+      groups: [groupSummary()],
+    );
+    await pumpGroups(tester, repository);
+    await tester.tap(find.byKey(const ValueKey('group-card-$groupId')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-quick-task')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-task-kind-review')));
+    await tester.pumpAndSettle();
+
+    Future<void> submit(String words) async {
+      await tester.enterText(find.byKey(const Key('word-review-words')), words);
+      await tester.tap(find.byKey(const Key('word-review-submit')));
+      await tester.pumpAndSettle();
+    }
+
+    await submit(' , ');
+    expect(find.text('Nhập ít nhất một từ.'), findsOneWidget);
+    await submit(List.generate(11, (n) => 'word$n').join(','));
+    expect(find.textContaining('Bạn đang nhập 11 từ'), findsOneWidget);
+    await submit('apple, qwxz');
+    expect(find.textContaining('Chưa có thẻ ôn cho: qwxz'), findsOneWidget);
+    expect(repository.reviews, isEmpty);
+    await submit('apple, Apple\nchair');
+    expect(repository.reviews.single.words, ['apple', 'chair']);
+    expect(repository.reviews.single.language, 'en');
+  });
+
+  testWidgets('teacher deletes a class only after a tick', (tester) async {
+    final repository = ScreenGroupsRepository(
+      capabilities: _teacher,
+      groups: [groupSummary()],
+    );
+    await pumpGroups(tester, repository);
+    final delete = find.byKey(const Key('group-delete'));
+    await _openGroup(tester, delete);
+    await tester.ensureVisible(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    final confirm = find.byKey(const Key('group-delete-confirm'));
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('group-delete-understood')));
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(repository.calls, contains('delete class'));
+    expect(find.byKey(const Key('group-dashboard-list')), findsNothing);
   });
 }

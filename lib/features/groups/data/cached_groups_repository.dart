@@ -1,4 +1,5 @@
 import '../domain/group_models.dart';
+import '../domain/group_teaching.dart';
 import '../domain/groups_repository.dart';
 import '../domain/photo_homework.dart';
 import 'local/groups_store.dart';
@@ -327,6 +328,47 @@ final class CachedGroupsRepository implements GroupsRepository {
           ));
 
   @override
+  Future<int> addMembers({
+    required String groupId,
+    required List<String> userIds,
+  }) =>
+      _mutateAndRefresh(
+        () => remote.addMembers(groupId: groupId, userIds: userIds),
+      );
+
+  @override
+  Future<void> deleteGroup(String groupId) =>
+      _mutateAndRefresh(() => remote.deleteGroup(groupId));
+
+  @override
+  Future<List<LearningGroupActivity>> listActivity(String groupId) =>
+      _remote(() => remote.listActivity(groupId));
+
+  @override
+  Future<List<LearningGroupTaskProgress>> getTaskProgress(String taskId) =>
+      _remote(() => remote.getTaskProgress(taskId));
+
+  @override
+  Future<int> remindTask(String taskId) =>
+      _remote(() => remote.remindTask(taskId));
+
+  @override
+  Future<Set<String>> findWordsWithCard({
+    required String language,
+    required List<String> words,
+  }) =>
+      _remote(() => remote.findWordsWithCard(language: language, words: words));
+
+  @override
+  Future<String?> openClassOfChatGroup(
+    String conversationId, {
+    required bool create,
+  }) =>
+      _mutateAndRefresh(
+        () => remote.openClassOfChatGroup(conversationId, create: create),
+      );
+
+  @override
   Future<void> updateGroup({
     required String groupId,
     required String title,
@@ -445,9 +487,10 @@ final class CachedGroupsRepository implements GroupsRepository {
     return result;
   }
 
-  Future<void> _mutateAndRefresh(Future<void> Function() action) async {
-    await _remote(action);
+  Future<T> _mutateAndRefresh<T>(Future<T> Function() action) async {
+    final result = await _remote(action);
     await refresh();
+    return result;
   }
 
   bool _isUsable() => !_closed && _isCurrentSession();

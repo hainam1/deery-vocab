@@ -664,6 +664,46 @@ void main() {
       'p_request_id': uuid(903),
     });
   });
+  test('a social group of which only the owner is left is still read',
+      () async {
+    handler = (request) => request.url.path ==
+            '/rest/v1/rpc/list_my_social_chat_groups'
+        ? jsonResponse([
+            {...socialChatMetadata(), 'member_count': 1}
+          ])
+        : jsonResponse(
+            request.url.queryParameters['id'] == null ? [socialChatRow()] : []);
+    expect((await gateway.fetchConversations()).single.memberCount, 1);
+  });
+  test('social group add, remove and delete send only ids', () async {
+    Object result = 1;
+    handler = (request) =>
+        request.url.path == '/rest/v1/rpc/list_my_social_chat_groups'
+            ? jsonResponse([socialChatMetadata()])
+            : request.url.path == '/rest/v1/chat_conversations'
+                ? jsonResponse(socialChatRow())
+                : jsonResponse(result);
+    Map<String, dynamic> sent(String function) => jsonDecode(requests
+        .singleWhere((row) => row.url.path == '/rest/v1/rpc/$function')
+        .body) as Map<String, dynamic>;
+
+    await gateway.addSocialChatGroupMembers(uuid(902), [b]);
+    expect(sent('add_social_chat_group_members'), {
+      'p_conversation_id': uuid(902),
+      'p_member_ids': [b],
+    });
+    result = true;
+    await gateway.removeSocialChatGroupMember(uuid(902), b);
+    expect(sent('remove_social_chat_group_member'), {
+      'p_conversation_id': uuid(902),
+      'p_member_id': b,
+    });
+    await gateway.deleteSocialChatGroup(uuid(902));
+    expect(sent('delete_social_chat_group'), {'p_conversation_id': uuid(902)});
+    result = false;
+    await expectLater(
+        gateway.deleteSocialChatGroup(uuid(902)), throwsFormatException);
+  });
   test('social group inventory joins safe metadata and rejects missing rows',
       () async {
     handler = (request) {

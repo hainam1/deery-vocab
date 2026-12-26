@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_user_avatar.dart';
 import '../../../shared/widgets/sticker_button.dart';
 import '../../ai_scan/presentation/widgets/scan_paper_background.dart';
 import '../../groups/domain/group_models.dart' show GroupOwner;
+import '../../groups/presentation/group_management_sheet.dart';
 import '../../groups/presentation/photo_homework_banner.dart';
 import '../../language_profile/presentation/language_profile_provider.dart';
 import '../../pet_shop/presentation/art/pet_avatar.dart';
@@ -1436,7 +1437,16 @@ class _MailboxConversationViewState
                     owner: widget.owner,
                     conversation: current,
                   )
-              : null,
+              : current.isLearningGroup
+                  ? () => showGroupManagementSheetById(
+                        context,
+                        owner: GroupOwner(
+                          projectRef: widget.owner.projectRef,
+                          userId: widget.owner.userId,
+                        ),
+                        groupId: current.groupId!,
+                      )
+                  : null,
           onBack: widget.onBack,
           onClose: widget.onClose,
           onDragUpdate: widget.onDragUpdate,

@@ -18,6 +18,7 @@ import '../../../home/presentation/widgets/mini_leaderboard_podium.dart';
 import '../../../solo_arena/domain/arena_models.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../providers/accepted_friends_provider.dart';
+import '../providers/friend_activity_provider.dart';
 import '../providers/friend_presence_provider.dart';
 import '../providers/friend_requests_provider.dart';
 import '../providers/friends_provider.dart';
@@ -59,6 +60,7 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
       if (!setEquals(before, after)) {
         ref.invalidate(periodYuzuLeaderboardProvider);
         ref.invalidate(friendsPresenceProvider(friendOwner));
+        ref.invalidate(friendActivityProvider(friendOwner));
       }
     });
     final presence =
@@ -82,6 +84,7 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
         return;
       }
       ref.invalidate(friendsPresenceProvider(friendOwner));
+      ref.invalidate(friendActivityProvider(friendOwner));
       await Future.wait([
         friendsNotifier.refresh(),
         requestsNotifier.refreshAll(),
@@ -89,7 +92,14 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
     }
 
     // Only real friends befriended on DB
-    final realFriends = acceptedState.items;
+    final order = ref.watch(friendOrderProvider);
+    final activity = order == FriendOrder.recentActivity
+        ? ref.watch(friendActivityProvider(friendOwner))
+        : null;
+    final realFriends = switch (activity?.valueOrNull) {
+      null => acceptedState.items,
+      final ids => sortFriendsByActivity(acceptedState.items, ids),
+    };
     final totalDisplayCount = realFriends.length;
 
     return GraphPaperScaffold(
@@ -200,8 +210,45 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                   ),
                 ),
 
+                if (totalDisplayCount > 1)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final (value, label) in [
+                          (FriendOrder.usual, tr('Mới kết bạn')),
+                          (FriendOrder.recentActivity, tr('Hoạt động gần đây')),
+                        ])
+                          ChoiceChip(
+                            key: Key('friend-order-${value.name}'),
+                            materialTapTargetSize: MaterialTapTargetSize.padded,
+                            showCheckmark: false,
+                            selected: order == value,
+                            selectedColor: AppColors.paleGold,
+                            backgroundColor: AppColors.softWhite,
+                            label: Text(label),
+                            onSelected: (_) {
+                              ref.invalidate(
+                                  friendActivityProvider(friendOwner));
+                              ref.read(friendOrderProvider.notifier).state =
+                                  value;
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 10),
 
+                if (activity?.hasError ?? false)
+                  FriendNotice(
+                    key: const Key('friend-order-failed'),
+                    message: tr(
+                        'Chưa xếp được theo hoạt động. Kiểm tra mạng rồi thử lại.'),
+                    actionLabel: tr('Thử lại'),
+                    onAction: () =>
+                        ref.invalidate(friendActivityProvider(friendOwner)),
+                  ),
                 if (acceptedState.message != null)
                   FriendNotice(
                     key: const Key('accepted-friends-message'),

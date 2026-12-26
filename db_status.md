@@ -1,5 +1,9 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-27 tools for leading a class or a group chat: **LOCAL ONLY; NOT ON PRODUCTION**.
+>
+> One new migration, `20261229100000`, after `20261228120000`. It must be applied before the web version that uses it; older web versions keep working with it. Details are in the 2026-12-27 change-log entry with the same name.
+
 > Dated change log — 2026-12-26 friends stay online for five minutes: **APPLIED ON PRODUCTION 2026-12-26; WEB PUBLISHED; PHONE APPS NOT YET**.
 >
 > One new migration, `20261228120000`, after `20261228110000`. It also works with older web versions. Details are in the 2026-12-26 change-log entry with the same name.
@@ -2157,6 +2161,21 @@ Check before running: `grep -LiE '^\s*rollback;' supabase/tests/*.sql` lists the
 files that must not touch a shared database.
 
 ## Change log
+
+### 2026-12-27 tools for leading a class or a group chat
+
+Status: applied to the local development database only. Production and staging were not touched.
+
+- `20261229100000_group_tools_for_teachers.sql`. No new table and no new column. The check on `private.social_chat_group_audit.action` also allows `add` and `remove`. All new public functions are for `authenticated` only and check the caller themselves.
+- Class, owner only: `add_learning_group_members` (accepted friends, or people who already asked to join; at most 50 students), `delete_learning_group` (hard delete with its homework, results, announcements, chat and messages), `list_learning_group_activity`, `get_learning_group_task_progress`, `remind_learning_group_task`.
+- Activity is told in whole days and as online or away, never as a time. Whether a student did a word task is told only if the student shares learning results with the class; otherwise the count is `NULL`.
+- Group chat, owner only: `add_social_chat_group_members` (accepted friends, at most 20 people), `remove_social_chat_group_member`, `delete_social_chat_group`, `open_class_of_chat_group` (finds the class of the group, or makes one with the friends in it). A person who is added can read the earlier messages of the group.
+- `list_friends_by_activity` returns the ids of accepted friends, the most recent first, without times.
+- Photos sent in a deleted chat stay in the private bucket, readable only by the sender, as with a deleted message.
+- Fixed in the app: a group chat from which everybody but the owner had left could not be read, and the owner's list of chats stopped refreshing.
+- Device storage: no schema change. A deleted class or group leaves the cache with the next refresh.
+- Checks: `supabase/tests/group_tools_security.sql` (70), gateway, coordinator, class, group chat and friends screen tests.
+- Rollback: publish the earlier web version first, then drop the new functions. A class or group deleted meanwhile comes back only from a restore point.
 
 ### 2026-12-26 friends stay online for five minutes
 

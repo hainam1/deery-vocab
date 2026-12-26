@@ -1,17 +1,32 @@
 import 'package:capy_vocab/core/services/social_backend.dart';
+import 'package:capy_vocab/features/chat/application/operational_chat_coordinator.dart';
+import 'package:capy_vocab/features/chat/data/operational_chat_database.dart';
+import 'package:capy_vocab/features/chat/data/operational_chat_store.dart';
 import 'package:capy_vocab/features/chat/domain/operational_chat.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_overlay.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_provider.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_social_group_creator.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_social_group_sheet.dart';
+import 'package:capy_vocab/features/friends/domain/entities/friend_entity.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/accepted_friends_provider.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/friend_activity_provider.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/friend_presence_provider.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/friends_provider.dart';
+import 'package:capy_vocab/features/groups/domain/group_models.dart';
+import 'package:capy_vocab/features/groups/presentation/groups_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-const _ownerUser = '10000000-0000-0000-0000-000000000001';
-const _memberUser = '10000000-0000-0000-0000-000000000002';
-const _otherUser = '10000000-0000-0000-0000-000000000003';
-const _groupConvId = '20000000-0000-0000-0000-000000000001';
+import '../friends/friend_requests_workspace_test.dart' as f;
+import '../groups/groups_screen_test.dart' as g;
+import 'operational_chat_coordinator_test.dart' show Gateway;
+
+const _ownerUser = '10000000-0000-4000-8000-000000000001';
+const _memberUser = '10000000-0000-4000-8000-000000000002';
+const _otherUser = '10000000-0000-4000-8000-000000000003';
+const _groupConvId = '20000000-0000-4000-8000-000000000001';
 
 void main() {
   final owner = ChatOwner(
@@ -88,6 +103,7 @@ void main() {
     List<SocialChatMember>? members,
     List<String>? friends,
     List<ChatPeerProfile>? profiles,
+    List<Override> overrides = const [],
   }) {
     return ProviderScope(
       overrides: [
@@ -106,6 +122,7 @@ void main() {
             .overrideWith((_) async => null),
         operationalChatProfileRefreshProvider(currentOwner)
             .overrideWith((_) async {}),
+        ...overrides,
       ],
       child: MaterialApp(
         theme: ThemeData(fontFamily: 'Nunito'),
@@ -276,6 +293,156 @@ void main() {
     });
   });
 
+  group('Trưởng nhóm quản lý nhóm', () {
+    const newFriend = '10000000-0000-4000-8000-000000000009';
+    late Gateway gateway;
+    late OperationalChatDatabase local;
+    late OperationalChatStore store;
+    late OperationalChatCoordinator coordinator;
+    late g.ScreenGroupsRepository classes;
+
+    Future<void> open(WidgetTester tester, {bool closed = false}) async {
+      final conversation = closed ? closedSocialGroup : activeSocialGroup;
+      gateway = Gateway()..conversations[_groupConvId] = conversation;
+      classes = g.ScreenGroupsRepository(
+        capabilities: const GroupCapabilities(
+          accountRole: 'teacher',
+          teacherVerificationStatus: 'verified',
+          canManageGroups: true,
+        ),
+        groups: [g.groupSummary()],
+      );
+      addTearDown(classes.dispose);
+      await tester.runAsync(() async {
+        sqfliteFfiInit();
+        local = OperationalChatDatabase(
+            factory: databaseFactoryFfi, path: inMemoryDatabasePath);
+        store =
+            OperationalChatStore(database: await local.open(), owner: owner);
+        await store.cacheConversation(conversation);
+        coordinator = OperationalChatCoordinator(
+            store: store,
+            remote: gateway,
+            isCurrentSession: () => true,
+            networkAvailable: () async => true,
+            cachedSourceLanguageCode: () => 'vi');
+        coordinator.start();
+      });
+      await tester.pumpWidget(testApp(
+        currentOwner: owner,
+        overrides: [
+          operationalChatCoordinatorProvider
+              .overrideWith((_) async => coordinator),
+          groupsRepositoryProvider.overrideWith((_, __) async => classes),
+          friendsOwnerProvider.overrideWith((_) => f.testOwner),
+          friendsRepositoryProvider.overrideWith((ref, owner) async {
+            final repository = f.WorkspaceFriendsRepository(accepted: [
+              f.request(FriendListKind.accepted, id: _memberUser),
+              f.request(FriendListKind.accepted, id: newFriend),
+            ]);
+            ref.onDispose(repository.dispose);
+            return repository;
+          }),
+          friendsNetworkProvider.overrideWithValue(() async => true),
+          friendChatAccessProvider
+              .overrideWith((_, __) => const FriendChatAccess.unavailable()),
+          friendsPresenceLoaderProvider.overrideWithValue(() async => const {}),
+          friendActivityLoaderProvider.overrideWithValue(() async => const []),
+        ],
+        child: Consumer(builder: (context, ref, _) {
+          // The bubble keeps it alive in the app.
+          ref.watch(operationalChatCoordinatorProvider);
+          return TextButton(
+            onPressed: () => showOperationalSocialGroupSheet(
+              context,
+              owner: owner,
+              conversation: conversation,
+            ),
+            child: const Text('Mở nhóm'),
+          );
+        }),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mở nhóm'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapOn(WidgetTester tester, Finder target) async {
+      await tester.tap(target);
+      // The local database answers outside the clock of the test.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(WidgetTester tester, Key key) async {
+      await tester.ensureVisible(find.byKey(key));
+      await tester.pumpAndSettle();
+      await tapOn(tester, find.byKey(key));
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        await coordinator.dispose();
+        await store.dispose();
+        await local.close();
+      });
+    }
+
+    testWidgets('thêm bạn bè chưa ở trong nhóm', (tester) async {
+      await open(tester);
+      await tap(tester, const Key('social-group-add'));
+      expect(
+          find.byKey(const ValueKey('friend-pick-$_memberUser')), findsNothing);
+      await tap(tester, const ValueKey('friend-pick-$newFriend'));
+      await tap(tester, const Key('friend-picker-submit'));
+      expect(gateway.lastSocialMembers, [newFriend]);
+      expect(find.byType(OperationalSocialGroupSheet), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('xóa thành viên phải xác nhận, không xóa được chủ nhóm',
+        (tester) async {
+      await open(tester);
+      expect(find.byKey(const ValueKey('social-group-remove-$_ownerUser')),
+          findsNothing);
+      const remove = ValueKey('social-group-remove-$_memberUser');
+      await tester.dragUntilVisible(
+          find.byKey(remove), find.byType(ListView).last, const Offset(0, -60));
+      await tap(tester, remove);
+      expect(gateway.removed, isEmpty);
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Xóa khỏi nhóm'));
+      expect(gateway.removed, {_memberUser});
+      await close(tester);
+    });
+
+    testWidgets('xóa nhóm, kể cả nhóm đã đóng, sau khi đánh dấu đã hiểu',
+        (tester) async {
+      await open(tester, closed: true);
+      expect(find.byKey(const Key('social-group-add')), findsNothing);
+      await tap(tester, const Key('social-group-delete'));
+      await tap(tester, const Key('group-delete-understood'));
+      await tap(tester, const Key('group-delete-confirm'));
+      expect(gateway.socialDeletes, 1);
+      expect(find.byType(OperationalSocialGroupSheet), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('giao bài tập mở lớp của nhóm sau khi hỏi', (tester) async {
+      await open(tester);
+      await tap(tester, const Key('social-group-homework'));
+      expect(classes.calls, isEmpty);
+      await tap(tester, const Key('group-confirm'));
+      expect(classes.calls, ['class of $_groupConvId']);
+      expect(find.byKey(const Key('group-quick-task')), findsOneWidget);
+      await close(tester);
+    });
+  });
+
   group('Màn tạo nhóm UI', () {
     testWidgets(
         'Hiển thị tìm kiếm bạn bè, chip người đã chọn, và lý do disable nút tạo',
@@ -396,10 +563,10 @@ void main() {
         'Nhóm đã đóng: composer bị khóa kèm banner giải thích và giữ nguyên lịch sử',
         (tester) async {
       final oldMessage = OperationalChatMessage(
-        id: '40000000-0000-0000-0000-000000000001',
+        id: '40000000-0000-4000-8000-000000000001',
         conversationId: closedSocialGroup.id,
         senderId: _memberUser,
-        clientGeneratedId: '50000000-0000-0000-0000-000000000001',
+        clientGeneratedId: '50000000-0000-4000-8000-000000000001',
         sourceLanguageCode: 'vi',
         clientCreatedAt: DateTime.utc(2026, 11, 1),
         sentAt: DateTime.utc(2026, 11, 1),

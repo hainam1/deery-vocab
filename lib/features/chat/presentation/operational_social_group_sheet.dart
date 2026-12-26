@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/app_user_avatar.dart';
+import '../../friends/presentation/widgets/friend_picker_sheet.dart';
+import '../../groups/domain/group_models.dart';
+import '../../groups/presentation/group_dialogs.dart';
+import '../../groups/presentation/group_management_sheet.dart';
+import '../../groups/presentation/group_teaching_provider.dart';
+import '../application/operational_chat_coordinator.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_provider.dart';
 import '../../../core/i18n/tr.dart';
@@ -62,7 +68,12 @@ class _OperationalSocialGroupSheetState
         false;
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  /// Closes the sheet afterwards, unless [stay].
+  Future<void> _run(
+    Future<void> Function() action, {
+    bool stay = false,
+    String? denied,
+  }) async {
     if (_working || ref.read(operationalChatOwnerProvider) != widget.owner) {
       return;
     }
@@ -72,11 +83,15 @@ class _OperationalSocialGroupSheetState
     });
     try {
       await action();
-      if (mounted) Navigator.of(context).pop();
-    } catch (_) {
+      if (mounted && !stay) Navigator.of(context).pop();
+    } on GroupException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (error) {
+      final refused = error is ChatRelayException &&
+          error.kind == ChatRelayFailureKind.denied;
       if (mounted) {
-        setState(() => _error = tr(
-            'Chưa cập nhật được nhóm. Kiểm tra mạng và quyền của bạn rồi thử lại.'));
+        setState(() => _error = (refused ? denied : null) ??
+            tr('Chưa cập nhật được nhóm. Kiểm tra mạng và quyền của bạn rồi thử lại.'));
       }
     } finally {
       if (mounted) setState(() => _working = false);
@@ -137,6 +152,91 @@ class _OperationalSocialGroupSheetState
     });
   }
 
+  OperationalChatCoordinator get _runtime =>
+      ref.read(operationalChatCoordinatorProvider).asData?.value ??
+      (throw StateError('Chat unavailable.'));
+
+  void _reloadMembers() => ref.invalidate(operationalSocialChatMembersProvider(
+      (widget.owner, widget.conversation.id)));
+
+  Future<void> _addMembers(List<SocialChatMember> members) async {
+    final chosen = await showFriendPicker(
+      context,
+      title: tr('Thêm vào nhóm'),
+      note: tr(
+          'Bạn bè được chọn vào nhóm ngay và đọc được cả tin nhắn cũ của nhóm.'),
+      already: {for (final member in members) member.profile.id},
+      room: 20 - members.length,
+    );
+    if (chosen == null) return;
+    await _run(() async {
+      await _runtime.addSocialChatGroupMembers(widget.conversation.id, chosen);
+      _reloadMembers();
+    },
+        stay: true,
+        denied: tr(
+            'Chưa thêm được. Người bạn chọn phải là bạn bè, đã chọn ngôn ngữ trong app, và nhóm có tối đa 20 người.'));
+  }
+
+  Future<void> _removeMember(ChatPeerProfile profile) async {
+    final confirmed = await _confirmDestructive(
+      title: tr('Xóa {0} khỏi nhóm?', [profile.label]),
+      message: tr(
+          'Bạn ấy không đọc được tin nhắn của nhóm nữa. Bạn có thể thêm lại sau.'),
+      confirmLabel: tr('Xóa khỏi nhóm'),
+      confirmIcon: Icons.person_remove_outlined,
+    );
+    if (!confirmed) return;
+    await _run(() async {
+      await _runtime.removeSocialChatGroupMember(
+          widget.conversation.id, profile.id);
+      _reloadMembers();
+    }, stay: true);
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await confirmGroupDeletion(
+      context,
+      title: tr('Xóa nhóm chat?'),
+      text: tr(
+          'Nhóm và toàn bộ tin nhắn sẽ mất với tất cả thành viên. Lớp học đã mở từ nhóm này vẫn còn.'),
+      action: tr('Xóa nhóm'),
+    );
+    if (!confirmed) return;
+    await _run(() => _runtime.deleteSocialChatGroup(widget.conversation.id));
+  }
+
+  /// Homework lives in a class. The first time one is opened for this group.
+  Future<void> _giveHomework() async {
+    final owner = GroupOwner(
+      projectRef: widget.owner.projectRef,
+      userId: widget.owner.userId,
+    );
+    Future<String?> open({required bool create}) => withGroupsRepository(
+          ref,
+          owner,
+          (repository) => repository
+              .openClassOfChatGroup(widget.conversation.id, create: create),
+        );
+    String? groupId;
+    await _run(() async => groupId = await open(create: false), stay: true);
+    if (!mounted || _error != null) return;
+    if (groupId == null) {
+      final sure = await confirmGroupAction(
+        context,
+        title: tr('Mở lớp cho nhóm này?'),
+        text: tr(
+            'Bài tập được giao trong lớp học. App tạo một lớp cùng tên, thêm những người trong nhóm đang là bạn bè của bạn và báo cho họ.'),
+        action: tr('Mở lớp'),
+      );
+      if (!sure) return;
+      await _run(() async => groupId = await open(create: true), stay: true);
+    }
+    if (groupId case final id? when mounted) {
+      await showGroupManagementSheetById(context, owner: owner, groupId: id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.conversation.isSocialGroup ||
@@ -149,6 +249,10 @@ class _OperationalSocialGroupSheetState
         (widget.owner, widget.conversation.id)));
     final membersList =
         membersAsync.asData?.value ?? const <SocialChatMember>[];
+    // The conversation is the one from when the sheet was opened.
+    final memberCount = membersList.isEmpty
+        ? widget.conversation.memberCount
+        : membersList.length;
 
     return Container(
       decoration: const BoxDecoration(
@@ -218,8 +322,7 @@ class _OperationalSocialGroupSheetState
                             runSpacing: 4,
                             children: [
                               Text(
-                                tr('{0}/20 thành viên',
-                                    [widget.conversation.memberCount]),
+                                tr('{0}/20 thành viên', [memberCount]),
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -309,7 +412,7 @@ class _OperationalSocialGroupSheetState
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      tr('{0} người', [widget.conversation.memberCount]),
+                      tr('{0} người', [memberCount]),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -454,6 +557,21 @@ class _OperationalSocialGroupSheetState
                                         backgroundColor: AppColors.mint,
                                         textColor: AppColors.ink,
                                       ),
+                                    if (isOwner &&
+                                        !member.isOwner &&
+                                        !widget.conversation.groupArchived)
+                                      IconButton(
+                                        key: ValueKey(
+                                            'social-group-remove-${member.profile.id}'),
+                                        tooltip: tr('Xóa khỏi nhóm'),
+                                        onPressed: _working
+                                            ? null
+                                            : () =>
+                                                _removeMember(member.profile),
+                                        icon: const Icon(
+                                            Icons.person_remove_outlined,
+                                            color: AppColors.redText),
+                                      ),
                                   ],
                                 ),
                               );
@@ -467,7 +585,16 @@ class _OperationalSocialGroupSheetState
                 const SizedBox(height: 14),
 
                 // Group actions section
-                _buildActionsSection(isOwner),
+                // Never more than its share: the members stay in sight.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * .36,
+                  ),
+                  child: SingleChildScrollView(
+                    child: _buildActionsSection(
+                        isOwner, membersAsync.asData?.value),
+                  ),
+                ),
               ],
             ),
           ),
@@ -476,7 +603,29 @@ class _OperationalSocialGroupSheetState
     );
   }
 
-  Widget _buildActionsSection(bool isOwner) {
+  Widget _actionButton({
+    required String key,
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+    Color color = AppColors.ink,
+  }) =>
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: OutlinedButton.icon(
+          key: Key(key),
+          onPressed: _working ? null : onTap,
+          icon: Icon(icon, size: 20),
+          label: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          ),
+          style: OutlinedButton.styleFrom(foregroundColor: color),
+        ),
+      );
+
+  /// [members] is null while they are not known.
+  Widget _buildActionsSection(bool isOwner, List<SocialChatMember>? members) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -497,45 +646,45 @@ class _OperationalSocialGroupSheetState
             ),
           ),
           const SizedBox(height: 10),
-          if (isOwner && !widget.conversation.groupArchived) ...[
-            SizedBox(
-              height: 48,
-              child: OutlinedButton.icon(
-                key: const Key('social-group-rename'),
-                onPressed: _working ? null : _rename,
-                icon: const Icon(Icons.edit_outlined, size: 20),
-                label: Text(
-                  tr('Đổi tên nhóm'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 14),
+          if (isOwner && !widget.conversation.groupArchived)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _actionButton(
+                  key: 'social-group-add',
+                  icon: Icons.person_add_alt_1_rounded,
+                  label: tr('Thêm thành viên'),
+                  onTap: members == null ? null : () => _addMembers(members),
                 ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.ink,
+                _actionButton(
+                  key: 'social-group-homework',
+                  icon: Icons.add_task_rounded,
+                  label: tr('Giao bài tập'),
+                  onTap: _giveHomework,
                 ),
-              ),
+                _actionButton(
+                  key: 'social-group-rename',
+                  icon: Icons.edit_outlined,
+                  label: tr('Đổi tên nhóm'),
+                  onTap: _rename,
+                ),
+                _actionButton(
+                  key: 'social-group-close',
+                  icon: Icons.lock_outline_rounded,
+                  label: tr('Đóng nhóm'),
+                  color: AppColors.redText,
+                  onTap: _close,
+                ),
+                _actionButton(
+                  key: 'social-group-delete',
+                  icon: Icons.delete_forever_outlined,
+                  label: tr('Xóa nhóm'),
+                  color: AppColors.redText,
+                  onTap: _delete,
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 48,
-              child: FilledButton.tonalIcon(
-                key: const Key('social-group-close'),
-                onPressed: _working ? null : _close,
-                icon: const Icon(Icons.lock_outline_rounded,
-                    size: 20, color: AppColors.redText),
-                label: Text(
-                  tr('Đóng nhóm'),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: AppColors.redText,
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFFFE6DE),
-                ),
-              ),
-            ),
-          ],
           if (isOwner && widget.conversation.groupArchived) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -560,6 +709,14 @@ class _OperationalSocialGroupSheetState
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 8),
+            _actionButton(
+              key: 'social-group-delete',
+              icon: Icons.delete_forever_outlined,
+              label: tr('Xóa nhóm'),
+              color: AppColors.redText,
+              onTap: _delete,
             ),
           ],
           if (!isOwner) ...[

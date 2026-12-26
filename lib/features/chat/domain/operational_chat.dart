@@ -319,7 +319,7 @@ final class ChatConversation {
     if (title.trim().isEmpty ||
         title.runes.length > 80 ||
         memberCount < 1 ||
-        (socialOwnerId != null && (groupId != id || memberCount < 2)) ||
+        (socialOwnerId != null && groupId != id) ||
         unreadCount < 0) {
       throw const FormatException('Invalid group conversation.');
     }
@@ -1124,6 +1124,11 @@ abstract interface class OperationalChatGateway
       String conversationId, String title);
   Future<ChatConversation> closeSocialChatGroup(String conversationId);
   Future<void> leaveSocialChatGroup(String conversationId);
+  Future<ChatConversation> addSocialChatGroupMembers(
+      String conversationId, List<String> memberIds);
+  Future<ChatConversation> removeSocialChatGroupMember(
+      String conversationId, String memberId);
+  Future<void> deleteSocialChatGroup(String conversationId);
   Future<List<SocialChatMember>> fetchSocialChatGroupMembers(
       Set<String> conversationIds);
   Future<List<ChatConversation>> fetchConversations();

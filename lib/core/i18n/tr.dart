@@ -45,6 +45,14 @@ void useCatalog(Map<String, String> active) => _active = active;
 /// Sentences written by the database. `test/core/i18n` checks that every one
 /// of them still exists in the migrations.
 const serverTemplates = <String>[
+  'Lớp đã bị xóa: {0}',
+  'Nhắc làm bài: {0}',
+  'Bạn đã vào nhóm chat: {0}',
+  'Bạn không còn trong nhóm chat: {0}',
+  'Nhóm chat đã bị xóa: {0}',
+  'Hạn {0}. Bật chia sẻ kết quả học trong lớp để bài được tính.',
+  '{0} từ đang chờ bạn ôn, hạn {1}.',
+  'Đã học {0}/{1} từ, hạn {2}.',
   '{0} muốn kết bạn với bạn.',
   '{0} đã chấp nhận lời mời kết bạn.',
   'Trận với {0} đã có kết quả.',

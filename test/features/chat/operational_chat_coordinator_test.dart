@@ -55,7 +55,9 @@ final class Gateway implements OperationalChatGateway {
       socialCreates = 0,
       socialRenames = 0,
       socialCloses = 0,
-      socialLeaves = 0;
+      socialLeaves = 0,
+      socialDeletes = 0;
+  Set<String> removed = {};
   String? lastSocialTitle;
   List<String>? lastSocialMembers;
   bool denyOpen = false;
@@ -346,6 +348,38 @@ final class Gateway implements OperationalChatGateway {
     );
     conversations[conversationId] = conversation;
     return conversation;
+  }
+
+  ChatConversation _resized(String conversationId, int change) {
+    final previous = conversations[conversationId]!;
+    return conversations[conversationId] = ChatConversation.group(
+      id: previous.id,
+      groupId: previous.groupId!,
+      title: previous.title!,
+      socialOwnerId: previous.socialOwnerId,
+      memberCount: previous.memberCount + change,
+      groupArchived: previous.groupArchived,
+    );
+  }
+
+  @override
+  Future<ChatConversation> addSocialChatGroupMembers(
+      String conversationId, List<String> memberIds) async {
+    lastSocialMembers = List.of(memberIds);
+    return _resized(conversationId, memberIds.length);
+  }
+
+  @override
+  Future<ChatConversation> removeSocialChatGroupMember(
+      String conversationId, String memberId) async {
+    removed.add(memberId);
+    return _resized(conversationId, -1);
+  }
+
+  @override
+  Future<void> deleteSocialChatGroup(String conversationId) async {
+    socialDeletes++;
+    conversations.remove(conversationId);
   }
 
   @override
@@ -1189,6 +1223,36 @@ void main() {
     expect(remote.socialLeaves, 1);
     expect((await store.conversations()).map((row) => row.id),
         isNot(contains(memberConversation.id)));
+  });
+
+  test('social group add, remove and delete update the cache', () async {
+    final owned = await coordinator.createSocialChatGroup(
+      title: 'Nhóm',
+      memberIds: [f.b],
+    );
+    Future<ChatConversation?> cached() async => (await store.conversations())
+        .where((row) => row.id == owned.id)
+        .firstOrNull;
+
+    await coordinator.addSocialChatGroupMembers(owned.id, [f.outsider]);
+    expect(remote.lastSocialMembers, [f.outsider]);
+    expect((await cached())!.memberCount, 3);
+
+    // The owner can be left alone.
+    await coordinator.removeSocialChatGroupMember(owned.id, f.outsider);
+    await coordinator.removeSocialChatGroupMember(owned.id, f.b);
+    expect(remote.removed, {f.outsider, f.b});
+    expect((await cached())!.memberCount, 1);
+
+    online = false;
+    await expectLater(coordinator.deleteSocialChatGroup(owned.id),
+        throwsA(isA<ChatRelayException>()));
+    expect(remote.socialDeletes, 0);
+    expect(await cached(), isNotNull);
+    online = true;
+    await coordinator.deleteSocialChatGroup(owned.id);
+    expect(remote.socialDeletes, 1);
+    expect(await cached(), isNull);
   });
 
   test('correction proposal stays offline then drains with the same identity',

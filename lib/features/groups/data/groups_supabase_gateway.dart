@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/group_models.dart';
+import '../domain/group_teaching.dart';
 import '../domain/groups_repository.dart';
 import '../domain/photo_homework.dart';
 import '../../../core/i18n/tr.dart';
@@ -520,6 +521,78 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
       });
 
   @override
+  Future<int> addMembers({
+    required String groupId,
+    required List<String> userIds,
+  }) =>
+      _countRpc('add_learning_group_members', {
+        'p_group_id': requireGroupUuid(groupId, 'groupId'),
+        'p_user_ids': [
+          for (final id in userIds) requireGroupUuid(id, 'studentUserId'),
+        ],
+      });
+
+  @override
+  Future<void> deleteGroup(String groupId) =>
+      _boolRpc('delete_learning_group', {
+        'p_group_id': requireGroupUuid(groupId, 'groupId'),
+      });
+
+  @override
+  Future<List<LearningGroupActivity>> listActivity(String groupId) =>
+      _request(() async => _rows(await _client.rpc(
+            'list_learning_group_activity',
+            params: {'p_group_id': requireGroupUuid(groupId, 'groupId')},
+          ))
+              .map(LearningGroupActivity.fromRemote)
+              .toList());
+
+  @override
+  Future<List<LearningGroupTaskProgress>> getTaskProgress(String taskId) =>
+      _request(() async => _rows(await _client.rpc(
+            'get_learning_group_task_progress',
+            params: {'p_task_id': requireGroupUuid(taskId, 'taskId')},
+          ))
+              .map(LearningGroupTaskProgress.fromRemote)
+              .toList());
+
+  @override
+  Future<int> remindTask(String taskId) =>
+      _countRpc('remind_learning_group_task', {
+        'p_task_id': requireGroupUuid(taskId, 'taskId'),
+      });
+
+  @override
+  Future<Set<String>> findWordsWithCard({
+    required String language,
+    required List<String> words,
+  }) =>
+      _request(() async => {
+            for (final row in _rows(await _client.rpc(
+              'get_word_examples',
+              params: {'p_language': language, 'p_words': words},
+            )))
+              row['word'] as String,
+          });
+
+  @override
+  Future<String?> openClassOfChatGroup(
+    String conversationId, {
+    required bool create,
+  }) =>
+      _request(() async {
+        final value = await _client.rpc('open_class_of_chat_group', params: {
+          'p_conversation_id':
+              requireGroupUuid(conversationId, 'conversationId'),
+          'p_create': create,
+        });
+        if (value is! String?) {
+          throw const GroupDataException('Invalid class response.');
+        }
+        return value == null ? null : requireGroupUuid(value, 'groupId');
+      });
+
+  @override
   Future<void> updateGroup({
     required String groupId,
     required String title,
@@ -692,6 +765,17 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
   Future<Object?> _rpc(String function, Map<String, Object?> params) =>
       _request(() => _client.rpc(function, params: params));
 
+  Future<int> _countRpc(
+    String function,
+    Map<String, Object?> params,
+  ) async {
+    final value = await _rpc(function, params);
+    if (value is! int) {
+      throw const GroupDataException('Invalid group count response.');
+    }
+    return value;
+  }
+
   Future<void> _boolRpc(
     String function,
     Map<String, Object?> params,
@@ -730,7 +814,11 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
           'reminded_recently' =>
             tr('Bạn vừa nhắc rồi. Một giờ nữa hãy nhắc lại nhé.'),
           'invalid_deadline' => tr('Hạn nộp phải từ lúc này đến 60 ngày tới.'),
-          'photo_task_over' => tr('Bài tập này đã kết thúc.'),
+          'mutually_accepted_friends_required' =>
+            tr('Chỉ thêm được người đã là bạn bè của bạn.'),
+          'group_student_limit_reached' =>
+            tr('Lớp có tối đa 50 học viên. Hãy bớt người rồi thử lại.'),
+          'photo_task_over' || 'task_over' => tr('Bài tập này đã kết thúc.'),
           _ => _safeMessage(kind),
         },
       );

@@ -159,18 +159,34 @@ final class GroupLearningNotifier extends StateNotifier<GroupLearningState> {
       });
 
   Future<bool> createReview({
+    required String title,
     required String language,
     required List<String> words,
-    required int dueDays,
+    required DateTime dueAt,
   }) =>
       _mutate(() => _repository!.createReview(
             groupId: groupId,
-            title: tr('Ôn từ cả lớp hay sai'),
+            title: title,
             language: language,
             words: words,
-            dueAt: DateTime.now().toUtc().add(Duration(days: dueDays)),
+            dueAt: dueAt,
             requestId: createGroupRequestId(),
           ));
+
+  /// Those of [words] a review can be made of.
+  Future<Set<String>> findWordsWithCard(
+    String language,
+    List<String> words,
+  ) async {
+    final repository = _repository;
+    if (repository == null) {
+      throw GroupException(
+        GroupFailureKind.unavailable,
+        tr('Chưa kết nối được dịch vụ lớp học.'),
+      );
+    }
+    return repository.findWordsWithCard(language: language, words: words);
+  }
 
   Future<bool> createPhotoTask({
     required String topic,

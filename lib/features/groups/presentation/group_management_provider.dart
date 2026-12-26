@@ -222,6 +222,15 @@ final class GroupManagementNotifier
         ),
       );
 
+  /// How many people were not in the class yet; null leaves the reason in
+  /// [state].
+  Future<int?> addMembers(List<String> userIds) async {
+    int? added;
+    await _mutate(() async => added =
+        await _repository!.addMembers(groupId: groupId, userIds: userIds));
+    return added;
+  }
+
   Future<bool> createAnnouncement(String body) => _mutate(
         () => _repository!.createAnnouncement(
           groupId: groupId,
@@ -340,6 +349,11 @@ final class GroupManagementNotifier
           groupId: groupId,
           requestId: createGroupRequestId(),
         ),
+        refreshAfter: false,
+      );
+
+  Future<bool> deleteGroup() => _mutate(
+        () => _repository!.deleteGroup(groupId),
         refreshAfter: false,
       );
 

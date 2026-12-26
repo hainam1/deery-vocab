@@ -7,15 +7,20 @@ import '../../chat/presentation/operational_chat_provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/app_user_avatar.dart';
 import '../../../shared/widgets/ink_select.dart';
+import '../../friends/presentation/widgets/friend_picker_sheet.dart';
 import '../../language_profile/domain/entities/language_profile.dart';
 import '../domain/group_models.dart';
 import '../domain/photo_homework.dart';
 import 'group_dialogs.dart';
 import 'group_learning_provider.dart';
 import 'group_management_provider.dart';
+import 'group_members_section.dart';
+import 'group_teaching_provider.dart';
 import 'groups_provider.dart';
 import 'homework_deadline.dart';
 import 'photo_homework_sheet.dart';
+import 'task_progress_sheet.dart';
+import 'word_review_dialog.dart';
 import '../../../core/i18n/tr.dart';
 
 Future<void> showGroupManagementSheet(
@@ -33,6 +38,72 @@ Future<void> showGroupManagementSheet(
         child: _GroupManagementSheet(owner: owner, group: group),
       ),
     );
+
+/// The same sheet for a class of which only the id is known, such as the one a
+/// chat belongs to.
+Future<void> showGroupManagementSheetById(
+  BuildContext context, {
+  required GroupOwner owner,
+  required String groupId,
+}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.softWhite,
+      builder: (_) => FractionallySizedBox(
+        heightFactor: .92,
+        child: _GroupLoader(owner: owner, groupId: groupId),
+      ),
+    );
+
+class _GroupLoader extends ConsumerStatefulWidget {
+  const _GroupLoader({required this.owner, required this.groupId});
+
+  final GroupOwner owner;
+  final String groupId;
+
+  @override
+  ConsumerState<_GroupLoader> createState() => _GroupLoaderState();
+}
+
+class _GroupLoaderState extends ConsumerState<_GroupLoader> {
+  LearningGroupSummary? _group;
+  bool _reloaded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(groupsWorkspaceProvider(widget.owner));
+    // Once found it stays: a class that has just been deleted closes itself.
+    final group = _group ??=
+        state.groups.where((group) => group.id == widget.groupId).firstOrNull;
+    if (group != null) {
+      return _GroupManagementSheet(owner: widget.owner, group: group);
+    }
+    final read = state.capabilities != null && !state.isRefreshing;
+    // A list that was already open may be older than the class.
+    if (read && !_reloaded) {
+      _reloaded = true;
+      Future.microtask(() {
+        if (mounted) {
+          ref.read(groupsWorkspaceProvider(widget.owner).notifier).refresh();
+        }
+      });
+      return const Center(child: CircularProgressIndicator());
+    }
+    final message = state.isRefreshing
+        ? null
+        : state.message ?? (read ? tr('Không tìm thấy lớp này.') : null);
+    return Center(
+      child: message == null
+          ? const CircularProgressIndicator()
+          : Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(message, textAlign: TextAlign.center),
+            ),
+    );
+  }
+}
 
 class _GroupManagementSheet extends ConsumerWidget {
   const _GroupManagementSheet({required this.owner, required this.group});
@@ -62,6 +133,9 @@ class _GroupManagementSheet extends ConsumerWidget {
     final learningNotifier =
         ref.read(groupLearningProvider(learningKey).notifier);
     final canManage = isOwner && group.status == LearningGroupStatus.active;
+    final activityKey = (owner: owner, groupId: group.id);
+    final activity =
+        isOwner ? ref.watch(groupActivityProvider(activityKey)) : null;
     // The notice at the top is out of sight for a button further down.
     void sayWhatFailed(String? _, String? message) {
       if (message != null) _say(context, message);
@@ -79,8 +153,10 @@ class _GroupManagementSheet extends ConsumerWidget {
         for (final member in state.members)
           if (member.status == LearningGroupMembershipStatus.pending) member,
     ];
-    Widget memberCard(LearningGroupMember member) => _MemberCard(
+    Widget memberCard(LearningGroupMember member, [String? activity]) =>
+        _MemberCard(
           member: member,
+          activity: activity,
           canManage: canManage,
           busy: state.isMutating,
           onApprove: () => notifier.respondJoin(member.userId, approve: true),
@@ -93,7 +169,9 @@ class _GroupManagementSheet extends ConsumerWidget {
     ref.listen(
       groupManagementProvider(key).select((state) => state.activeStudents),
       (_, __) {
-        if (isOwner && learning.ready) learningNotifier.refresh();
+        if (!isOwner) return;
+        if (learning.ready) learningNotifier.refresh();
+        ref.invalidate(groupActivityProvider(activityKey));
       },
     );
     Future<void> openChat() async {
@@ -116,6 +194,32 @@ class _GroupManagementSheet extends ConsumerWidget {
       Navigator.of(context).pop();
     }
 
+    Future<void> deleteClass() async {
+      final deleted = await _deleteGroup(context, notifier, group);
+      if (!deleted || !context.mounted) return;
+      // Its chat goes with it.
+      ref
+          .read(operationalChatCoordinatorProvider)
+          .asData
+          ?.value
+          ?.requestRefresh();
+      _say(context, tr('Đã xóa lớp {0}.', [group.title]));
+      Navigator.of(context).pop();
+    }
+
+    final deleteButton = Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        height: 48,
+        child: TextButton.icon(
+          key: const Key('group-delete'),
+          style: TextButton.styleFrom(foregroundColor: AppColors.redText),
+          onPressed: state.isMutating ? null : deleteClass,
+          icon: const Icon(Icons.delete_forever_outlined),
+          label: Text(tr('Xóa lớp')),
+        ),
+      ),
+    );
     return Scaffold(
       backgroundColor: AppColors.softWhite,
       appBar: AppBar(
@@ -161,10 +265,13 @@ class _GroupManagementSheet extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => Future.wait([
-          notifier.refresh(),
-          learningNotifier.refresh(),
-        ]),
+        onRefresh: () {
+          ref.invalidate(groupActivityProvider(activityKey));
+          return Future.wait([
+            notifier.refresh(),
+            learningNotifier.refresh(),
+          ]);
+        },
         child: !state.ready
             ? ListView(
                 children: const [
@@ -203,11 +310,38 @@ class _GroupManagementSheet extends ConsumerWidget {
                   _StatsCard(state: state),
                   const SizedBox(height: 12),
                   if (waiting.isNotEmpty) ...[
-                    _SectionHeader(title: tr('Đang chờ bạn duyệt')),
+                    _SectionHeader(
+                      title: tr('Đang chờ bạn duyệt'),
+                      trailing: waiting.length < 2
+                          ? null
+                          : SizedBox(
+                              height: 48,
+                              child: FilledButton(
+                                key: const Key('group-approve-all'),
+                                onPressed: state.isMutating
+                                    ? null
+                                    : () => _approveAll(
+                                          context,
+                                          notifier,
+                                          waiting,
+                                          _maxStudents - state.activeStudents,
+                                        ),
+                                child: Text(
+                                    tr('Duyệt cả {0} bạn', [waiting.length])),
+                              ),
+                            ),
+                    ),
                     ...waiting.map(memberCard),
                     const SizedBox(height: 12),
                   ],
                   if (canManage) ...[
+                    _QuickActions(
+                      busy: state.isMutating || learning.isMutating,
+                      onAdd: () => _addStudents(context, notifier, state),
+                      onTask: () => _giveTask(context, learningNotifier),
+                      onAnnounce: () => _createAnnouncement(context, notifier),
+                    ),
+                    const SizedBox(height: 12),
                     _InviteCard(
                       status: state.inviteStatus,
                       busy: state.isMutating,
@@ -275,6 +409,12 @@ class _GroupManagementSheet extends ConsumerWidget {
                             _closeTask(context, learningNotifier, task),
                         onDeadline: () =>
                             _changeDeadline(context, learningNotifier, task),
+                        onProgress: () => showTaskProgressSheet(
+                          context,
+                          owner: owner,
+                          task: task,
+                          canRemind: canManage && !task.isOver,
+                        ),
                         onReview: () async {
                           await context.push('/flashcards?review=${task.id}');
                           await learningNotifier.refresh();
@@ -335,14 +475,34 @@ class _GroupManagementSheet extends ConsumerWidget {
                             dimension: 22,
                             child: CircularProgressIndicator(strokeWidth: 2.5),
                           )
-                        : null,
+                        : canManage
+                            ? SizedBox(
+                                height: 48,
+                                child: OutlinedButton.icon(
+                                  key: const Key('group-members-add'),
+                                  onPressed: state.isMutating
+                                      ? null
+                                      : () => _addStudents(
+                                          context, notifier, state),
+                                  icon: const Icon(
+                                      Icons.person_add_alt_1_rounded),
+                                  label: Text(tr('Thêm')),
+                                ),
+                              )
+                            : null,
                   ),
                   if (state.members.isEmpty)
                     _EmptySection(
                         text: tr('Chưa tải được danh sách thành viên.'))
                   else
-                    for (final member in state.members)
-                      if (!waiting.contains(member)) memberCard(member),
+                    GroupMembersSection(
+                      members: [
+                        for (final member in state.members)
+                          if (!waiting.contains(member)) member,
+                      ],
+                      activity: activity?.valueOrNull,
+                      cardOf: memberCard,
+                    ),
                   const SizedBox(height: 16),
                   _SectionHeader(
                     title: tr('Thông báo'),
@@ -392,6 +552,7 @@ class _GroupManagementSheet extends ConsumerWidget {
                         label: Text(tr('Lưu trữ lớp')),
                       ),
                     ),
+                    deleteButton,
                   ] else if (isOwner) ...[
                     const SizedBox(height: 20),
                     SizedBox(
@@ -405,6 +566,7 @@ class _GroupManagementSheet extends ConsumerWidget {
                         label: Text(tr('Mở lại lớp')),
                       ),
                     ),
+                    deleteButton,
                   ] else ...[
                     const SizedBox(height: 20),
                     SizedBox(
@@ -431,6 +593,58 @@ class _GroupManagementSheet extends ConsumerWidget {
                 ],
               ),
       ),
+    );
+  }
+}
+
+/// The server lets no more students into one class.
+const _maxStudents = 50;
+
+/// What a teacher does most often, before any scrolling.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({
+    required this.busy,
+    required this.onAdd,
+    required this.onTask,
+    required this.onAnnounce,
+  });
+
+  final bool busy;
+  final VoidCallback onAdd;
+  final VoidCallback onTask;
+  final VoidCallback onAnnounce;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(
+      String key,
+      IconData icon,
+      String label,
+      VoidCallback onTap,
+    ) =>
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: FilledButton.tonalIcon(
+            key: Key('group-quick-$key'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.yellow,
+              foregroundColor: AppColors.ink,
+            ),
+            onPressed: busy ? null : onTap,
+            icon: Icon(icon),
+            label: Text(label),
+          ),
+        );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        button(
+            'add', Icons.person_add_alt_1_rounded, tr('Thêm học viên'), onAdd),
+        button('task', Icons.add_task_rounded, tr('Giao bài tập'), onTask),
+        button('announce', Icons.campaign_outlined, tr('Báo cho cả lớp'),
+            onAnnounce),
+      ],
     );
   }
 }
@@ -615,6 +829,7 @@ class _SystemTaskCard extends StatelessWidget {
     required this.busy,
     required this.onClose,
     required this.onDeadline,
+    required this.onProgress,
     required this.onReview,
     required this.onPhotos,
   });
@@ -625,12 +840,13 @@ class _SystemTaskCard extends StatelessWidget {
   final bool busy;
   final Future<void> Function() onClose;
   final Future<void> Function() onDeadline;
+  final Future<void> Function() onProgress;
   final Future<void> Function() onReview;
   final Future<void> Function() onPhotos;
 
   @override
   Widget build(BuildContext context) {
-    final over = task.status == 'closed' || !task.dueAt.isAfter(DateTime.now());
+    final over = task.isOver;
     final subtitle = isOwner
         ? tr('{0}/{1} học viên hoàn thành',
             [task.completedStudentCount, task.assignedStudentCount])
@@ -737,6 +953,18 @@ class _SystemTaskCard extends StatelessWidget {
                 value: task.masteryPercent / 100,
                 minHeight: 8,
                 borderRadius: BorderRadius.circular(8),
+              ),
+            ],
+            if (isOwner && !task.isPhoto) ...[
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: FilledButton.icon(
+                  key: Key('task-progress-open-${task.id}'),
+                  onPressed: onProgress,
+                  icon: const Icon(Icons.checklist_rounded),
+                  label: Text(tr('Xem ai xong, ai chưa')),
+                ),
               ),
             ],
             if (task.isPhoto) ...[
@@ -968,6 +1196,7 @@ class _SectionHeader extends StatelessWidget {
 class _MemberCard extends StatelessWidget {
   const _MemberCard({
     required this.member,
+    required this.activity,
     required this.canManage,
     required this.busy,
     required this.onApprove,
@@ -977,6 +1206,9 @@ class _MemberCard extends StatelessWidget {
   });
 
   final LearningGroupMember member;
+
+  /// When the member was in the app, for the teacher only.
+  final String? activity;
   final bool canManage;
   final bool busy;
   final Future<bool> Function() onApprove;
@@ -1007,11 +1239,12 @@ class _MemberCard extends StatelessWidget {
                 member.displayName,
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              subtitle: Text(
+              subtitle: Text([
                 member.username.isEmpty
                     ? (student ? tr('Học viên') : tr('Giáo viên'))
                     : '@${member.username}',
-              ),
+                if (activity case final activity?) activity,
+              ].join('\n')),
               trailing: member.isMuted
                   ? Tooltip(
                       message: tr('Đã tắt quyền gửi chat'),
@@ -1197,18 +1430,20 @@ class _EmptySection extends StatelessWidget {
       );
 }
 
+enum _TaskKind { photo, words, review }
+
 Future<void> _giveTask(
   BuildContext context,
   GroupLearningNotifier notifier,
 ) async {
-  final photos = await showInkPicker<bool>(
+  final kind = await showInkPicker<_TaskKind>(
     context,
     title: tr('Giao bài gì?'),
     selected: null,
     options: [
       InkOption(
         key: const Key('group-task-kind-photo'),
-        value: true,
+        value: _TaskKind.photo,
         icon: Icons.photo_camera_outlined,
         label: tr('Chụp ảnh theo chủ đề'),
         detail: tr(
@@ -1216,17 +1451,98 @@ Future<void> _giveTask(
       ),
       InkOption(
         key: const Key('group-task-kind-words'),
-        value: false,
+        value: _TaskKind.words,
         icon: Icons.menu_book_outlined,
         label: tr('Học từ mới'),
         detail: tr('Đếm từ mới học viên học trong bài hằng ngày.'),
       ),
+      InkOption(
+        key: const Key('group-task-kind-review'),
+        value: _TaskKind.review,
+        icon: Icons.style_outlined,
+        label: tr('Ôn từ bạn chọn'),
+        detail: tr('Bạn nhập tối đa 10 từ, học viên lật thẻ để ôn.'),
+      ),
     ],
   );
-  if (photos == null || !context.mounted) return;
-  await (photos
-      ? _createPhotoTask(context, notifier)
-      : _createSystemTask(context, notifier));
+  if (kind == null || !context.mounted) return;
+  await switch (kind) {
+    _TaskKind.photo => _createPhotoTask(context, notifier),
+    _TaskKind.words => _createSystemTask(context, notifier),
+    _TaskKind.review => _createWordReview(context, notifier),
+  };
+}
+
+Future<void> _createWordReview(
+  BuildContext context,
+  GroupLearningNotifier notifier,
+) async {
+  final review =
+      await askWordReview(context, withCard: notifier.findWordsWithCard);
+  if (review == null) return;
+  final given = await notifier.createReview(
+    title: review.title,
+    language: review.language,
+    words: review.words,
+    dueAt: review.dueAt,
+  );
+  if (given && context.mounted) {
+    _say(context, tr('Đã giao bài ôn và báo cho cả lớp.'));
+  }
+}
+
+Future<void> _addStudents(
+  BuildContext context,
+  GroupManagementNotifier notifier,
+  GroupManagementState state,
+) async {
+  final chosen = await showFriendPicker(
+    context,
+    title: tr('Thêm học viên'),
+    note: tr(
+        'Bạn bè được chọn vào lớp ngay và nhận thông báo. Người chưa là bạn bè thì gửi mã mời.'),
+    already: {
+      for (final member in state.members)
+        if (member.status == LearningGroupMembershipStatus.active)
+          member.userId,
+    },
+    room: _maxStudents - state.activeStudents,
+  );
+  if (chosen == null) return;
+  final added = await notifier.addMembers(chosen);
+  if (added != null && context.mounted) {
+    _say(context, tr('Đã thêm {0} học viên vào lớp.', [added]));
+  }
+}
+
+Future<void> _approveAll(
+  BuildContext context,
+  GroupManagementNotifier notifier,
+  List<LearningGroupMember> waiting,
+  int room,
+) async {
+  // Without room the server says so.
+  final added = await notifier.addMembers([
+    for (final member in waiting.take(room < 1 ? 1 : room)) member.userId,
+  ]);
+  if (added != null && context.mounted) {
+    _say(context, tr('Đã duyệt {0} bạn vào lớp.', [added]));
+  }
+}
+
+Future<bool> _deleteGroup(
+  BuildContext context,
+  GroupManagementNotifier notifier,
+  LearningGroupSummary group,
+) async {
+  final sure = await confirmGroupDeletion(
+    context,
+    title: tr('Xóa lớp {0}?', [group.title]),
+    text: tr(
+        'Bài tập, kết quả, thông báo và toàn bộ tin nhắn của lớp sẽ mất với tất cả mọi người. Nếu chỉ muốn tạm nghỉ, hãy chọn Lưu trữ lớp.'),
+    action: tr('Xóa lớp'),
+  );
+  return sure && await notifier.deleteGroup();
 }
 
 Future<void> _createPhotoTask(
@@ -1474,9 +1790,10 @@ Future<void> _giveReview(
   );
   if (days == null) return;
   final given = await notifier.createReview(
+    title: tr('Ôn từ cả lớp hay sai'),
     language: language,
     words: words,
-    dueDays: days,
+    dueAt: DateTime.now().toUtc().add(Duration(days: days)),
   );
   if (given && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1799,6 +2116,8 @@ String _auditAction(LearningGroupModerationEvent event) {
       tr('Đã xóa thông báo'),
     'member_left' when event.reasonCode == 'request_cancelled' =>
       tr('{0} đã hủy yêu cầu vào lớp', [target ?? tr('Học viên')]),
+    'join_approved' when event.reasonCode == 'added_by_teacher' =>
+      tr('Đã thêm {0} vào lớp', [target ?? tr('học viên')]),
     'system_task_created' => tr('Đã giao bài tập'),
     'system_task_closed' => tr('Đã đóng bài tập'),
     'group_created' => tr('Đã tạo lớp'),

@@ -5,6 +5,7 @@ import 'package:capy_vocab/features/chat/presentation/operational_chat_provider.
 import 'package:capy_vocab/features/friends/domain/entities/friend_entity.dart';
 import 'package:capy_vocab/features/friends/domain/repositories/friends_repository.dart';
 import 'package:capy_vocab/features/friends/presentation/providers/accepted_friends_provider.dart';
+import 'package:capy_vocab/features/friends/presentation/providers/friend_activity_provider.dart';
 import 'package:capy_vocab/features/friends/presentation/providers/friend_presence_provider.dart';
 import 'package:capy_vocab/features/friends/presentation/providers/friends_provider.dart';
 import 'package:capy_vocab/features/friends/presentation/screens/friends_leaderboard_screen.dart';
@@ -29,6 +30,7 @@ Future<void> pumpScreen(
   PeriodYuzuLeaderboard Function(YuzuLeaderboardPeriod period)? ranking,
   Future<FriendsRepository?>? pendingRepository,
   Future<Object?> Function()? presence,
+  Future<Object?> Function()? activity,
   bool settle = true,
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -57,6 +59,8 @@ Future<void> pumpScreen(
         friendChatAccessProvider.overrideWith((ref, owner) => chat),
         friendsPresenceLoaderProvider
             .overrideWithValue(presence ?? () async => const {}),
+        friendActivityLoaderProvider
+            .overrideWithValue(activity ?? () async => const []),
         periodYuzuLeaderboardProvider.overrideWith((ref, period) async {
           onRankingLoad?.call();
           if (ranking != null) return ranking(period);
@@ -314,5 +318,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('420'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('friends are ordered by who used the app last', (tester) async {
+    Object? answer = [f.peerTwoId, f.peerId];
+    var asked = 0;
+    await pumpScreen(
+      tester,
+      f.WorkspaceFriendsRepository(accepted: [
+        f.request(FriendListKind.accepted),
+        f.request(FriendListKind.accepted, id: f.peerTwoId),
+      ]),
+      activity: () async {
+        asked++;
+        return answer ?? (throw StateError('offline'));
+      },
+    );
+    double top(String id) =>
+        tester.getTopLeft(find.byKey(ValueKey('accepted-friend-$id'))).dy;
+    expect(top(f.peerId), lessThan(top(f.peerTwoId)));
+    expect(asked, 0);
+
+    final recent = find.byKey(const Key('friend-order-recentActivity'));
+    await tester.tap(recent);
+    await tester.pumpAndSettle();
+    expect(top(f.peerTwoId), lessThan(top(f.peerId)));
+    await tester.tap(find.byKey(const Key('friend-order-usual')));
+    await tester.pumpAndSettle();
+    expect(top(f.peerId), lessThan(top(f.peerTwoId)));
+
+    // Without an answer everybody stays in the list, and it is said.
+    answer = null;
+    await tester.tap(recent);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('friend-order-failed')), findsOneWidget);
+    expect(top(f.peerId), lessThan(top(f.peerTwoId)));
   });
 }

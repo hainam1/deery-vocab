@@ -562,6 +562,7 @@ final class LearningGroupSystemTask {
   /// other kinds.
   final String? photoTopic;
   bool get isPhoto => photoTopic != null;
+  bool get isOver => status == 'closed' || !dueAt.isAfter(DateTime.now());
 }
 
 /// A word several students of a group got wrong lately. Never says who.

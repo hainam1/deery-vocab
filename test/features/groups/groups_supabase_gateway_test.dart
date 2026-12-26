@@ -595,4 +595,67 @@ void main() {
     barrier.complete(response([]));
     await expectLater(pending, throwsA(isA<GroupSessionChanged>()));
   });
+
+  test('teacher tools send only ids and read strict answers', () async {
+    handler = (request) => response(switch (request.url.pathSegments.last) {
+          'add_learning_group_members' => 1,
+          'delete_learning_group' => true,
+          'list_learning_group_activity' => [
+              {'student_user_id': student, 'presence': 'idle', 'days_ago': 0},
+              {'student_user_id': account, 'presence': null, 'days_ago': null},
+            ],
+          'get_learning_group_task_progress' => [
+              {
+                'student_user_id': student,
+                'display_name': 'Lan',
+                'learned_word_count': null,
+                'is_done': false,
+              }
+            ],
+          'remind_learning_group_task' => 2,
+          'get_word_examples' => [
+              {'word': 'apple'}
+            ],
+          'open_class_of_chat_group' =>
+            jsonDecode(request.body)['p_create'] == true ? group : null,
+          _ => throw StateError('Unexpected call.'),
+        });
+
+    expect(await gateway.addMembers(groupId: group, userIds: [student]), 1);
+    expect(jsonDecode(requests.last.body), {
+      'p_group_id': group,
+      'p_user_ids': [student],
+    });
+    await gateway.deleteGroup(group);
+    expect(jsonDecode(requests.last.body), {'p_group_id': group});
+    final [idle, unseen] = await gateway.listActivity(group);
+    expect((idle.isOnline, idle.isIdle, idle.isAway), (false, true, false));
+    expect((unseen.daysAgo, unseen.isAway), (null, true));
+    final progress = (await gateway.getTaskProgress(task)).single;
+    expect((progress.learnedWordCount, progress.isDone), (null, false));
+    expect(await gateway.remindTask(task), 2);
+    expect(
+      await gateway.findWordsWithCard(language: 'en', words: ['apple', 'qwxz']),
+      {'apple'},
+    );
+    expect(
+        await gateway.openClassOfChatGroup(conversation, create: false), null);
+    expect(
+        await gateway.openClassOfChatGroup(conversation, create: true), group);
+  });
+
+  test('adding somebody who is no friend, or too many, says why', () async {
+    for (final (code, text) in [
+      ('mutually_accepted_friends_required', 'bạn bè'),
+      ('group_student_limit_reached', '50'),
+    ]) {
+      handler = (_) =>
+          response({'code': '42501', 'message': code, 'details': null}, 403);
+      await expectLater(
+        gateway.addMembers(groupId: group, userIds: [student]),
+        throwsA(isA<GroupException>()
+            .having((error) => error.message, 'message', contains(text))),
+      );
+    }
+  });
 }

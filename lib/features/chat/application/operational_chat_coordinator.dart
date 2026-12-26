@@ -313,73 +313,70 @@ final class OperationalChatCoordinator {
   }
 
   Future<ChatConversation> renameSocialChatGroup(
-      String conversationId, String title) async {
-    if (!_active || _source == null) {
-      throw StateError('Chat language profile required.');
-    }
-    final epoch = _epoch;
-    if (!await networkAvailable().timeout(const Duration(seconds: 3)) ||
-        !_valid(epoch)) {
-      throw const ChatRelayException(ChatRelayFailureKind.retryable);
-    }
-    final conversation =
-        await remote.renameSocialChatGroup(conversationId, title);
+          String conversationId, String title) =>
+      _changeSocialGroup(
+          () => remote.renameSocialChatGroup(conversationId, title));
+
+  Future<ChatConversation> closeSocialChatGroup(String conversationId) =>
+      _changeSocialGroup(() => remote.closeSocialChatGroup(conversationId));
+
+  Future<ChatConversation> addSocialChatGroupMembers(
+          String conversationId, List<String> memberIds) =>
+      _changeSocialGroup(
+          () => remote.addSocialChatGroupMembers(conversationId, memberIds));
+
+  Future<ChatConversation> removeSocialChatGroupMember(
+          String conversationId, String memberId) =>
+      _changeSocialGroup(
+          () => remote.removeSocialChatGroupMember(conversationId, memberId));
+
+  Future<void> leaveSocialChatGroup(String conversationId) => _dropSocialGroup(
+      conversationId, () => remote.leaveSocialChatGroup(conversationId));
+
+  Future<void> deleteSocialChatGroup(String conversationId) => _dropSocialGroup(
+      conversationId, () => remote.deleteSocialChatGroup(conversationId));
+
+  Future<ChatConversation> _changeSocialGroup(
+      Future<ChatConversation> Function() action) async {
+    final epoch = await _onlineEpoch();
+    final conversation = await action();
     if (!_valid(epoch)) throw const ChatRefreshSuperseded();
-    final revision = store.revision;
     await store.applyConversationRefresh(
       conversations: [conversation],
       capturedIds: const {},
       visibleIds: {conversation.id},
-      expectedRevision: revision,
+      expectedRevision: store.revision,
       isCurrent: () => _valid(epoch),
     );
     requestRefresh();
     return conversation;
   }
 
-  Future<ChatConversation> closeSocialChatGroup(String conversationId) async {
-    if (!_active || _source == null) {
-      throw StateError('Chat language profile required.');
-    }
-    final epoch = _epoch;
-    if (!await networkAvailable().timeout(const Duration(seconds: 3)) ||
-        !_valid(epoch)) {
-      throw const ChatRelayException(ChatRelayFailureKind.retryable);
-    }
-    final conversation = await remote.closeSocialChatGroup(conversationId);
+  Future<void> _dropSocialGroup(
+      String conversationId, Future<void> Function() action) async {
+    final epoch = await _onlineEpoch();
+    await action();
     if (!_valid(epoch)) throw const ChatRefreshSuperseded();
-    final revision = store.revision;
-    await store.applyConversationRefresh(
-      conversations: [conversation],
-      capturedIds: const {},
-      visibleIds: {conversation.id},
-      expectedRevision: revision,
-      isCurrent: () => _valid(epoch),
-    );
-    requestRefresh();
-    return conversation;
-  }
-
-  Future<void> leaveSocialChatGroup(String conversationId) async {
-    if (!_active || _source == null) {
-      throw StateError('Chat language profile required.');
-    }
-    final epoch = _epoch;
-    if (!await networkAvailable().timeout(const Duration(seconds: 3)) ||
-        !_valid(epoch)) {
-      throw const ChatRelayException(ChatRelayFailureKind.retryable);
-    }
-    await remote.leaveSocialChatGroup(conversationId);
-    if (!_valid(epoch)) throw const ChatRefreshSuperseded();
-    final revision = store.revision;
     await store.applyConversationRefresh(
       conversations: const [],
       capturedIds: {conversationId},
       visibleIds: const {},
-      expectedRevision: revision,
+      expectedRevision: store.revision,
       isCurrent: () => _valid(epoch),
     );
     requestRefresh();
+  }
+
+  Future<int> _onlineEpoch() async {
+    if (!_active || _source == null) {
+      throw StateError('Chat language profile required.');
+    }
+    final epoch = _epoch;
+    if (!await networkAvailable().timeout(const Duration(seconds: 3)) ||
+        !_valid(epoch)) {
+      throw const ChatRelayException(ChatRelayFailureKind.retryable);
+    }
+    return epoch;
   }
 
   Future<OperationalChatCorrection> proposeCorrection({

@@ -83,7 +83,7 @@ class _UsersPageState extends State<UsersPage> {
                 AdminChoice(
                   values: {
                     'newest': tr('Mới nhất'),
-                    'seen': tr('Vừa vào app'),
+                    'seen': tr('Hoạt động gần nhất'),
                     'coins': tr('Nhiều xu'),
                     'scans': tr('Quét nhiều'),
                   },
