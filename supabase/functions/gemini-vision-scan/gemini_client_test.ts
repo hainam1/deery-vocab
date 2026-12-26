@@ -280,33 +280,38 @@ test("Pro falls back only for 500, 502, and 504 responses", async () => {
   }
 });
 
-test("Pro never falls back on 429", async () => {
-  let callCount = 0;
-  const result = await fetchGeminiModelChain({
-    apiKey: "test-key",
-    scanId: "pro-429",
-    modelPolicy: PRO_POLICY,
-    createRequestBody: (model) => ({ model }),
-    fetcher: () => {
-      callCount += 1;
-      return Promise.resolve(new Response("quota", { status: 429 }));
-    },
-    logger: silentLogger,
-  });
-
-  assert.equal(callCount, 1);
-  assert.equal(result.model, PRO_PRIMARY_MODEL);
-  assert.equal(result.response.status, 429);
-  assert.equal(result.upstreamAttempts, 1);
+test("a refused or busy model hands over to the fallback without waiting", async () => {
+  for (const status of [403, 404, 429]) {
+    const calls: string[] = [];
+    const result = await fetchGeminiModelChain({
+      apiKey: "test-key",
+      scanId: `fallback-${status}`,
+      modelPolicy: PRO_POLICY,
+      createRequestBody: (model) => ({ model }),
+      fetcher: (input) => {
+        calls.push(String(input));
+        return Promise.resolve(
+          calls.length === 1
+            ? new Response("no", { status, headers: { "Retry-After": "1" } })
+            : successfulResponse(),
+        );
+      },
+      sleep: () => Promise.reject(new Error("must not wait")),
+      logger: silentLogger,
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(result.model, PRO_FALLBACK_MODEL);
+    assert.equal(result.response.status, 200);
+  }
 });
 
-test("429 with Retry-After retries the same model once and never falls back", async () => {
+test("429 with Retry-After retries the same model once when there is no fallback", async () => {
   let callCount = 0;
   const delays: number[] = [];
   const result = await fetchGeminiModelChain({
     apiKey: "test-key",
     scanId: "pro-rpm-429",
-    modelPolicy: PRO_POLICY,
+    modelPolicy: FREE_POLICY,
     createRequestBody: (model) => ({ model }),
     fetcher: () => {
       callCount += 1;
@@ -328,7 +333,7 @@ test("429 with Retry-After retries the same model once and never falls back", as
 
   assert.equal(callCount, 2);
   assert.deepEqual(delays, [1000]);
-  assert.equal(result.model, PRO_PRIMARY_MODEL);
+  assert.equal(result.model, FREE_MODEL);
   assert.equal(result.modelsTried, 1);
   assert.equal(result.upstreamAttempts, 2);
 });
@@ -387,8 +392,8 @@ test("Pro uses fallback as its only retry after timeout", async () => {
   assert.equal(result.upstreamAttempts, 2);
 });
 
-test("does not switch model for request, auth, not-found, or payload errors", async () => {
-  for (const status of [400, 401, 403, 404, 413, 422]) {
+test("does not switch model for request, auth, credit, or payload errors", async () => {
+  for (const status of [400, 401, 402, 413, 422]) {
     let callCount = 0;
     const result = await fetchGeminiModelChain({
       apiKey: "test-key",

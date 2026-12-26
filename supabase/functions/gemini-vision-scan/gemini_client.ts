@@ -130,6 +130,8 @@ interface GeminiChainOptions {
   apiBaseUrl?: string;
   openAiBaseUrl?: string;
   validateSuccessfulResponse?: (response: Response) => Promise<boolean>;
+  /** At most this many requests for one scan. Default: two. */
+  maxAttempts?: number;
 }
 
 interface GeminiAttemptOptions {
@@ -376,6 +378,7 @@ export async function fetchGeminiModelChain(
       new Promise((resolve) => setTimeout(resolve, delayMs)));
   const timeoutMs = options.attemptTimeoutMs ?? GEMINI_ATTEMPT_TIMEOUT_MS;
   const logger = options.logger ?? console;
+  const maxAttempts = options.maxAttempts ?? MAX_UPSTREAM_ATTEMPTS;
   const random = options.random ?? Math.random;
   const retryDelayMs = () =>
     GEMINI_RETRY_DELAY_MS +
@@ -424,7 +427,7 @@ export async function fetchGeminiModelChain(
     }
 
     let attemptsForModel = 0;
-    while (upstreamAttempts < MAX_UPSTREAM_ATTEMPTS) {
+    while (upstreamAttempts < maxAttempts) {
       attemptsForModel += 1;
       upstreamAttempts += 1;
       try {
@@ -482,7 +485,7 @@ export async function fetchGeminiModelChain(
         }
 
         if (!isUsableSuccess && response.ok) {
-          if (upstreamAttempts < MAX_UPSTREAM_ATTEMPTS) {
+          if (upstreamAttempts < maxAttempts) {
             await response.body?.cancel();
             logger.warn(
               isLastModel
@@ -512,12 +515,31 @@ export async function fetchGeminiModelChain(
         }
 
         const responseFailure = { status: response.status };
+        if (
+          !isLastModel &&
+          shouldFallbackModelFailure(options.modelPolicy, responseFailure) &&
+          upstreamAttempts < maxAttempts
+        ) {
+          await response.body?.cancel();
+          logger.warn(
+            "Gemini model fallback",
+            JSON.stringify({
+              scanId: options.scanId,
+              model,
+              status: response.status,
+              attemptsForModel,
+              nextModel: orderedModelChain[modelIndex + 1],
+            }),
+          );
+          break;
+        }
+
         const retryAfterMs = response.status === 429
           ? readRetryAfterMs(response)
           : null;
         if (
           !response.ok && retryAfterMs !== null &&
-          upstreamAttempts < MAX_UPSTREAM_ATTEMPTS
+          upstreamAttempts < maxAttempts
         ) {
           await response.body?.cancel();
           logger.warn(
@@ -536,28 +558,9 @@ export async function fetchGeminiModelChain(
         }
 
         if (
-          !isLastModel &&
-          shouldFallbackModelFailure(options.modelPolicy, responseFailure) &&
-          upstreamAttempts < MAX_UPSTREAM_ATTEMPTS
-        ) {
-          await response.body?.cancel();
-          logger.warn(
-            "Gemini model fallback",
-            JSON.stringify({
-              scanId: options.scanId,
-              model,
-              status: response.status,
-              attemptsForModel,
-              nextModel: orderedModelChain[modelIndex + 1],
-            }),
-          );
-          break;
-        }
-
-        if (
           isLastModel && modelIndex === 0 &&
           shouldRetryModelFailure(responseFailure) &&
-          upstreamAttempts < MAX_UPSTREAM_ATTEMPTS
+          upstreamAttempts < maxAttempts
         ) {
           await response.body?.cancel();
           const delayMs = retryDelayMs();
@@ -602,7 +605,7 @@ export async function fetchGeminiModelChain(
           !isLastModel &&
           shouldFallbackModelFailure(options.modelPolicy, {
             kind: error.kind,
-          }) && upstreamAttempts < MAX_UPSTREAM_ATTEMPTS
+          }) && upstreamAttempts < maxAttempts
         ) {
           logger.warn(
             "Gemini model fallback",
@@ -619,7 +622,7 @@ export async function fetchGeminiModelChain(
         if (
           isLastModel && modelIndex === 0 &&
           shouldRetryModelFailure({ kind: error.kind }) &&
-          upstreamAttempts < MAX_UPSTREAM_ATTEMPTS
+          upstreamAttempts < maxAttempts
         ) {
           const delayMs = retryDelayMs();
           logger.warn(

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  imageMimeType,
   ImagePayloadError,
   MAX_BINARY_IMAGE_BYTES,
   parseImagePayload,
@@ -49,6 +50,8 @@ test("parses the client request id without trusting client identity fields", asy
   assert.deepEqual(await parseScanPayload(request), {
     clientRequestId: REQUEST_ID,
     imageBase64: "compressed-base64",
+    learningLanguage: "en",
+    scanTopic: null,
   });
 });
 
@@ -103,4 +106,9 @@ test("rejects an oversized binary image before encoding it", async () => {
     (error: unknown) =>
       error instanceof ImagePayloadError && error.status === 413,
   );
+});
+
+test("tells the model which picture format the app sent", () => {
+  assert.equal(imageMimeType(btoa("RIFF\x10\x00\x00\x00WEBPVP8 ")), "image/webp");
+  assert.equal(imageMimeType(btoa("\xff\xd8\xff\xe0")), "image/jpeg");
 });

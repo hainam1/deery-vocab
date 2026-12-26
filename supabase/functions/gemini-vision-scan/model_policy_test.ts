@@ -9,52 +9,48 @@ import {
 
 const noSecrets = () => undefined;
 
-test("defaults Free and Pro to gemini-3.5-flash-lite with no fallback", () => {
-  assert.deepEqual(resolveModelPolicy("free", noSecrets), {
-    tier: "free",
-    primaryModel: "gemini-3.5-flash-lite",
-    fallbackModel: null,
-  });
-  assert.deepEqual(resolveModelPolicy("pro", noSecrets), {
-    tier: "pro",
-    primaryModel: "gemini-3.5-flash-lite",
-    fallbackModel: null,
-  });
+const MAIN = "gem/gemini-3.6-flash";
+const BACKUP = "gemini-3.5-flash-lite";
+
+test("Free and Pro use 3.6 Flash, with 3.5 Flash Lite as backup", () => {
+  for (const tier of ["free", "pro"] as const) {
+    assert.deepEqual(resolveModelPolicy(tier, noSecrets), {
+      tier,
+      primaryModel: MAIN,
+      fallbackModel: BACKUP,
+    });
+  }
 });
 
 test("reads model names only from server environment", () => {
-  const secrets = new Map([
-    ["GEMINI_MODEL", "custom-vilao-model"],
-  ]);
-
-  assert.deepEqual(resolveModelPolicy("free", (name) => secrets.get(name)), {
-    tier: "free",
-    primaryModel: "custom-vilao-model",
-    fallbackModel: null,
-  });
-  assert.deepEqual(resolveModelPolicy("pro", (name) => secrets.get(name)), {
-    tier: "pro",
-    primaryModel: "custom-vilao-model",
-    fallbackModel: null,
-  });
+  const read = (env: Record<string, string>) => {
+    const { primaryModel, fallbackModel } = resolveModelPolicy(
+      "free",
+      (name) => env[name],
+    );
+    return [primaryModel, fallbackModel];
+  };
+  assert.deepEqual(read({ GEMINI_MODEL: "custom" }), ["custom", BACKUP]);
+  assert.deepEqual(read({ GEMINI_FALLBACK_MODEL: "other" }), [MAIN, "other"]);
+  assert.deepEqual(read({ GEMINI_MODEL: BACKUP }), [BACKUP, null]);
 });
 
-test("never falls back on errors for Free or Pro", () => {
-  for (const tier of ["free", "pro"] as const) {
-    const policy = resolveModelPolicy(tier, noSecrets);
-
-    for (const status of [400, 401, 403, 404, 413, 422, 429, 500, 502, 503, 504]) {
-      assert.equal(shouldFallbackModelFailure(policy, { status }), false);
-    }
-    assert.equal(
-      shouldFallbackModelFailure(policy, { kind: "network" }),
-      false,
-    );
-    assert.equal(
-      shouldFallbackModelFailure(policy, { kind: "timeout" }),
-      false,
-    );
+test("the backup answers for a missing, busy or broken model only", () => {
+  const policy = resolveModelPolicy("free", noSecrets);
+  for (const status of [403, 404, 429, 500, 502, 503, 504]) {
+    assert.equal(shouldFallbackModelFailure(policy, { status }), true);
   }
+  for (const status of [400, 401, 402, 413, 422]) {
+    assert.equal(shouldFallbackModelFailure(policy, { status }), false);
+  }
+  assert.equal(shouldFallbackModelFailure(policy, { kind: "network" }), true);
+  assert.equal(shouldFallbackModelFailure(policy, { kind: "timeout" }), true);
+  assert.equal(
+    shouldFallbackModelFailure({ ...policy, fallbackModel: null }, {
+      status: 503,
+    }),
+    false,
+  );
 });
 
 test("only 503 and network failures get one same-model retry", () => {

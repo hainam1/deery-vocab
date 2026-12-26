@@ -1,3 +1,9 @@
+import {
+  type LearningLanguageCode,
+  readLearningLanguage,
+} from "./learning_language.ts";
+import { readScanTopic, type ScanTopic } from "./scan_topic.ts";
+
 const MAX_BASE64_IMAGE_LENGTH = 600_000;
 export const MAX_BINARY_IMAGE_BYTES = 450_000;
 
@@ -23,6 +29,9 @@ export class ImagePayloadError extends Error {
 export interface ScanPayload {
   readonly clientRequestId: string;
   readonly imageBase64: string;
+  readonly learningLanguage: LearningLanguageCode;
+  /** What the person wants to learn from the photo; null for anything. */
+  readonly scanTopic: ScanTopic | null;
 }
 
 const UUID_PATTERN =
@@ -40,6 +49,14 @@ function readClientRequestId(value: unknown): string {
     );
   }
   return value.toLowerCase();
+}
+
+/** The app sends WebP when the device can write it and JPEG otherwise. */
+export function imageMimeType(
+  imageBase64: string,
+): "image/webp" | "image/jpeg" {
+  // "UklG" starts every RIFF file; the scan accepts no other RIFF format.
+  return imageBase64.startsWith("UklG") ? "image/webp" : "image/jpeg";
 }
 
 function encodeBase64(bytes: Uint8Array): string {
@@ -78,6 +95,8 @@ export async function parseScanPayload(request: Request): Promise<ScanPayload> {
         request.headers.get("x-request-id"),
       ),
       imageBase64: encodeBase64(bytes),
+      learningLanguage: "en",
+      scanTopic: null,
     };
   }
 
@@ -94,6 +113,8 @@ export async function parseScanPayload(request: Request): Promise<ScanPayload> {
   const record = body as {
     request_id?: unknown;
     image_base64?: unknown;
+    learning_language?: unknown;
+    scan_topic?: unknown;
   };
   const imageBase64 = record?.image_base64;
   if (typeof imageBase64 !== "string" || imageBase64.length === 0) {
@@ -109,6 +130,8 @@ export async function parseScanPayload(request: Request): Promise<ScanPayload> {
   return {
     clientRequestId: readClientRequestId(record?.request_id),
     imageBase64,
+    learningLanguage: readLearningLanguage(record?.learning_language),
+    scanTopic: readScanTopic(record?.scan_topic),
   };
 }
 

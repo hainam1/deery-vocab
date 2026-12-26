@@ -35,7 +35,38 @@ BEGIN
     END LOOP;
     RETURN (v_last->>'score')::INT;
 END $$;
+-- An accepted match between friends, question by question. A plan has one letter
+-- per question: r right, w wrong, - no answer. Returns what each was shown.
+CREATE FUNCTION pg_temp.both(p_match UUID, p_host TEXT, p_guest TEXT) RETURNS TABLE (who TEXT, turn JSONB, verdict JSONB) LANGUAGE plpgsql AS $$
+DECLARE v_m public.solo_arena_matches%ROWTYPE; v_q private.arena_questions%ROWTYPE; v_live JSONB; v_do TEXT; v_time INTERVAL := '5 seconds';
+BEGIN
+    SELECT * INTO v_m FROM public.solo_arena_matches WHERE id = p_match;
+    PERFORM pg_temp.act_as(v_m.host_user_id); PERFORM public.get_arena_live(p_match);
+    PERFORM pg_temp.act_as(v_m.guest_user_id); PERFORM public.get_arena_live(p_match);
+    FOR i IN 1..length(p_host) LOOP
+        UPDATE private.arena_rounds SET starts_at = starts_at - v_time WHERE match_id = p_match;
+        UPDATE private.arena_turns SET deadline_at = deadline_at - v_time, answered_at = answered_at - v_time WHERE match_id = p_match;
+        SELECT * INTO v_q FROM private.arena_questions WHERE match_id = p_match AND position = i;
+        FOREACH who IN ARRAY ARRAY['host','guest'] LOOP
+            PERFORM pg_temp.act_as(CASE who WHEN 'host' THEN v_m.host_user_id ELSE v_m.guest_user_id END);
+            v_live := public.get_arena_live(p_match); turn := v_live->'turn';
+            IF (turn->>'position')::INT IS DISTINCT FROM i THEN RAISE EXCEPTION 'question % is not on: %', i, v_live; END IF;
+            IF turn ?| ARRAY['answer','answer_text','correct_index','solution','meaning'] OR turn->'hint' <> 'null'::JSONB
+               OR v_q.solution IS NOT NULL AND strpos((turn - 'note')::TEXT, v_q.solution) > 0 THEN
+                RAISE EXCEPTION 'answer leaked: %', turn;
+            END IF;
+            v_do := substr(CASE who WHEN 'host' THEN p_host ELSE p_guest END, i, 1);
+            verdict := public.answer_arena_question(p_match, i,
+                CASE v_do WHEN 'r' THEN v_q.correct_index WHEN 'w' THEN (v_q.correct_index + 1) % jsonb_array_length(v_q.options) END,
+                CASE v_do WHEN 'r' THEN v_q.answer_text WHEN 'w' THEN right(v_q.answer_text, -1) || left(v_q.answer_text, 1) END);
+            RETURN NEXT;
+        END LOOP;
+    END LOOP;
+END $$;
 DO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %s TO authenticated', pg_my_temp_schema()::regnamespace); END $$;
+-- Prices below are the normal ones; deals have their own test.
+CREATE OR REPLACE FUNCTION private.shop_deals(p_day DATE) RETURNS TABLE (item_id TEXT, deal_price INTEGER)
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS 'SELECT NULL::TEXT, 0 WHERE FALSE';
 \set a '''aaaaaaaa-1111-4000-8000-000000000001'''
 \set b '''bbbbbbbb-1111-4000-8000-000000000002'''
 \set c '''cccccccc-1111-4000-8000-000000000003'''
@@ -59,7 +90,7 @@ SELECT pg_temp.fails($$UPDATE public.coin_ledger SET amount = 1$$, '%immutable%'
 
 -- Shop
 SELECT pg_temp.act_as(:a); SET LOCAL ROLE authenticated;
-SELECT pg_temp.ok(jsonb_array_length(public.get_shop_state()->'items') = 25
+SELECT pg_temp.ok(jsonb_array_length(public.get_shop_state()->'items') = 243
     AND public.get_shop_state()->'loadout'->>'pet' = 'pet_capy', 'catalog and starter loadout load');
 SELECT pg_temp.ok((public.purchase_shop_item('00000000-0000-4000-8000-0000000000a1','pet_miu',500)->>'balance')::INT = 600, 'purchase debits the server price');
 SELECT pg_temp.ok((public.purchase_shop_item('00000000-0000-4000-8000-0000000000a1','pet_miu',500)->>'balance')::INT = 600, 'retrying an operation charges once');
@@ -90,7 +121,7 @@ SELECT pg_temp.fails($$SELECT * FROM private.arena_questions$$, 'permission deni
 RESET ROLE;
 SELECT pg_temp.ok((SELECT bool_and(NOT has_function_privilege('anon', p.oid, 'EXECUTE')) FROM pg_proc p
     WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('get_shop_state','purchase_shop_item','equip_shop_item',
-    'create_arena_match','respond_arena_match','cancel_arena_match','list_arena_matches','get_arena_match','next_arena_question','use_arena_skill','answer_arena_question')),
+    'create_arena_match','respond_arena_match','cancel_arena_match','list_arena_matches','get_arena_match','next_arena_question','use_arena_skill','answer_arena_question','get_arena_live','get_arena_invites','leave_arena_match','send_arena_emote')),
     'signed-out callers have no economy access');
 
 -- Practice match and skills
@@ -135,18 +166,14 @@ CREATE TEMP TABLE money AS SELECT sum(total_coins) AS total FROM public.users WH
 SELECT pg_temp.fails($$SELECT public.create_arena_match(gen_random_uuid(),'bbbbbbbb-1111-4000-8000-000000000002',55)$$, 'invalid_match', 'stakes use steps of ten');
 SELECT pg_temp.fails($$SELECT public.create_arena_match(gen_random_uuid(),'bbbbbbbb-1111-4000-8000-000000000002',210)$$, 'invalid_match', 'stakes are capped');
 CREATE TEMP TABLE duel AS SELECT (public.create_arena_match(gen_random_uuid(),:b,50)->>'id')::UUID AS id;
-SELECT pg_temp.fails($$SELECT public.create_arena_match(gen_random_uuid(),'bbbbbbbb-1111-4000-8000-000000000002',0)$$, 'match_already_open', 'one open match per pair');
 SELECT pg_temp.act_as(:c);
 SELECT pg_temp.fails($$SELECT public.get_arena_match((SELECT id FROM duel))$$, 'match_not_found', 'outsiders cannot open a match');
 SELECT pg_temp.act_as(:b);
 SELECT pg_temp.ok(public.respond_arena_match((SELECT id FROM duel), true)->>'status' = 'in_progress'
     AND public.respond_arena_match((SELECT id FROM duel), true)->>'status' = 'in_progress', 'accepting twice stakes once');
 SELECT pg_temp.ok((SELECT count(*) FROM public.coin_ledger WHERE source_key = 'arena:' || (SELECT id FROM duel) || ':stake') = 2, 'both players paid one stake');
-SELECT pg_temp.play((SELECT id FROM duel), :a, 8);
-SELECT pg_temp.act_as(:b);
-SELECT pg_temp.ok((SELECT r->'opponent_score' = 'null'::JSONB AND r->>'opponent_finished' = 'true' FROM (SELECT public.get_arena_match((SELECT id FROM duel)) r) s)
-    AND (SELECT host_score FROM public.solo_arena_matches WHERE id = (SELECT id FROM duel)) = 0, 'target score stays hidden until both finish');
-SELECT pg_temp.play((SELECT id FROM duel), :b, 3);
+SELECT pg_temp.fails($$SELECT public.create_arena_match(gen_random_uuid(),'aaaaaaaa-1111-4000-8000-000000000001',0)$$, 'match_already_open', 'one running match at a time');
+SELECT count(*) FROM pg_temp.both((SELECT id FROM duel), 'rrrrrrrrww', 'rrrwwwwwww');
 SELECT pg_temp.ok((SELECT status = 'completed' AND winner_id = :a AND host_score > guest_score FROM public.solo_arena_matches WHERE id = (SELECT id FROM duel)), 'higher score wins');
 SELECT pg_temp.ok((SELECT sum(amount) FROM public.coin_ledger WHERE user_id = :a AND kind LIKE 'arena%') = 50
     AND (SELECT sum(amount) FROM public.coin_ledger WHERE user_id = :b AND kind LIKE 'arena%') = -50, 'winner gains exactly what the loser staked');
@@ -159,7 +186,7 @@ SELECT pg_temp.ok((SELECT period_yuzu FROM public.list_period_yuzu_leaderboard('
 -- Draw, decline, withdrawal, expiry, forfeit
 CREATE TEMP TABLE m2 AS SELECT (public.create_arena_match(gen_random_uuid(),:b,20)->>'id')::UUID AS id;
 SELECT pg_temp.act_as(:b); SELECT public.respond_arena_match((SELECT id FROM m2), true);
-SELECT pg_temp.play((SELECT id FROM m2), :a, 0); SELECT pg_temp.play((SELECT id FROM m2), :b, 0);
+SELECT count(*) FROM pg_temp.both((SELECT id FROM m2), 'wwwwwwwwww', '----------');
 SELECT pg_temp.ok((SELECT status = 'completed' AND winner_id IS NULL FROM public.solo_arena_matches WHERE id = (SELECT id FROM m2))
     AND (SELECT sum(total_coins) FROM public.users WHERE id IN (:a,:b,:c)) = (SELECT total FROM money)
     AND (SELECT count(*) FROM public.coin_ledger WHERE source_key = 'arena:' || (SELECT id FROM m2) || ':refund') = 2, 'a draw refunds both');
@@ -179,10 +206,10 @@ SELECT pg_temp.act_as(:a);
 CREATE TEMP TABLE m5 AS SELECT (public.create_arena_match(gen_random_uuid(),:b,40)->>'id')::UUID AS id;
 SELECT pg_temp.act_as(:b); SELECT public.respond_arena_match((SELECT id FROM m5), true);
 SELECT pg_temp.fails($$SELECT public.cancel_arena_match((SELECT id FROM m5))$$, 'match_not_found', 'guest cannot cancel a running match');
-SELECT pg_temp.play((SELECT id FROM m5), :b, 1);
+SELECT count(*) FROM pg_temp.both((SELECT id FROM m5), '--', 'r-');
 UPDATE public.solo_arena_matches SET expires_at = now() - INTERVAL '1 minute' WHERE id = (SELECT id FROM m5);
 SELECT public.list_arena_matches();
-SELECT pg_temp.ok((SELECT end_reason = 'forfeit' AND winner_id = :b FROM public.solo_arena_matches WHERE id = (SELECT id FROM m5)), 'the finisher wins when the opponent never plays');
+SELECT pg_temp.ok((SELECT end_reason = 'left' AND winner_id = :b FROM public.solo_arena_matches WHERE id = (SELECT id FROM m5)), 'a match that runs out of time is decided by the points');
 SELECT pg_temp.act_as(:a);
 CREATE TEMP TABLE m6 AS SELECT (public.create_arena_match(gen_random_uuid(),:b,10)->>'id')::UUID AS id;
 SELECT pg_temp.ok(public.cancel_arena_match((SELECT id FROM m6))->>'end_reason' = 'withdrawn' AND public.cancel_arena_match((SELECT id FROM m6))->>'end_reason' = 'withdrawn', 'withdrawing twice refunds once');
@@ -211,7 +238,7 @@ SELECT pg_temp.fails($$UPDATE public.notifications SET title = 'x'$$, 'permissio
 RESET ROLE;
 SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.notifications WHERE user_id = :a AND is_read), 'marking read affects only the owner');
 SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM private.coin_balance_drift), 'every wallet equals its ledger');
-SELECT pg_temp.ok((SELECT count(*) FROM private.arena_words) = 120 AND NOT EXISTS (SELECT topic FROM private.arena_words GROUP BY topic HAVING count(*) < 4), 'every topic has enough distractors');
+SELECT pg_temp.ok((SELECT count(*) FROM private.arena_concepts) >= 2000 AND (SELECT count(*) = 44 AND min(words) >= 8 FROM (SELECT count(*) AS words FROM private.arena_terms term JOIN private.arena_concepts concept ON concept.id = term.concept_id GROUP BY term.language, concept.pos) x), 'every kind of word has enough distractors in every language');
 DELETE FROM auth.users WHERE id = :b;
 SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.coin_ledger WHERE user_id = :b), 'account deletion still cascades');
 ROLLBACK;

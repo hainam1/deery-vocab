@@ -1,8 +1,12 @@
 import type { EntitlementTier } from "../_shared/entitlements.ts";
-import { type GeminiModelPolicy, resolveModelPolicy } from "./model_policy.ts";
+import {
+  DEFAULT_SCAN_MODEL,
+  type GeminiModelPolicy,
+  resolveModelPolicy,
+} from "./model_policy.ts";
 
 export const DEFAULT_VILAO_BASE_URL = "https://api.vilao.ai/v1";
-export const DEFAULT_VILAO_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_VILAO_MODEL = DEFAULT_SCAN_MODEL;
 
 type EnvironmentReader = (name: string) => string | undefined;
 
@@ -23,13 +27,12 @@ export function resolveScanGateway(readEnv: EnvironmentReader) {
 export function resolveScanModelPolicy(
   tier: EntitlementTier,
   gateway: ReturnType<typeof resolveScanGateway>,
-  _readEnv?: EnvironmentReader,
+  readEnv?: EnvironmentReader,
 ): GeminiModelPolicy {
-  return {
+  return resolveModelPolicy(
     tier,
-    primaryModel: gateway.model || DEFAULT_VILAO_MODEL,
-    fallbackModel: null,
-  };
+    (name) => name === "GEMINI_MODEL" ? gateway.model : readEnv?.(name),
+  );
 }
 
 export function resolveOpenAiEndpoint(baseUrl: string, apiKey: string) {

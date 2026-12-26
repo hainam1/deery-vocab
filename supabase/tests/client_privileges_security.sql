@@ -24,10 +24,14 @@ SELECT CASE WHEN count(*) = 0 THEN 'ok - every public table has RLS'
        ELSE 'FAILED: RLS off on ' || string_agg(c.relname, ', ') END
 FROM pg_class c
 WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','p') AND NOT c.relrowsecurity;
-SELECT CASE WHEN count(*) = 0 THEN 'ok - anon can execute no application function'
+-- A shared challenge link is played without an account.
+SELECT CASE WHEN count(*) = 0 THEN 'ok - anon can execute only the link challenge functions'
        ELSE 'FAILED: anon can execute ' || string_agg(p.oid::regprocedure::text, ', ') END
 FROM pg_proc p
 WHERE p.pronamespace IN ('public'::regnamespace, 'private'::regnamespace)
   AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
   AND has_function_privilege('anon', p.oid, 'EXECUTE')
-  AND has_schema_privilege('anon', p.pronamespace, 'USAGE');
+  AND has_schema_privilege('anon', p.pronamespace, 'USAGE')
+  AND p.oid::regprocedure::text NOT IN ('open_challenge_link(text,uuid)',
+    'start_challenge_attempt(text)', 'answer_challenge_question(uuid,integer,integer)',
+    'finish_challenge_attempt(uuid)');

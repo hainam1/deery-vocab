@@ -20,7 +20,7 @@ const vilaoEnvironment = (name: string) =>
   name === "GEMINI_BASE_URL" ? DEFAULT_VILAO_BASE_URL : undefined;
 const logger = { warn() {}, error() {} };
 
-test("Vilao remains the default for Free and Pro, without provider fallback", () => {
+test("Vilao remains the default for Free and Pro, with a backup model", () => {
   const gateway = resolveScanGateway(noSecrets);
   assert.equal(gateway.baseUrl, DEFAULT_VILAO_BASE_URL);
   assert.equal(gateway.openAi, true);
@@ -28,7 +28,7 @@ test("Vilao remains the default for Free and Pro, without provider fallback", ()
     assert.deepEqual(resolveScanModelPolicy(tier, gateway, noSecrets), {
       tier,
       primaryModel: DEFAULT_VILAO_MODEL,
-      fallbackModel: null,
+      fallbackModel: "gemini-3.5-flash-lite",
     });
   }
 });
@@ -96,7 +96,7 @@ test("Vilao request uses chat completions, an image data URL and the configured 
   assert.equal(result.model, DEFAULT_VILAO_MODEL);
 });
 
-test("Vilao 503 retry stays on Vilao and retains the two-attempt limit", async () => {
+test("Vilao 503 goes to the backup model on Vilao and retains the two-attempt limit", async () => {
   const gateway = resolveScanGateway(vilaoEnvironment);
   let calls = 0;
   const result = await fetchGeminiModelChain({
@@ -116,7 +116,7 @@ test("Vilao 503 retry stays on Vilao and retains the two-attempt limit", async (
   });
   assert.equal(calls, 2);
   assert.equal(result.upstreamAttempts, 2);
-  assert.equal(result.modelsTried, 1);
+  assert.equal(result.modelsTried, 2);
 });
 
 test("OpenAI JSON fences and token usage map to the scan ledger contract", () => {

@@ -26,6 +26,7 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
   const tasks: Promise<unknown>[] = [];
   const calls: string[] = [];
   const unexpectedCalls: string[] = [];
+  const prompts: string[] = [];
   let handler: ((request: Request) => Promise<Response>) | undefined;
   let tier: "free" | "pro" = "free";
   let cachedResult: unknown = null;
@@ -51,8 +52,14 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
           "Bearer fixture-vilao-key",
         );
         const body = JSON.parse(String(init?.body));
-        assert.equal(body.model, "gemini-3.5-flash-lite");
-        assert.match(body.messages[0].content[0].text, /schema_version/);
+        // The backup model is only asked for a second chance.
+        assert.ok(
+          ["gem/gemini-3.6-flash", "gemini-3.5-flash-lite"].includes(
+            body.model,
+          ),
+        );
+        prompts.push(body.messages[0].content[0].text);
+        assert.match(prompts.at(-1)!, /schema_version/);
         const content = queuedGatewayContents.shift() ?? JSON.stringify({
           schema_version: 2,
           words: [{
@@ -135,7 +142,11 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
     });
     await import("./index.ts");
     assert.ok(handler);
-    const request = (requestId: string) =>
+    const request = (
+      requestId: string,
+      learningLanguage?: unknown,
+      scanTopic?: unknown,
+    ) =>
       new Request("https://scan-test.invalid/functions/v1/gemini-vision-scan", {
         method: "POST",
         headers: {
@@ -145,6 +156,8 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
         body: JSON.stringify({
           image_base64: "/9j/",
           request_id: requestId,
+          learning_language: learningLanguage,
+          scan_topic: scanTopic,
         }),
       });
     for (tier of ["free", "pro"] as const) {
@@ -152,7 +165,7 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
       const response = await handler(request(requestId));
       assert.equal(response.status, 200);
       const body = await response.json();
-      assert.equal(body.model_used, "gemini-3.5-flash-lite");
+      assert.equal(body.model_used, "gem/gemini-3.6-flash");
       assert.equal(body.service_tier, tier);
       assert.equal(body.request_id, requestId);
       assert.equal(body.schema_version, 2);
@@ -227,7 +240,12 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
       partialBody.words.map((word: { word: string }) => word.word),
       ["laptop"],
     );
-    assert.deepEqual(partialBody.words[0].box, { x: 434, y: 389, w: 177, h: 174 });
+    assert.deepEqual(partialBody.words[0].box, {
+      x: 434,
+      y: 389,
+      w: 177,
+      h: 174,
+    });
 
     // Broken JSON from a finished answer is a one-off slip, so it is retried.
     queuedGatewayContents.push('{"schema_version":2,"words":[{"number":1,');
@@ -249,6 +267,69 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
     const retried = await handler(request(crypto.randomUUID()));
     assert.equal(retried.status, 200);
     assert.equal((await retried.json()).words[0].word, "cup");
+
+    // The word follows the language being studied; the meaning stays Vietnamese.
+    for (
+      const [code, expected] of [
+        [undefined, /accurate English name.*IPA/],
+        ["vi", /accurate English name/],
+        ["../x", /accurate English name/],
+        ["ja", /accurate Japanese name.*romaji/],
+        ["zh", /accurate Mandarin Chinese name.*Pinyin/],
+      ] as const
+    ) {
+      await handler(request(crypto.randomUUID(), code));
+      assert.match(prompts.at(-1)!, expected);
+      assert.match(prompts.at(-1)!, /natural Vietnamese meaning/);
+    }
+
+    // A noun reaches the app with its article, and the helper field does not.
+    const box = [100, 100, 500, 500];
+    queuedGatewayContents.push(JSON.stringify({
+      schema_version: 2,
+      words: [{ ...detection("d1", "tasse", box), article: "die" }],
+    }));
+    const german = await handler(request(crypto.randomUUID(), "de"));
+    const [tasse] = (await german.json()).words;
+    assert.equal(tasse.word, "die Tasse");
+    assert.equal("article" in tasse, false);
+
+    // The chosen topic reaches the model, and its topics reach the app.
+    queuedGatewayContents.push(JSON.stringify({
+      schema_version: 2,
+      words: [
+        { ...detection("d1", "beef", box), topic: "food" },
+        { ...detection("d2", "lime", box), topic: "nonsense" },
+      ],
+    }));
+    const dish = await handler(request(crypto.randomUUID(), "en", "food"));
+    const dishBody = await dish.json();
+    assert.equal(dishBody.scan_topic, "food");
+    assert.deepEqual(
+      dishBody.words.map((item: { topic?: string }) => item.topic),
+      ["food", undefined],
+    );
+    assert.match(prompts.at(-1)!, /The learner chose what to learn/);
+    assert.doesNotMatch(prompts.at(-1)!, /must be that activity/);
+
+    // Without one, or with one nobody knows, the scan decides by itself.
+    for (const topic of [undefined, "../food"]) {
+      const plain = await handler(request(crypto.randomUUID(), "en", topic));
+      assert.equal("scan_topic" in await plain.json(), false);
+      assert.match(prompts.at(-1)!, /First decide what the photo is mainly/);
+      assert.match(prompts.at(-1)!, /must be that activity/);
+    }
+
+    // Words in the wrong script are dropped; the readable one stays.
+    queuedGatewayContents.push(JSON.stringify({
+      schema_version: 2,
+      words: [detection("d1", "cup", box), detection("d2", "椅子", box)],
+    }));
+    const chinese = await handler(request(crypto.randomUUID(), "zh"));
+    assert.deepEqual(
+      (await chinese.json()).words.map((item: { word: string }) => item.word),
+      ["椅子"],
+    );
 
     const beforeUnauthorized = calls.length;
     const unauthorized = await handler(

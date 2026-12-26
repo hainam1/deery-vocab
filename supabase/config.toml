@@ -337,6 +337,19 @@ skip_nonce_check = false
 # If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
 email_optional = false
 
+# Both stay off until the project has its own keys: docs/release/SOCIAL_SIGN_IN.md
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+
+[auth.external.facebook]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_FACEBOOK_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_FACEBOOK_SECRET)"
+# Accounts opened with a phone number have no email to share.
+email_optional = true
+
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS, EIP-4361) standard.
 # You can configure "web3" rate limit in the [auth.rate_limit] section and set up [auth.captcha] if self-hosting.
 [auth.web3.solana]
@@ -394,6 +407,16 @@ verify_jwt = false
 # Internal database webhook/Cron requests use a dedicated trigger secret. The
 # function rejects user JWTs and remains fail-closed until C4D wires a provider.
 [functions.chat-translation-worker]
+verify_jwt = false
+
+# Reports from Settings. The handler checks the user JWT with Supabase Auth before
+# it stores or mails anything, for the same reason as the scan function above.
+[functions.send-feedback]
+verify_jwt = false
+
+# Records a word nobody has asked for yet. The handler checks the user JWT itself,
+# for the same reason as the scan function above.
+[functions.word-audio]
 verify_jwt = false
 
 # [edge_runtime.secrets]

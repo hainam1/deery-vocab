@@ -66,6 +66,9 @@ export interface SupabaseScanLedgerStoreOptions {
   readonly now?: () => Date;
 }
 
+/** The person already scanned as many photos as one day allows. */
+export class ScanDailyLimitError extends Error {}
+
 export class ScanLedgerUnavailableError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -223,6 +226,13 @@ export function createSupabaseScanLedgerStore(
         );
         return parseReservation(await response.json());
       } catch (error) {
+        if (
+          error instanceof ScanLedgerUnavailableError &&
+          error.cause instanceof Error &&
+          error.cause.message.includes("scan_daily_limit")
+        ) {
+          throw new ScanDailyLimitError("Daily scan limit reached");
+        }
         if (error instanceof ScanLedgerUnavailableError) throw error;
         throw new ScanLedgerUnavailableError(
           "Scan ledger reservation failed",

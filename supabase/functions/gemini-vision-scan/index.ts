@@ -8,15 +8,34 @@ declare namespace EdgeRuntime {
 
 import {
   buildGenerationConfig,
-  fetchGeminiModelChain,
   GeminiChainError,
   GeminiCircuitOpenError,
   normalizeDetectedWordFields,
 } from "./gemini_client.ts";
 import { createSupabaseGeminiHealthStore } from "./gemini_model_health.ts";
-import { ImagePayloadError, parseScanPayload } from "./image_payload.ts";
+import { fetchWithSpareKeys, resolveScanApiKeys } from "./key_failover.ts";
+import {
+  imageMimeType,
+  ImagePayloadError,
+  parseScanPayload,
+} from "./image_payload.ts";
+import {
+  describeActivityPhrases,
+  describeWordFields,
+  exampleWordFields,
+  type LearningLanguageCode,
+  toLearnerWord,
+} from "./learning_language.ts";
+import {
+  describeScanFocus,
+  describeWordTopic,
+  type ScanTopic,
+  withKnownTopic,
+  WORD_TOPIC_IDS,
+} from "./scan_topic.ts";
 import {
   createSupabaseScanLedgerStore,
+  ScanDailyLimitError,
   ScanLedgerUnavailableError,
   type ScanReservation,
 } from "./scan_ledger.ts";
@@ -56,7 +75,7 @@ import {
   requireCapability,
 } from "../_shared/entitlements.ts";
 
-const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+const SCAN_API_KEYS = resolveScanApiKeys((name) => Deno.env.get(name));
 const SCAN_GATEWAY = resolveScanGateway((name) => Deno.env.get(name));
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -125,6 +144,11 @@ const RESPONSE_SCHEMA = {
             description:
               "For kind part, the immutable ID of its returned object parent; otherwise null.",
           },
+          article: { type: "STRING", nullable: true },
+          gender: { type: "STRING", nullable: true },
+          plural: { type: "STRING", nullable: true },
+          phrase: { type: "BOOLEAN", nullable: true },
+          topic: { type: "STRING", enum: WORD_TOPIC_IDS, nullable: true },
           word: { type: "STRING" },
           phonetic: { type: "STRING" },
           meaning_vi: { type: "STRING" },
@@ -144,17 +168,22 @@ const RESPONSE_SCHEMA = {
   required: ["schema_version", "words"],
 };
 
-const PROMPT =
-  `Identify up to ${MAX_WORDS} of the clearest, most distinct, and most useful primary objects for vocabulary learning in the image.
+function buildPrompt(
+  code: LearningLanguageCode,
+  topic: ScanTopic | null,
+): string {
+  return `Identify up to ${MAX_WORDS} of the clearest, most distinct, and most useful things for vocabulary learning in the image.
 
-Accurately identify the true, complete root object (vật thể gốc) itself. Focus on concrete, standalone real-world objects rather than vague background surfaces, walls, floors, reflections, shadows, decorative patterns, textures, or disconnected sub-fragments.
+${describeScanFocus(topic)}
 
 If multiple objects of the same type are present, select only the single clearest representative. Do not return duplicate vocabulary items.
 
 Assign each selected object a unique sequential number using the field \`number\`, starting from \`1\` and continuing in order (\`1, 2, 3, ...\`) with no duplicates or skipped numbers.
 
-For each object, return: its \`number\`; a natural and accurate English name for the root object, lowercase and normally singular; its IPA pronunciation; an accurate, natural Vietnamese meaning that strictly matches the actual root object shown; and its 2D bounding box in \`box_2d\`.
-
+For each object, return: its \`number\`; ${
+    describeWordFields(code)
+  }. In \`meaning_vi\`, an accurate, natural Vietnamese meaning that strictly matches the actual root object shown. In \`box_2d\`, its 2D bounding box. ${describeWordTopic()}
+${topic ? "" : `\n${describeActivityPhrases(code)}\n`}
 Use the most specific object name supported by the visual evidence, but do not infer or guess any subtype, brand, function, or characteristic that is not clearly visible in the image.
 
 Bounding box coordinates in \`box_2d\` must be an array of 4 INTEGERS [ymin, xmin, ymax, xmax] normalized from 0 to 1000 relative to the full image height and width (0 is top/left, 1000 is bottom/right).
@@ -174,6 +203,7 @@ Before returning each box, independently verify all four edges:
 - xmax must touch the rightmost pixel of the object.
 
 Return valid JSON only, with no additional explanation, and never return more than ${MAX_WORDS} elements in the \`words\` array.`;
+}
 
 function logSuspiciousBoxes(words: unknown[], scanId: string) {
   words.forEach((item, index) => {
@@ -234,7 +264,14 @@ function keepReadableDetections<T>(words: readonly T[]): T[] {
   });
 }
 
-async function hasReadableDetection(response: Response): Promise<boolean> {
+function readDetection(raw: unknown, code: LearningLanguageCode): unknown {
+  return withKnownTopic(toLearnerWord(code, normalizeDetectedWordFields(raw)));
+}
+
+async function hasReadableDetection(
+  response: Response,
+  code: LearningLanguageCode,
+): Promise<boolean> {
   if (!await isUsableScanGatewayResponse(response.clone())) return false;
   let finishReason: unknown;
   try {
@@ -242,7 +279,8 @@ async function hasReadableDetection(response: Response): Promise<boolean> {
     finishReason = answer.finishReason;
     const words = JSON.parse(answer.rawText)?.words;
     return !Array.isArray(words) ||
-      keepReadableDetections(words.map(normalizeDetectedWordFields)).length > 0;
+      keepReadableDetections(words.map((word) => readDetection(word, code)))
+          .length > 0;
   } catch {
     // A finished answer with broken JSON is worth one retry. An answer cut off
     // by the token limit would only be cut off again.
@@ -354,7 +392,7 @@ Deno.serve(async (req) => {
       (name) => Deno.env.get(name),
     );
 
-    if (!GEMINI_API_KEY) {
+    if (SCAN_API_KEYS.length === 0) {
       return new Response(
         JSON.stringify({
           error: "server_misconfigured",
@@ -427,25 +465,28 @@ Deno.serve(async (req) => {
       reservation,
     };
 
-    const geminiResult = await fetchGeminiModelChain({
-      apiKey: GEMINI_API_KEY,
+    const prompt = buildPrompt(payload.learningLanguage, payload.scanTopic);
+    const geminiResult = await fetchWithSpareKeys({
+      apiKeys: SCAN_API_KEYS,
       scanId,
       modelPolicy,
       createRequestBody: (model) =>
         SCAN_GATEWAY.openAi
           ? buildOpenAiRequestBody(
             model,
-            `${PROMPT}\n\nReturn this JSON contract: {"schema_version":${HIERARCHY_SCHEMA_VERSION},"words":[{"number":1,"id":"d1","kind":"object","parent_id":null,"word":"cup","phonetic":"/kʌp/","meaning_vi":"cái cốc","box_2d":[0,0,1000,1000]}]}. The item is only a format example, not an object to invent. Use {"schema_version":${HIERARCHY_SCHEMA_VERSION},"words":[]} when no object is identifiable.`,
+            `${prompt}\n\nReturn this JSON contract: {"schema_version":${HIERARCHY_SCHEMA_VERSION},"words":[{"number":1,"id":"d1","kind":"object","parent_id":null,"phrase":false,${
+              exampleWordFields(payload.learningLanguage)
+            },"meaning_vi":"cái ghế","topic":"living","box_2d":[0,0,1000,1000]}]}. The item is only a format example, not an object to invent. Use {"schema_version":${HIERARCHY_SCHEMA_VERSION},"words":[]} when no object is identifiable.`,
             payload.imageBase64,
           )
           : ({
             contents: [
               {
                 parts: [
-                  { text: PROMPT },
+                  { text: prompt },
                   {
                     inline_data: {
-                      mime_type: "image/jpeg",
+                      mime_type: imageMimeType(payload.imageBase64),
                       data: payload.imageBase64,
                     },
                   },
@@ -458,7 +499,8 @@ Deno.serve(async (req) => {
       scheduleBackgroundTask: (task) => EdgeRuntime.waitUntil(task),
       apiBaseUrl: SCAN_GATEWAY.openAi ? undefined : SCAN_GATEWAY.baseUrl,
       openAiBaseUrl: SCAN_GATEWAY.openAi ? SCAN_GATEWAY.baseUrl : undefined,
-      validateSuccessfulResponse: hasReadableDetection,
+      validateSuccessfulResponse: (response) =>
+        hasReadableDetection(response, payload.learningLanguage),
     });
     const {
       response: geminiRes,
@@ -625,7 +667,11 @@ Deno.serve(async (req) => {
       if (parsed && Array.isArray(parsed.words)) {
         parsed = {
           ...parsed,
-          words: parsed.words.map(normalizeDetectedWordFields),
+          words: parsed.words
+            .map((word: unknown) =>
+              readDetection(word, payload.learningLanguage)
+            )
+            .filter((word: unknown) => word !== null),
         };
       }
       const normalized = normalizeVersion2Hierarchy(parsed);
@@ -691,6 +737,7 @@ Deno.serve(async (req) => {
       request_id: payload.clientRequestId,
       model_used: model,
       service_tier: entitlements.tier,
+      ...(payload.scanTopic ? { scan_topic: payload.scanTopic } : {}),
       ranking_strategy: hierarchyRankingEnabled
         ? "hierarchy_v2"
         : "legacy_area",
@@ -793,6 +840,18 @@ Deno.serve(async (req) => {
             "Content-Type": "application/json",
             "Retry-After": "3",
           },
+        },
+      );
+    }
+    if (err instanceof ScanDailyLimitError) {
+      return new Response(
+        JSON.stringify({
+          error: "scan_daily_limit",
+          message: "Da dat gioi han quet anh trong ngay",
+        }),
+        {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
       );
     }
