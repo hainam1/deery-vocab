@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/server_error_message.dart';
+import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/ink_card.dart';
@@ -13,8 +14,11 @@ import '../../../friends/presentation/providers/accepted_friends_provider.dart';
 import '../../../friends/presentation/providers/friends_provider.dart';
 import '../../../pet_shop/presentation/providers/shop_provider.dart';
 import '../../../pet_shop/presentation/widgets/pet_stage.dart';
+import '../../../language_profile/domain/entities/language_profile.dart';
 import '../../domain/arena_models.dart';
 import '../providers/arena_provider.dart';
+import '../widgets/arena_games.dart';
+import '../widgets/arena_setup.dart';
 import '../widgets/challenge_sheet.dart';
 import '../../../../core/i18n/tr.dart';
 
@@ -46,6 +50,7 @@ class SoloLobbyScreen extends ConsumerStatefulWidget {
 
 class _SoloLobbyScreenState extends ConsumerState<SoloLobbyScreen> {
   String? _busyId;
+  ArenaGame _game = ArenaGame.quiz;
 
   @override
   void initState() {
@@ -61,13 +66,9 @@ class _SoloLobbyScreenState extends ConsumerState<SoloLobbyScreen> {
   }
 
   Future<void> _challenge(ArenaFriend friend) async {
-    final match = await showChallengeSheet(context, friend);
+    final match = await showChallengeSheet(context, friend, game: _game);
     if (match != null && mounted) {
-      showTopNotification(
-        context,
-        SnackBar(
-            content: Text(tr('Đã gửi lời thách đấu tới {0}.', [friend.name]))),
-      );
+      context.push('/solo-arena/${match.id}');
     }
   }
 
@@ -97,166 +98,200 @@ class _SoloLobbyScreenState extends ConsumerState<SoloLobbyScreen> {
     final open = all.where((match) => !match.isOver).toList()
       ..sort((a, b) => _rank(a).compareTo(_rank(b)));
     final history = all.where((match) => match.isOver).toList();
+    final setup = ref.watch(arenaSetupProvider);
     final balance = ref.watch(shopProvider).valueOrNull?.balance;
 
-    return GraphPaperScaffold(
-      maxContentWidth: 760,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: controller.refresh,
-          child: ListView(
-            key: const Key('arena-lobby'),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    tooltip: tr('Quay lại'),
-                    onPressed: () => context.canPop()
-                        ? context.pop()
-                        : context.go('/friends'),
-                    icon: const Icon(Icons.arrow_back_rounded, size: 28),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      tr('Đấu trường từ vựng'),
-                      style: const TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
+    // Leaving a match opens this page with nothing below it. The back button of
+    // the phone would close the app there.
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/home');
+      },
+      child: GraphPaperScaffold(
+        maxContentWidth: 760,
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: controller.refresh,
+            child: ListView(
+              key: const Key('arena-lobby'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
+                Row(
+                  children: [
+                    const AppBackButton(),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        tr('Đấu trường từ vựng'),
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 6),
+                    if (balance != null) CoinAmount(amount: balance, size: 17),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 200,
+                  child: InkCard(
+                    padding: EdgeInsets.zero,
+                    radius: 22,
+                    borderWidth: 2.5,
+                    clip: true,
+                    child: PetStage(loadout: ref.watch(petLoadoutProvider)),
                   ),
-                  if (balance != null) CoinAmount(amount: balance, size: 17),
+                ),
+                // Above the choices for a new match: an invite waits for an answer.
+                if (open.isNotEmpty) ...[
+                  _Heading(tr('Đang diễn ra')),
+                  for (final match in open)
+                    _MatchTile(
+                      match: match,
+                      busy: _busyId != null,
+                      onOpen: () => context.push('/solo-arena/${match.id}'),
+                      onAccept: () => _run(match.id, () async {
+                        final next =
+                            await controller.respond(match, accept: true);
+                        if (context.mounted) {
+                          context.push('/solo-arena/${next.id}');
+                        }
+                      }),
+                      onDecline: () => _run(
+                        match.id,
+                        () => controller.respond(match, accept: false),
+                      ),
+                      onCancel: () =>
+                          _run(match.id, () => controller.leave(match)),
+                    ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 200,
-                child: InkCard(
-                  padding: EdgeInsets.zero,
-                  radius: 22,
-                  borderWidth: 2.5,
-                  clip: true,
-                  child: PetStage(loadout: ref.watch(petLoadoutProvider)),
+                const SizedBox(height: 16),
+                ArenaSetupPicker(
+                  value: setup,
+                  onChanged: (next) {
+                    ref.read(arenaSetupProvider.notifier).state = next;
+                    if (!_game.availableIn(next.language)) {
+                      setState(() => _game = ArenaGame.quiz);
+                    }
+                  },
                 ),
-              ),
-              const SizedBox(height: 16),
-              StickerButton(
-                key: const Key('arena-practice'),
-                label: tr('Đấu tập với Capy máy'),
-                minHeight: 54,
-                fontSize: 17,
-                expand: true,
-                surfaceColor: AppColors.duoGreen,
-                textColor: Colors.white,
-                borderColor: AppColors.ink,
-                onPressed: _busyId != null
-                    ? null
-                    : () => _run('practice', () async {
-                          final match = await controller.challenge();
-                          if (context.mounted) {
-                            context.push('/solo-arena/${match.id}');
-                          }
-                        }),
-              ),
-              if (matches.hasError && !matches.hasValue) ...[
-                const SizedBox(height: 18),
-                InkCard(
-                  color: const Color(0xFFFFE1DA),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          serverErrorMessage(matches.error!),
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => ref.invalidate(arenaMatchesProvider),
-                        child: Text(tr('Thử lại')),
-                      ),
-                    ],
-                  ),
+                _Heading(tr('Chọn trò chơi'), top: 18),
+                ArenaGamePicker(
+                  value: _game,
+                  language: setup.language,
+                  onChanged: (game) => setState(() => _game = game),
                 ),
-              ],
-              if (open.isNotEmpty) ...[
-                _Heading(tr('Đang diễn ra')),
-                for (final match in open)
-                  _MatchTile(
-                    match: match,
-                    busy: _busyId != null,
-                    onOpen: () => context.push('/solo-arena/${match.id}'),
-                    onAccept: () => _run(match.id, () async {
-                      final next =
-                          await controller.respond(match, accept: true);
-                      if (context.mounted) {
-                        context.push('/solo-arena/${next.id}');
-                      }
-                    }),
-                    onDecline: () => _run(
-                      match.id,
-                      () => controller.respond(match, accept: false),
-                    ),
-                    onCancel: () =>
-                        _run(match.id, () => controller.cancel(match)),
-                  ),
-              ],
-              _Heading(tr('Thách đấu bạn bè')),
-              if (friends.isEmpty)
-                InkCard(
-                  elevation: 0,
-                  color: AppColors.paleGold,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          tr('Kết bạn để thách đấu và cược xu với nhau.'),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => context.go('/friends'),
-                        child: Text(tr('Tìm bạn')),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                for (final friend in friends)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: InkCard(
-                      padding: const EdgeInsets.all(10),
-                      child: Row(
-                        children: [
-                          AppUserAvatar(avatarUrl: friend.avatarUrl, size: 44),
-                          const SizedBox(width: 10),
-                          Expanded(child: _Name(friend.name)),
-                          StickerButton(
-                            key: Key('arena-challenge-${friend.id}'),
-                            label: tr('Thách đấu'),
-                            minHeight: 48,
-                            fontSize: 14,
-                            surfaceColor: AppColors.yellow,
-                            borderColor: AppColors.ink,
-                            onPressed: () => _challenge(friend),
+                const SizedBox(height: 14),
+                StickerButton(
+                  key: const Key('arena-practice'),
+                  label: tr('Đấu tập với Capy máy'),
+                  minHeight: 54,
+                  fontSize: 17,
+                  expand: true,
+                  surfaceColor: AppColors.duoGreen,
+                  borderColor: AppColors.ink,
+                  onPressed: _busyId != null
+                      ? null
+                      : () => _run('practice', () async {
+                            final match = await controller.challenge(
+                                game: _game, setup: setup);
+                            if (context.mounted) {
+                              context.push('/solo-arena/${match.id}');
+                            }
+                          }),
+                ),
+                if (matches.hasError && !matches.hasValue) ...[
+                  const SizedBox(height: 18),
+                  InkCard(
+                    color: const Color(0xFFFFE1DA),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            serverErrorMessage(matches.error!),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
-                        ],
-                      ),
+                        ),
+                        TextButton(
+                          onPressed: () => ref.invalidate(arenaMatchesProvider),
+                          child: Text(tr('Thử lại')),
+                        ),
+                      ],
                     ),
                   ),
-              if (history.isNotEmpty) ...[
-                _Heading(tr('Trận đã đấu')),
-                for (final match in history)
-                  _MatchTile(
-                    match: match,
-                    busy: false,
-                    onOpen: () => context.push('/solo-arena/${match.id}'),
+                ],
+                _Heading(tr('Thách đấu bạn bè')),
+                if (friends.isEmpty)
+                  InkCard(
+                    elevation: 0,
+                    color: AppColors.paleGold,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tr('Kết bạn để thách đấu và cược xu với nhau.'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => context.go('/friends'),
+                          child: Text(tr('Tìm bạn')),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  for (final friend in friends)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: InkCard(
+                        padding: const EdgeInsets.all(10),
+                        child: Row(
+                          children: [
+                            AppUserAvatar(
+                                avatarUrl: friend.avatarUrl, size: 44),
+                            const SizedBox(width: 10),
+                            Expanded(child: _Name(friend.name)),
+                            StickerButton(
+                              key: Key('arena-challenge-${friend.id}'),
+                              label: tr('Thách đấu'),
+                              minHeight: 48,
+                              fontSize: 14,
+                              surfaceColor: AppColors.yellow,
+                              borderColor: AppColors.ink,
+                              onPressed: () => _challenge(friend),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                if (history.isNotEmpty) ...[
+                  _Heading(tr('Trận đã đấu')),
+                  for (final match in history)
+                    _MatchTile(
+                      match: match,
+                      busy: false,
+                      onOpen: () => context.push('/solo-arena/${match.id}'),
+                    ),
+                ],
+                const SizedBox(height: 28),
+                // The licences of the word lists ask for this credit.
+                Text(
+                  '${tr('Từ vựng đấu trường')}\n${tr('Nguồn: Wiktionary, CEFR-J Wordlist và FrequencyWords.')}',
+                  key: const Key('arena-word-sources'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.mutedInk,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -271,12 +306,13 @@ class _SoloLobbyScreenState extends ConsumerState<SoloLobbyScreen> {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+  const _Heading(this.text, {this.top = 24});
   final String text;
+  final double top;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 24, bottom: 10),
+        padding: EdgeInsets.only(top: top, bottom: 10),
         child: Text(
           text,
           style: const TextStyle(
@@ -328,9 +364,8 @@ class _MatchTile extends StatelessWidget {
         ? tr('Muốn thách đấu bạn')
         : switch (match.status) {
             ArenaStatus.waiting => tr('Đang chờ nhận lời'),
-            ArenaStatus.inProgress => match.myFinished
-                ? tr('Đang chờ đối thủ')
-                : tr('Câu {0}/{1}', [match.answered, match.questionCount]),
+            ArenaStatus.inProgress =>
+              tr('Câu {0}/{1}', [match.answered, match.questionCount]),
             ArenaStatus.completed => switch (match.outcome) {
                 ArenaOutcome.win => tr('Thắng'),
                 ArenaOutcome.loss => tr('Thua'),
@@ -357,7 +392,6 @@ class _MatchTile extends StatelessWidget {
           minHeight: 48,
           fontSize: 14,
           surfaceColor: AppColors.duoGreen,
-          textColor: Colors.white,
           borderColor: AppColors.ink,
           onPressed: busy ? null : onAccept,
         ),
@@ -372,7 +406,6 @@ class _MatchTile extends StatelessWidget {
           minHeight: 48,
           fontSize: 14,
           surfaceColor: AppColors.duoGreen,
-          textColor: Colors.white,
           borderColor: AppColors.ink,
           onPressed: onOpen,
         ),
@@ -419,6 +452,15 @@ class _MatchTile extends StatelessWidget {
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                               ),
+                            ),
+                            InkTag(
+                              label: tr(match.game.label),
+                              icon: arenaGameIcon(match.game),
+                            ),
+                            InkTag(
+                              label:
+                                  '${languageLabel(match.setup.language)} · ${tr(match.setup.level.label)}',
+                              color: arenaLevelColor(match.setup.level),
                             ),
                             if (match.opponentScore != null)
                               Text(

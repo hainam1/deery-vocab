@@ -89,7 +89,7 @@ class _PhotoLetterFillScreenState extends State<PhotoLetterFillScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          tr('Nhập từ tiếng Anh của vùng đang được tô sáng.'),
+          tr('Nhập từ vựng của vùng đang được tô sáng.'),
           style: const TextStyle(
               color: AppColors.mutedInk, fontWeight: FontWeight.w700),
         ),
@@ -103,7 +103,6 @@ class _PhotoLetterFillScreenState extends State<PhotoLetterFillScreen> {
             LessonPhotoMarker(
               box: widget.item.boundingBox,
               semanticLabel: tr('Đồ vật cần điền từ'),
-              highlighted: true,
             ),
           ],
         ),
@@ -116,12 +115,14 @@ class _PhotoLetterFillScreenState extends State<PhotoLetterFillScreen> {
           textInputAction: TextInputAction.done,
           autocorrect: false,
           enableSuggestions: false,
+          // iOS would write l’ for l'.
+          smartQuotesType: SmartQuotesType.disabled,
           style: const TextStyle(
             color: AppColors.ink,
             fontWeight: FontWeight.w800,
           ),
           decoration: InputDecoration(
-            labelText: tr('Từ tiếng Anh'),
+            labelText: tr('Từ vựng'),
             hintText: tr('Ví dụ: apple'),
             filled: true,
             fillColor: AppColors.softWhite,
@@ -175,7 +176,7 @@ class _PhotoLetterFillScreenState extends State<PhotoLetterFillScreen> {
                 ? AppColors.duoGreen
                 : const Color(0xFFD8D7CF),
             textColor:
-                widget.enabled && valid ? Colors.white : AppColors.mutedInk,
+                widget.enabled && valid ? AppColors.ink : AppColors.mutedInk,
             edgeColor: widget.enabled && valid
                 ? const Color(0xFF3A8F0A)
                 : const Color(0xFFB7B5AC),

@@ -208,6 +208,39 @@ void main() {
     expect(request.uri.path, '/auth/v1/recover');
     expect(request.uri.queryParameters['redirect_to'], redirectUrl);
   });
+
+  for (final (status, body, code) in [
+    (200, '{"external":{"email":true,"facebook":false}}', 'provider_disabled'),
+    (503, '{}', null),
+  ]) {
+    test('không mở trang Facebook khi máy chủ trả $status $body', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = SupabaseClient(
+        'http://${server.address.address}:${server.port}',
+        'sb_publishable_test',
+        authOptions: const AuthClientOptions(
+          pkceAsyncStorage: _MemoryGotrueAsyncStorage(),
+        ),
+      );
+      addTearDown(() async {
+        await client.dispose();
+        await server.close(force: true);
+      });
+
+      final outcome = AuthRepositoryImpl(supabaseClient: client)
+          .signInWithOAuth(OAuthProvider.facebook)
+          .then<Object?>((_) => null, onError: (Object error) => error);
+      final request = await server.first;
+      request.response
+        ..statusCode = status
+        ..write(body);
+      await request.response.close();
+
+      expect(request.uri.path, '/auth/v1/settings');
+      expect(request.headers.value('apikey'), 'sb_publishable_test');
+      expect(((await outcome)! as AuthException).code, code);
+    });
+  }
 }
 
 class _MemoryGotrueAsyncStorage extends GotrueAsyncStorage {

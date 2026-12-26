@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 import 'dart:ui_web' as ui_web;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:web/web.dart' as web;
@@ -25,11 +27,12 @@ class BrowserCameraCaptureSession implements CameraCaptureSession {
   web.HTMLVideoElement? _video;
   List<WebCameraDevice> _devices = const [];
   WebCameraDevice? _selectedDevice;
-  double _aspectRatio = 4 / 3;
+  CameraFacing? _facing;
+  final _aspectRatio = ValueNotifier<double>(4 / 3);
   bool _viewFactoryRegistered = false;
 
   @override
-  double get aspectRatio => _aspectRatio;
+  ValueListenable<double> get aspectRatio => _aspectRatio;
 
   @override
   List<WebCameraDevice> get devices => _devices;
@@ -38,11 +41,17 @@ class BrowserCameraCaptureSession implements CameraCaptureSession {
   WebCameraDevice? get selectedDevice => _selectedDevice;
 
   @override
-  Future<void> initialize({String? deviceId}) async {
+  CameraFacing? get facing => _facing;
+
+  @override
+  Future<void> initialize({
+    String? deviceId,
+    CameraFacing facing = CameraFacing.back,
+  }) async {
     await dispose();
 
     try {
-      var stream = await _openStream(deviceId);
+      var stream = await _openStream(deviceId, facing);
       _stream = stream;
       var devices = await _loadVideoDevices();
       var activeDevice = _resolveActiveDevice(stream, devices, deviceId);
@@ -60,7 +69,7 @@ class BrowserCameraCaptureSession implements CameraCaptureSession {
             regularDevice.deviceId != activeDevice.deviceId) {
           _stopStream(stream);
           _stream = null;
-          stream = await _openStream(regularDevice.deviceId);
+          stream = await _openStream(regularDevice.deviceId, facing);
           _stream = stream;
           devices = await _loadVideoDevices();
           activeDevice = _resolveActiveDevice(
@@ -71,6 +80,7 @@ class BrowserCameraCaptureSession implements CameraCaptureSession {
         }
       }
 
+      final activeFacing = _readFacing(stream);
       final video = web.HTMLVideoElement()
         ..autoplay = true
         ..muted = true
@@ -86,18 +96,28 @@ class BrowserCameraCaptureSession implements CameraCaptureSession {
         // canvas. The preview is display-only, so pointer events must pass
         // through to the capture/close/dropdown controls drawn by Flutter.
         ..pointerEvents = 'none';
+      // People expect a mirror when they look at themselves. The saved picture
+      // is not mirrored, so writing in it stays readable.
+      if (activeFacing == CameraFacing.front) {
+        video.style.transform = 'scaleX(-1)';
+      }
 
       await video.play().toDart;
 
-      final width = video.videoWidth;
-      final height = video.videoHeight;
-      if (width > 0 && height > 0) {
-        _aspectRatio = width / height;
+      void readAspectRatio() {
+        final width = video.videoWidth;
+        final height = video.videoHeight;
+        if (width > 0 && height > 0) _aspectRatio.value = width / height;
       }
 
+      readAspectRatio();
       _video = video;
+      video.onresize = ((web.Event _) {
+        if (identical(_video, video)) readAspectRatio();
+      }).toJS;
       _devices = devices;
       _selectedDevice = activeDevice;
+      _facing = activeFacing;
       _registerViewFactory(video);
     } catch (error) {
       await dispose();
@@ -106,9 +126,20 @@ class BrowserCameraCaptureSession implements CameraCaptureSession {
     }
   }
 
-  Future<web.MediaStream> _openStream(String? deviceId) {
+  Future<web.MediaStream> _openStream(String? deviceId, CameraFacing facing) {
     final videoConstraints = deviceId == null
-        ? true.toJS
+        // All of this is a wish: a computer with one webcam still opens it.
+        // Without a size many phones answer with only 640x480.
+        ? web.MediaTrackConstraints(
+            facingMode: web.ConstrainDOMStringParameters(
+              ideal:
+                  (facing == CameraFacing.back ? 'environment' : 'user').toJS,
+            ),
+            width: web.ConstrainULongRange(ideal: 1280),
+            height: web.ConstrainULongRange(ideal: 960),
+          )
+        // No size here: Chrome can crash the page when it has to resize the
+        // picture of an unusual second webcam.
         : web.MediaTrackConstraints(
             deviceId: web.ConstrainDOMStringParameters(
               exact: deviceId.toJS,
@@ -119,6 +150,20 @@ class BrowserCameraCaptureSession implements CameraCaptureSession {
       audio: false.toJS,
     );
     return web.window.navigator.mediaDevices.getUserMedia(constraints).toDart;
+  }
+
+  CameraFacing? _readFacing(web.MediaStream stream) {
+    final tracks = stream.getVideoTracks().toDart;
+    if (tracks.isEmpty) return null;
+    // Browsers leave this out for most computer webcams.
+    final mode = tracks.first.getSettings().getProperty<JSAny?>(
+          'facingMode'.toJS,
+        );
+    return switch (mode.dartify()) {
+      'environment' => CameraFacing.back,
+      'user' => CameraFacing.front,
+      _ => null,
+    };
   }
 
   Future<List<WebCameraDevice>> _loadVideoDevices() async {
@@ -263,6 +308,7 @@ class BrowserCameraCaptureSession implements CameraCaptureSession {
 
     _devices = const [];
     _selectedDevice = null;
+    _facing = null;
   }
 }
 

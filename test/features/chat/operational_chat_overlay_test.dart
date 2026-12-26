@@ -1,21 +1,35 @@
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:capy_vocab/core/constants/app_colors.dart';
+import 'package:capy_vocab/core/services/social_backend.dart';
 import 'package:capy_vocab/features/ai_scan/presentation/widgets/scan_paper_background.dart';
-import 'package:capy_vocab/features/chat/data/operational_chat_supabase_gateway.dart';
+import 'package:capy_vocab/features/chat/application/operational_chat_coordinator.dart';
+import 'package:capy_vocab/features/chat/data/operational_chat_database.dart';
+import 'package:capy_vocab/features/chat/data/operational_chat_store.dart';
 import 'package:capy_vocab/features/chat/domain/operational_chat.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_overlay.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_correction_panel.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_provider.dart';
+import 'package:capy_vocab/features/language_profile/application/language_profile_store.dart';
+import 'package:capy_vocab/features/language_profile/data/language_profile_repository.dart';
+import 'package:capy_vocab/features/language_profile/domain/entities/language_profile.dart';
+import 'package:capy_vocab/features/language_profile/presentation/language_profile_provider.dart';
 import 'package:capy_vocab/shared/widgets/sticker_button.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'operational_chat_coordinator_test.dart' show Gateway;
 
 const _user = '10000000-0000-0000-0000-000000000001';
 const _friend = '10000000-0000-0000-0000-000000000002';
 const _conversation = '20000000-0000-0000-0000-000000000001';
 
 void main() {
-  final owner = ChatOwner(
-      projectRef: OperationalChatSupabaseGateway.stagingRef, userId: _user);
+  final owner = ChatOwner(projectRef: SocialBackend.stagingRef, userId: _user);
   final conversation = ChatConversation(
     id: _conversation,
     peerId: _friend,
@@ -58,13 +72,22 @@ void main() {
   Widget app({
     ValueChanged<String>? openConversation,
     String viewerNativeLanguageCode = 'vi',
+    GoRouter? router,
+    bool translate = true,
+    OperationalChatCoordinator? coordinator,
+    bool started = true,
+    bool showBubble = true,
+    Widget page = const Text('Trang chủ'),
+    List<Override> overrides = const [],
   }) =>
       ProviderScope(
         overrides: [
           operationalChatEnabledProvider.overrideWithValue(true),
+          operationalChatTranslationEnabledProvider
+              .overrideWithValue(translate),
           operationalChatOwnerProvider.overrideWithValue(owner),
           operationalChatInboxProvider(owner)
-              .overrideWith((_) => Stream.value([conversation])),
+              .overrideWith((_) => Stream.value([if (started) conversation])),
           operationalChatFriendsProvider(owner)
               .overrideWith((_) async => [_friend]),
           operationalChatPeerProfilesProvider(owner)
@@ -76,15 +99,22 @@ void main() {
           operationalChatSourceProvider(owner)
               .overrideWith((_) => Stream.value(viewerNativeLanguageCode)),
           operationalChatStoreProvider(owner).overrideWith((_) async => null),
+          if (coordinator != null)
+            operationalChatCoordinatorProvider
+                .overrideWith((_) async => coordinator),
           operationalChatProfileRefreshProvider(owner)
               .overrideWith((_) async {}),
+          ...overrides,
         ],
-        child: MaterialApp(
-          home: OperationalChatOverlay(
-            openConversation: openConversation,
-            child: const Scaffold(body: Text('Trang chủ')),
-          ),
-        ),
+        child: router != null
+            ? MaterialApp.router(routerConfig: router)
+            : MaterialApp(
+                home: OperationalChatOverlay(
+                  openConversation: openConversation,
+                  showBubble: showBubble,
+                  child: Scaffold(body: page),
+                ),
+              ),
       );
 
   testWidgets(
@@ -108,11 +138,18 @@ void main() {
       find.byKey(const Key('chat-mailbox-frame')),
     );
     expect(frame.padding, const EdgeInsets.all(3));
-    expect((frame.decoration! as BoxDecoration).color, const Color(0xFF3E322E));
+    expect((frame.decoration! as BoxDecoration).color, AppColors.ink);
     expect(frame.child, isA<ClipRRect>());
     expect(find.text('Capy Mây'), findsOneWidget);
     expect(find.text('Bạn học tới đâu rồi?'), findsOneWidget);
     expect(find.text('3'), findsWidgets);
+    final badge = find
+        .ancestor(
+          of: find.byKey(const ValueKey('chat-unread-$_conversation')),
+          matching: find.byType(Container),
+        )
+        .first;
+    expect(tester.getSize(badge).height, lessThan(30));
     await tester.enterText(
         find.byKey(const Key('chat-mailbox-search')), 'không có');
     await tester.pump();
@@ -173,6 +210,23 @@ void main() {
     expect(find.text('Capy Mây'), findsOneWidget);
   });
 
+  testWidgets('only the message itself shows while translation is off',
+      (tester) async {
+    await tester.pumpWidget(app(translate: false));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('operational-chat-bubble')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Capy Mây'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Giữ nguyên 📷 [Ảnh: demo.jpg] như nội dung text.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('dịch'), findsNothing);
+    expect(find.textContaining('Tin gốc'), findsNothing);
+    expect(find.text('Keep 📷 [Image: demo.jpg] as plain text.'), findsNothing);
+  });
+
   testWidgets('external Friends request opens conversation directly in mailbox',
       (tester) async {
     await tester.pumpWidget(app());
@@ -193,6 +247,91 @@ void main() {
     expect(find.text('Capy Mây'), findsOneWidget);
     expect(find.byKey(const Key('chat-compose')), findsOneWidget);
     expect(find.text('Trò chuyện · Staging'), findsNothing);
+  });
+
+  testWidgets('a chat opened from Friends is not reopened by the bubble',
+      (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pump();
+    final mailbox = ProviderScope.containerOf(
+      tester.element(find.text('Trang chủ')),
+    ).read(operationalChatMailboxControllerProvider.notifier);
+    void openFromFriends() => mailbox.open(
+          owner: owner,
+          conversationId: _conversation,
+          peerId: _friend,
+        );
+
+    openFromFriends();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('chat-mailbox-close-conv')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('operational-chat-bubble')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hộp Thư Chat'), findsOneWidget);
+    expect(find.byKey(const Key('chat-compose')), findsNothing);
+
+    // The same friend can still be opened again, even with the box open.
+    openFromFriends();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-compose')), findsOneWidget);
+  });
+
+  testWidgets('system Back leaves the conversation, then the box, then the app',
+      (tester) async {
+    final router = GoRouter(
+      initialLocation: '/below/top',
+      routes: [
+        ShellRoute(
+          builder: (_, __, child) => OperationalChatOverlay(child: child),
+          routes: [
+            GoRoute(
+              path: '/below',
+              builder: (_, __) => const Scaffold(body: Text('Màn dưới')),
+              routes: [
+                GoRoute(
+                  path: 'top',
+                  builder: (_, __) => const Scaffold(body: Text('Trang chủ')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(app(router: router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('operational-chat-bubble')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Capy Mây'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-compose')), findsOneWidget);
+
+    // A dialog above the box keeps its own Back.
+    showDialog<void>(
+      context: tester.element(find.byKey(const Key('chat-compose'))),
+      builder: (_) => const AlertDialog(title: Text('Hộp thoại')),
+    ).ignore();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Hộp thoại'), findsNothing);
+    expect(find.byKey(const Key('chat-compose')), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-compose')), findsNothing);
+    expect(find.text('Hộp Thư Chat'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-mailbox-frame')), findsNothing);
+    expect(find.text('Trang chủ'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Màn dưới'), findsOneWidget);
   });
 
   testWidgets(
@@ -298,7 +437,7 @@ void main() {
     await tester.tap(find.text('Lớp Anh văn A'));
     await tester.pumpAndSettle();
 
-    expect(find.text('4 thành viên · bản dịch theo hồ sơ'), findsOneWidget);
+    expect(find.text('4 thành viên'), findsOneWidget);
     expect(find.text('Capy Mây'), findsOneWidget);
     expect(
         find.byKey(const Key('chat-mailbox-group-read-only')), findsOneWidget);
@@ -309,6 +448,160 @@ void main() {
     expect(find.bySemanticsLabel('Gửi tin nhắn'), findsOneWidget);
     expect(tester.takeException(), isNull);
     semantics.dispose();
+  });
+
+  testWidgets('sending keeps the field ready and Enter sends on a computer',
+      (tester) async {
+    final gateway = Gateway();
+    late OperationalChatDatabase local;
+    late OperationalChatStore store;
+    late OperationalChatCoordinator coordinator;
+    await tester.runAsync(() async {
+      sqfliteFfiInit();
+      local = OperationalChatDatabase(
+          factory: databaseFactoryFfi, path: inMemoryDatabasePath);
+      store = OperationalChatStore(database: await local.open(), owner: owner);
+      await store.cacheConversation(conversation);
+      coordinator = OperationalChatCoordinator(
+          store: store,
+          remote: gateway,
+          isCurrentSession: () => true,
+          networkAvailable: () async => true,
+          cachedSourceLanguageCode: () => 'vi');
+    });
+    Future<List<String>> written() async => [
+          for (final m
+              in (await tester.runAsync(() => store.messages(_conversation)))!)
+            m.rawText
+        ];
+    Future<void> settle() async {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await tester.pump();
+    }
+
+    await tester.pumpWidget(app(translate: false, coordinator: coordinator));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('operational-chat-bubble')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Capy Mây'));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('chat-compose'));
+    final focus = tester.widget<TextField>(field).focusNode!;
+
+    await tester.enterText(field, 'Tin một');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('chat-send')));
+    await settle();
+    expect(focus.hasFocus, isTrue);
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+
+    await tester.enterText(field, 'Tin hai');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle();
+    expect(await written(), ['Tin một', 'Tin hai']);
+    expect(focus.hasFocus, isTrue);
+
+    // Shift+Enter, and an Enter that accepts a word being composed, do not send.
+    await tester.enterText(field, 'Tin ba');
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+        text: 'にほん',
+        selection: TextSelection.collapsed(offset: 3),
+        composing: TextRange(start: 0, end: 3)));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle();
+    expect(await written(), hasLength(2));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      await coordinator.dispose();
+      await store.dispose();
+      await local.close();
+    });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('a first chat loads a missing profile and names what is wrong',
+      (tester) async {
+    final gateway = Gateway();
+    final languages = MemoryLanguageProfileStore();
+    final server = _Profiles();
+    late OperationalChatDatabase local;
+    late OperationalChatStore store;
+    late OperationalChatCoordinator coordinator;
+    await tester.runAsync(() async {
+      sqfliteFfiInit();
+      local = OperationalChatDatabase(
+          factory: databaseFactoryFfi, path: inMemoryDatabasePath);
+      store = OperationalChatStore(database: await local.open(), owner: owner);
+      coordinator = OperationalChatCoordinator(
+          store: store,
+          remote: gateway,
+          isCurrentSession: () => true,
+          networkAvailable: () async => true,
+          cachedSourceLanguageCode: () =>
+              languages.profileFor(_user)?.nativeLanguageCode);
+    });
+    final opened = <String>[];
+    await tester.pumpWidget(app(
+      started: false,
+      coordinator: coordinator,
+      openConversation: opened.add,
+      overrides: [
+        currentLanguageProfileUserIdProvider.overrideWithValue(_user),
+        languageProfileStoreProvider.overrideWithValue(languages),
+        languageProfileRepositoryProvider.overrideWithValue(server),
+      ],
+    ));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('operational-chat-bubble')));
+    await tester.pumpAndSettle();
+    Future<void> tryToChat() async {
+      ScaffoldMessenger.of(tester.element(find.text('Capy Mây')))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Capy Mây'));
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump();
+      }
+    }
+
+    await tryToChat();
+    expect(find.text('Cần cấu hình ngôn ngữ trong Cài đặt.'), findsOneWidget);
+
+    server.offline = true;
+    await tryToChat();
+    expect(find.text('Chưa kết nối được. Kiểm tra mạng rồi thử lại.'),
+        findsOneWidget);
+    expect(gateway.opens, 0);
+
+    // The profile now exists on the server; no restart is needed.
+    server
+      ..offline = false
+      ..profile = const LanguageProfile(
+          userId: _user, nativeLanguageCode: 'vi', learningLanguageCode: 'en');
+    gateway.denyOpen = true;
+    await tryToChat();
+    expect(find.textContaining('hai bạn cần đang là bạn bè'), findsOneWidget);
+
+    gateway.denyOpen = false;
+    await tryToChat();
+    expect(gateway.opens, 2);
+    expect(opened, hasLength(1));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      await coordinator.dispose();
+      await store.dispose();
+      await local.close();
+    });
   });
 
   testWidgets('mailbox exposes the social group creator with accepted friends',
@@ -344,6 +637,82 @@ void main() {
     expect(find.byKey(const Key('chat-mailbox-search')), findsOneWidget);
     expect(find.byKey(const Key('chat-ai-card')), findsNothing);
     expect(find.byKey(const Key('chatbot-window')), findsNothing);
+  });
+
+  testWidgets(
+      'a desktop window keeps a larger bubble in the bottom right corner',
+      (tester) async {
+    tester.view.physicalSize = const Size(1920, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final bubble = find.byKey(const Key('operational-chat-bubble'));
+    const corner = Rect.fromLTWH(1920 - 20 - 64, 1000 - 20 - 64, 64, 64);
+    expect(tester.getRect(bubble), corner);
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.drag(bubble, const Offset(-600, -300));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(bubble), corner);
+
+    await tester.tap(bubble);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-mailbox-search')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [390.0, 1920.0]) {
+    testWidgets('scrolling tucks the bubble into the edge at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(
+        page: ListView(children: const [SizedBox(height: 4000)]),
+      ));
+      await tester.pumpAndSettle();
+      final bubble = find.byKey(const Key('operational-chat-bubble'));
+      expect(tester.getRect(bubble).right, lessThan(width),
+          reason: 'an unread message brings it out');
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(bubble).left, width - 30);
+
+      // What is left of it still opens the chat.
+      await tester.tapAt(Offset(width - 15, tester.getCenter(bubble).dy));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-mailbox-search')), findsOneWidget);
+    });
+  }
+
+  testWidgets('on a desktop the quiet bubble rests beside the page',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(started: false));
+    await tester.pumpAndSettle();
+    final bubble = find.byKey(const Key('operational-chat-bubble'));
+    expect(tester.getRect(bubble).left, 1280 - 30);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(Offset(1270, tester.getCenter(bubble).dy));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(bubble).right, 1280);
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(bubble).left, 1280 - 30);
+  });
+
+  testWidgets('pages with buttons in the corner have no bubble',
+      (tester) async {
+    await tester.pumpWidget(app(showBubble: false));
+    await tester.pump();
+    expect(find.byKey(const Key('operational-chat-bubble')), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('bubble can be dragged and docks to the nearest edge',
@@ -442,4 +811,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Capy Mây'), findsNothing);
   });
+}
+
+final class _Profiles implements LanguageProfileRepository {
+  LanguageProfile? profile;
+  bool offline = false;
+
+  @override
+  Future<LanguageProfile?> load(String userId) async {
+    if (offline) throw Exception('offline');
+    return profile;
+  }
+
+  @override
+  Future<void> save(LanguageProfile profile) async => this.profile = profile;
 }

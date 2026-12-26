@@ -535,7 +535,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                                   fontFamily: 'Nunito',
                                   fontSize: 12,
                                   fontWeight: FontWeight.normal,
-                                  color: Color(0xFF7A7A7A),
+                                  color: AppColors.mutedInk,
                                 ),
                                 errorText: errorText,
                                 filled: true,
@@ -648,7 +648,7 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                               fontSize: 12,
                               fontWeight: FontWeight.w900,
                               color: enteredName.trim().isEmpty
-                                  ? const Color(0xFF7A7A7A)
+                                  ? AppColors.mutedInk
                                   : AppColors.ink,
                             ),
                             maxLines: 1,
@@ -669,13 +669,6 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 4, vertical: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            side: const BorderSide(
-                              color: AppColors.ink,
-                              width: 1.8,
-                            ),
                           ),
                           child: Text(
                             tr('Huỷ'),
@@ -722,11 +715,6 @@ class _CustomLabelStyleEditorState extends State<CustomLabelStyleEditor> {
                             backgroundColor: AppColors.mint, // Mint
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              side: const BorderSide(
-                                  color: AppColors.ink, width: 2.0),
-                            ),
                           ),
                         ),
                       ),
@@ -1481,10 +1469,7 @@ class _ColorControl extends StatelessWidget {
                                 ? Icon(
                                     Icons.check_rounded,
                                     size: 18,
-                                    color:
-                                        option.color.computeLuminance() > 0.45
-                                            ? Colors.black
-                                            : Colors.white,
+                                    color: AppColors.readableOn(option.color),
                                   )
                                 : null,
                           ),
@@ -1545,9 +1530,7 @@ class _ColorControl extends StatelessWidget {
                             ? Icon(
                                 Icons.check_rounded,
                                 size: 18,
-                                color: selected.computeLuminance() > 0.45
-                                    ? Colors.black
-                                    : Colors.white,
+                                color: AppColors.readableOn(selected),
                               )
                             : const Icon(
                                 Icons.colorize_rounded,
@@ -1634,7 +1617,6 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
     final currentColor = _currentColor;
     final hexString =
         '#${currentColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
-    final isDark = currentColor.computeLuminance() < 0.5;
 
     return AlertDialog(
       surfaceTintColor: Colors.transparent,
@@ -1706,7 +1688,7 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 1.2,
-                    color: isDark ? Colors.white : Colors.black,
+                    color: AppColors.readableOn(currentColor),
                   ),
                 ),
               ),
@@ -1871,9 +1853,7 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
                                 ? Icon(
                                     Icons.check_rounded,
                                     size: 17,
-                                    color: color.computeLuminance() > 0.45
-                                        ? Colors.black
-                                        : Colors.white,
+                                    color: AppColors.readableOn(color),
                                   )
                                 : null,
                           ),
@@ -1889,12 +1869,7 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
-          style: OutlinedButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            side: const BorderSide(color: AppColors.ink, width: 1.8),
-          ),
+          style: OutlinedButton.styleFrom(),
           child: Text(
             tr('Huỷ'),
             style: const TextStyle(
@@ -1908,10 +1883,6 @@ class _CustomColorPickerDialogState extends State<_CustomColorPickerDialog> {
           key: const Key('confirm-custom-color-button'),
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.mint, // Mint
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(color: AppColors.ink, width: 2.0),
-            ),
           ),
           onPressed: () => Navigator.of(context).pop(currentColor),
           icon: const Icon(Icons.check_rounded, size: 18, color: AppColors.ink),
@@ -2140,24 +2111,6 @@ class _PreviewPainter extends CustomPainter {
       size.height * 0.58,
     );
     final badge = Rect.fromLTWH(card.left, card.top - 7, 24, 14);
-
-    if (style.showBoundingBox) {
-      canvas
-        ..drawRRect(
-          RRect.fromRectAndRadius(box, const Radius.circular(3)),
-          Paint()
-            ..color = style.objectFillColor.withValues(
-              alpha: style.objectFillOpacity,
-            ),
-        )
-        ..drawRRect(
-          RRect.fromRectAndRadius(box, const Radius.circular(3)),
-          Paint()
-            ..color = style.objectBorderColor
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5,
-        );
-    }
 
     paintConnector(
       canvas,

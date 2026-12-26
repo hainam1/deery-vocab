@@ -187,7 +187,8 @@ LessonSourceBuildResult buildLessonSource({
         exclude(LessonSourceExclusionReason.missingBoundingBox);
         continue;
       }
-      final answer = (latest?.correctedWord ?? detection.wordNormalized).trim();
+      // As scanned: "der Stuhl" is misspelled without its capital letter.
+      final answer = (latest?.correctedWord ?? detection.wordRaw).trim();
       final normalizedAnswer = normalizeLessonAnswer(answer);
       if (normalizedAnswer.isEmpty || normalizedAnswer.runes.length > 80) {
         exclude(LessonSourceExclusionReason.invalidAnswer);

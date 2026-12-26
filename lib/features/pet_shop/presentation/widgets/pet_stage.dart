@@ -1,16 +1,24 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
 import '../../../../core/i18n/tr.dart';
+import '../../../../shared/motion/ambient_motion.dart';
+import '../../../../shared/motion/scroll_picture.dart';
+import '../../../../shared/motion/still_picture.dart';
 import '../../domain/shop_models.dart';
+import '../art/accessory_art.dart';
 import '../art/background_art.dart';
+import '../art/companion_art.dart';
+import '../art/ink_canvas.dart';
+import '../art/map_art.dart';
 import '../art/pet_art.dart';
 import '../art/skill_art.dart';
 
 /// An animated pet in its scene. Tap it to see a trick.
 ///
 /// Motion stops completely when the platform asks for reduced animations, and
-/// while the widget is offstage because the ticker follows [TickerMode].
+/// while the widget is out of view, see [AmbientMotion].
 class PetStage extends StatefulWidget {
   const PetStage({
     super.key,
@@ -31,18 +39,14 @@ class PetStage extends StatefulWidget {
   State<PetStage> createState() => _PetStageState();
 }
 
-class _PetStageState extends State<PetStage> with TickerProviderStateMixin {
-  late final Ticker _ticker;
+class _PetStageState extends State<PetStage>
+    with SingleTickerProviderStateMixin, AmbientMotion {
   late final AnimationController _action;
   final _time = ValueNotifier<double>(.6);
 
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker(
-      (elapsed) => _time.value =
-          .6 + elapsed.inMicroseconds / Duration.microsecondsPerSecond,
-    );
     _action = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 720),
@@ -54,26 +58,17 @@ class _PetStageState extends State<PetStage> with TickerProviderStateMixin {
       !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncTicker();
-  }
+  bool get wantsAmbientMotion => widget.animate;
+
+  @override
+  void onAmbientTick(double seconds) => _time.value += seconds;
 
   @override
   void didUpdateWidget(PetStage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _syncTicker();
     if (oldWidget.loadout.toString() != widget.loadout.toString() ||
         (oldWidget.mood != widget.mood && widget.mood == PetMood.happy)) {
       _trick();
-    }
-  }
-
-  void _syncTicker() {
-    if (_canMove && !_ticker.isActive) {
-      _ticker.start();
-    } else if (!_canMove && _ticker.isActive) {
-      _ticker.stop();
     }
   }
 
@@ -83,7 +78,6 @@ class _PetStageState extends State<PetStage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _ticker.dispose();
     _action.dispose();
     _time.dispose();
     super.dispose();
@@ -97,16 +91,18 @@ class _PetStageState extends State<PetStage> with TickerProviderStateMixin {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.animate ? _trick : null,
-        child: RepaintBoundary(
-          child: CustomPaint(
-            painter: _PetStagePainter(
-              loadout: widget.loadout,
-              mood: widget.mood,
-              showBackground: widget.showBackground,
-              time: _time,
-              action: _action,
+        child: ScrollPicture(
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: _PetStagePainter(
+                loadout: widget.loadout,
+                mood: widget.mood,
+                showBackground: widget.showBackground,
+                time: _time,
+                action: _action,
+              ),
+              size: Size.infinite,
             ),
-            size: Size.infinite,
           ),
         ),
       ),
@@ -162,20 +158,49 @@ class _PetStagePainter extends CustomPainter {
       old.showBackground != showBackground;
 }
 
-/// A still thumbnail for grids, so a full shelf costs no per-frame work.
-class ShopItemArt extends StatelessWidget {
-  const ShopItemArt({super.key, required this.item, required this.petId});
+/// One still scene without a pet, for headers and banners.
+class SceneArt extends StatelessWidget {
+  const SceneArt({super.key, required this.backgroundId});
 
-  final ShopItem item;
-
-  /// Accessories are modelled by the pet currently on stage.
-  final String petId;
+  final String backgroundId;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: RepaintBoundary(
+        child: StillPicture(
+          subject: backgroundId,
           child: CustomPaint(
-            painter: _ItemPainter(item, petId),
+            painter: _ScenePainter(backgroundId),
+            size: Size.infinite,
+          ),
+        ),
+      );
+}
+
+class _ScenePainter extends CustomPainter {
+  const _ScenePainter(this.backgroundId);
+  final String backgroundId;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!size.isEmpty) paintBackground(canvas, size, backgroundId, 5.4);
+  }
+
+  @override
+  bool shouldRepaint(_ScenePainter old) => old.backgroundId != backgroundId;
+}
+
+/// A still thumbnail for grids, so a full shelf costs no per-frame work.
+class ShopItemArt extends StatelessWidget {
+  const ShopItemArt({super.key, required this.item});
+
+  final ShopItem item;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: StillPicture(
+          subject: item.id,
+          child: CustomPaint(
+            painter: _ItemPainter(item),
             size: Size.infinite,
           ),
         ),
@@ -183,56 +208,69 @@ class ShopItemArt extends StatelessWidget {
 }
 
 class _ItemPainter extends CustomPainter {
-  const _ItemPainter(this.item, this.petId);
+  const _ItemPainter(this.item);
 
   final ShopItem item;
-  final String petId;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    if (item.category == ShopCategory.background) {
-      paintBackground(canvas, size, item.id, 5.4);
-      return;
+    final ink = InkCanvas(canvas);
+    // Only the item itself: the pet on stage is where it gets worn.
+    switch (item.category) {
+      case ShopCategory.background:
+        paintBackground(canvas, size, item.id, 5.4);
+      case ShopCategory.map:
+        // The upper bend shows the theme's landmark and the trail.
+        paintInMapUnits(canvas, size, 6, () {
+          paintMapGround(canvas, item.id);
+          paintMapLife(canvas, item.id, stillMapTime);
+          paintMapStops(canvas);
+        });
+      case ShopCategory.skill:
+        _framed(canvas, size, const Rect.fromLTWH(-11, -11, 122, 122),
+            () => paintSkill(canvas, item.effect));
+      case ShopCategory.companion:
+        _framed(canvas, size, const Rect.fromLTWH(-50, -50, 100, 100),
+            () => paintBuddy(ink, item.id, const PetPose(time: .6)));
+      case ShopCategory.effect:
+        _framed(canvas, size, const Rect.fromLTWH(-4, -4, 108, 108),
+            () => paintEffectIcon(ink, item.id));
+      case ShopCategory.accessory:
+        final frame = accessoryFrames[item.id];
+        if (frame == null) return;
+        // The minimum keeps a bow tie smaller than a hat.
+        final view = Rect.fromCenter(
+          center: frame.center,
+          width: math.max(frame.width * 1.25, 90),
+          height: math.max(frame.height * 1.3, 90),
+        );
+        _framed(canvas, size, view, () => paintAccessoryIcon(ink, item.id));
+      case ShopCategory.pet:
+        _framed(
+          canvas,
+          size,
+          const Rect.fromLTWH(0, -22, 200, 242),
+          () => paintPet(canvas, petId: item.id, pose: const PetPose(time: .6)),
+        );
     }
-    if (item.category == ShopCategory.skill) {
-      final scale = size.shortestSide * .82 / 100;
-      canvas
-        ..save()
-        ..translate(
-            (size.width - 100 * scale) / 2, (size.height - 100 * scale) / 2)
-        ..scale(scale);
-      paintSkill(canvas, item.effect);
-      canvas.restore();
-      return;
-    }
-    final isPet = item.category == ShopCategory.pet;
-    // Accessories zoom in on the head and neck.
-    final view = isPet
-        ? const Rect.fromLTWH(0, -6, 200, 226)
-        : const Rect.fromLTWH(26, -12, 148, 180);
-    final scale =
-        (size.height / view.height).clamp(0.0, size.width / view.width);
+  }
+
+  /// Fits [view] into the tile, centred.
+  static void _framed(Canvas canvas, Size size, Rect view, VoidCallback paint) {
+    final scale = math.min(size.width / view.width, size.height / view.height);
     canvas
       ..save()
       ..clipRect(Offset.zero & size)
-      ..translate(
-        (size.width - view.width * scale) / 2 - view.left * scale,
-        size.height - view.bottom * scale,
-      )
-      ..scale(scale);
-    paintPet(
-      canvas,
-      petId: isPet ? item.id : petId,
-      pose: const PetPose(time: .6),
-      loadout: isPet ? const {} : {item.slot!: item.id},
-    );
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(scale)
+      ..translate(-view.center.dx, -view.center.dy);
+    paint();
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_ItemPainter old) =>
-      old.item.id != item.id || old.petId != petId;
+  bool shouldRepaint(_ItemPainter old) => old.item.id != item.id;
 }
 
 /// A skill icon for the arena's quick bar.

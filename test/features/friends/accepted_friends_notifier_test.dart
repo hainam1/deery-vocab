@@ -66,11 +66,11 @@ final class FakeAcceptedRepository implements FriendsRepository {
   }
 
   @override
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   }) async =>
-      null;
+      const [];
 
   @override
   Future<FriendDiscoverySettings> getDiscoverySettings() async =>
@@ -162,6 +162,30 @@ void main() {
 
     expect(repository.acceptedRefreshes, 2);
     expect(notifier.state.items.single.profile.id, peerTwoId);
+  });
+
+  test('a change that arrives during a refresh is not lost', () async {
+    final repository = FakeAcceptedRepository();
+    addTearDown(repository.dispose);
+    final stale = repository.refreshBarrier = Completer<void>();
+    final notifier = AcceptedFriendsNotifier(
+      owner: owner,
+      repository: repository,
+      networkAvailable: () async => true,
+    );
+    addTearDown(notifier.dispose);
+    await flushAsync();
+    expect(repository.acceptedRefreshes, 1);
+
+    repository.signals.add(FriendRemoteSignal.changed);
+    repository.signals.add(FriendRemoteSignal.changed);
+    repository.refreshBarrier = null;
+    stale.complete();
+    await flushAsync();
+
+    // One more pass covers every signal that arrived meanwhile.
+    expect(repository.acceptedRefreshes, 2);
+    expect(notifier.state.refreshing, isFalse);
   });
 
   test('revalidates accepted relation then returns canonical conversation id',

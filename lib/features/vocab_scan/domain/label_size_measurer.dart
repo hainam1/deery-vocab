@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/gemini_vision_service.dart';
 import 'label_unit_geometry.dart';
+import '../../../core/utils/word_reading.dart';
 
 enum LabelCardMode { compact, full }
 
@@ -293,13 +294,15 @@ class LabelSizeMeasurer {
           wordSize.height > iconWidth ? wordSize.height : iconWidth;
       lineSizes.add(Size(wordRowWidth, wordRowHeight));
     }
-    if (showPhonetic && word.phonetic.isNotEmpty) {
-      lineSizes.add(
-        _measureText(
-          TextSpan(text: word.phonetic, style: config.phoneticStyle),
-          config.textDirection,
-        ),
-      );
+    if (showPhonetic) {
+      for (final line in readingLines(word.phonetic)) {
+        lineSizes.add(
+          _measureText(
+            TextSpan(text: line, style: config.phoneticStyle),
+            config.textDirection,
+          ),
+        );
+      }
     }
     if (showMeaning && word.meaningVi.isNotEmpty) {
       lineSizes.add(

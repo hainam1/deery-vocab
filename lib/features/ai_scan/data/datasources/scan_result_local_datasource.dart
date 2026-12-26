@@ -10,6 +10,7 @@ import '../../../library/data/local/sqlite_library_store.dart';
 import '../../../library/data/local/sqlite_library_store_factory.dart';
 import '../../../library/domain/library_domain.dart' as library_domain;
 import '../services/scan_image_picker.dart';
+import '../services/scan_image_storage.dart';
 import '../../../../core/i18n/tr.dart';
 
 typedef ScanUserIdProvider = String? Function();
@@ -97,6 +98,8 @@ class ScanResultLocalDataSource implements ScanResultStore {
     );
     final vocabJson = jsonEncode(rawResponse);
     final (width, height) = await _readImageSize(request.imageBytes);
+    final isWebp = isWebpImage(request.imageBytes);
+    final preprocessingVersion = isWebp ? 'scan-webp-v1' : 'scan-jpeg-v1';
     final mediaId = _idGenerator();
     final scanRunId = _idGenerator();
     final photoNoteId = _idGenerator();
@@ -127,12 +130,12 @@ class ScanResultLocalDataSource implements ScanResultStore {
         contentHashSha256: sha256.convert(request.imageBytes).toString(),
         displayRelativePath: _relativeScanPath(request.localPath),
         modelInputRelativePath: _relativeScanPath(request.localPath),
-        mimeType: 'image/jpeg',
+        mimeType: isWebp ? 'image/webp' : 'image/jpeg',
         width: width,
         height: height,
         orientation: 0,
         byteSizeDisplay: request.imageBytes.lengthInBytes,
-        preprocessingVersion: 'scan-jpeg-v1',
+        preprocessingVersion: preprocessingVersion,
         captureSource: request.captureSource == ScanImageSource.camera
             ? library_domain.CaptureSource.camera
             : library_domain.CaptureSource.gallery,
@@ -150,7 +153,7 @@ class ScanResultLocalDataSource implements ScanResultStore {
         serviceTier: request.result.serviceTier,
         promptVersion: 'gemini-vision-hierarchy-v2-20260903',
         responseSchemaVersion: _responseSchemaVersion(rawResponse),
-        preprocessingVersion: 'scan-jpeg-v1',
+        preprocessingVersion: preprocessingVersion,
         rawResponseJson: rawResponse,
         responseHashSha256: sha256.convert(utf8.encode(vocabJson)).toString(),
         status: library_domain.ScanRunStatus.succeeded,

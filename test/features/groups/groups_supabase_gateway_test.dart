@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:capy_vocab/core/services/social_backend.dart';
 import 'package:capy_vocab/features/groups/data/groups_supabase_gateway.dart';
 import 'package:capy_vocab/features/groups/domain/group_models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,9 +64,9 @@ void main() {
         request: request,
       );
     });
-    gateway = GroupsSupabaseGateway.staging(
+    gateway = GroupsSupabaseGateway.connect(
       owner: GroupOwner(
-        projectRef: GroupsSupabaseGateway.stagingRef,
+        projectRef: SocialBackend.stagingRef,
         userId: account,
       ),
       session: session(account),
@@ -179,6 +180,38 @@ void main() {
       {'p_group_id': group},
       {'p_group_id': group},
     ]);
+  });
+
+  test('an invite code is short, can be read again and typed freely', () async {
+    final end = DateTime.now().toUtc().add(const Duration(days: 7));
+    handler = (request) => response(switch (request.url.pathSegments.last) {
+          'request_learning_group_join' => group,
+          'create_learning_group_invite' => {
+              'code': 'ABCDEFGH',
+              'expires_at': end.toIso8601String(),
+            },
+          _ => {'code': null, 'expires_at': end.toIso8601String()},
+        });
+    final made = await gateway.rotateInvite(
+        groupId: group, expiresAt: end, requestId: requestId);
+    expect((made.token, made.text), ('ABCDEFGH', 'ABCD-EFGH'));
+    expect(await gateway.getInvite(group), isNull);
+    handler = (_) => response(null);
+    expect(await gateway.getInvite(group), isNull);
+
+    handler = (_) => response(group);
+    await gateway.requestJoin(
+        inviteToken: ' abcd - efgh ', requestId: requestId);
+    expect(jsonDecode(requests.last.body)['p_invite_token'], 'ABCDEFGH');
+    final asked = requests.length;
+    for (final typed in ['', 'ABCD-EFG', 'ABCD-EFG0', 'ABCD-EFGHJ']) {
+      expect(
+        () => gateway.requestJoin(inviteToken: typed, requestId: requestId),
+        throwsA(isA<GroupException>()),
+        reason: typed,
+      );
+    }
+    expect(requests.length, asked);
   });
 
   test('management mutations use bounded RPC payloads', () async {
@@ -359,6 +392,119 @@ void main() {
         'p_limit': 50,
       },
     ]);
+  });
+
+  test('hard words and reviews', () async {
+    final dueAt = DateTime.now().toUtc().add(const Duration(days: 7));
+    handler = (request) =>
+        request.url.path.endsWith('/list_learning_group_hard_words')
+            ? response([
+                {
+                  'word': 'apple',
+                  'language': 'en',
+                  'wrong_student_count': 3,
+                  'student_count': 5,
+                  'in_dictionary': true,
+                }
+              ])
+            : response(task);
+    final word = (await gateway.listHardWords(group)).single;
+    expect((word.word, word.wrongStudentCount, word.inDictionary),
+        ('apple', 3, true));
+    await gateway.createReview(
+      groupId: group,
+      title: 'Ôn',
+      language: 'en',
+      words: ['apple'],
+      dueAt: dueAt,
+      requestId: requestId,
+    );
+    expect(jsonDecode(requests.last.body), {
+      'p_group_id': group,
+      'p_title': 'Ôn',
+      'p_language': 'en',
+      'p_words': ['apple'],
+      'p_due_at': dueAt.toIso8601String(),
+      'p_request_id': requestId,
+    });
+  });
+
+  test('photo homework', () async {
+    final dueAt = DateTime.now().toUtc().add(const Duration(days: 7));
+    handler = (request) => switch (request.url.pathSegments.last) {
+          'create_learning_group_photo_task' => response(task),
+          'get_learning_group_photo_task' => response({
+              'task_id': task,
+              'topic': 'kitchen',
+              'target_word_count': 10,
+              'due_at': dueAt.toIso8601String(),
+              'open': true,
+              'is_owner': true,
+              'students': [
+                {
+                  'user_id': student,
+                  'display_name': 'Nam',
+                  'word_count': 1,
+                  'words': [
+                    {
+                      'key': '12',
+                      'word': 'cup',
+                      'meaning': 'cái cốc',
+                      'counted': true,
+                    }
+                  ],
+                }
+              ],
+            }),
+          'remind_learning_group_photo_task' => response(3),
+          'set_learning_group_task_deadline' => response(true),
+          _ => response(false),
+        };
+    await gateway.createPhotoTask(
+      groupId: group,
+      title: 'Chụp ảnh',
+      topic: 'kitchen',
+      targetWordCount: 10,
+      dueAt: dueAt,
+      requestId: requestId,
+    );
+    expect(jsonDecode(requests.last.body), {
+      'p_group_id': group,
+      'p_title': 'Chụp ảnh',
+      'p_topic': 'kitchen',
+      'p_target_word_count': 10,
+      'p_due_at': dueAt.toIso8601String(),
+      'p_request_id': requestId,
+    });
+    final homework = await gateway.getPhotoTask(task);
+    expect(homework.students.single.words.single.word, 'cup');
+    expect(homework.missing(homework.students.single), 9);
+    await gateway.markPhotoWord(
+      taskId: task,
+      studentUserId: student,
+      wordKey: '12',
+      counted: false,
+    );
+    expect(jsonDecode(requests.last.body), {
+      'p_task_id': task,
+      'p_student_user_id': student,
+      'p_word_key': '12',
+      'p_counted': false,
+    });
+    expect(await gateway.remindPhotoTask(task), 3);
+    await gateway.setTaskDeadline(taskId: task, dueAt: dueAt.toLocal());
+    expect(jsonDecode(requests.last.body),
+        {'p_task_id': task, 'p_due_at': dueAt.toIso8601String()});
+
+    handler = (_) => response({
+          'code': 'P0001',
+          'message': 'reminded_recently',
+        }, 400);
+    await expectLater(
+      gateway.remindPhotoTask(task),
+      throwsA(isA<GroupException>().having((error) => error.message, 'message',
+          'Bạn vừa nhắc rồi. Một giờ nữa hãy nhắc lại nhé.')),
+    );
   });
 
   test('learning mutations use bounded RPC payloads', () async {

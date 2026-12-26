@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/widgets/app_user_avatar.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_provider.dart';
 import '../../../core/i18n/tr.dart';
@@ -154,9 +155,9 @@ class _OperationalSocialGroupSheetState
         color: AppColors.cream,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(
-          top: BorderSide(color: Color(0xFF3E322E), width: 3),
-          left: BorderSide(color: Color(0xFF3E322E), width: 3),
-          right: BorderSide(color: Color(0xFF3E322E), width: 3),
+          top: BorderSide(color: AppColors.ink, width: 3),
+          left: BorderSide(color: AppColors.ink, width: 3),
+          right: BorderSide(color: AppColors.ink, width: 3),
         ),
       ),
       child: FractionallySizedBox(
@@ -222,12 +223,12 @@ class _OperationalSocialGroupSheetState
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF7A6B63),
+                                  color: AppColors.mutedInk,
                                 ),
                               ),
                               const Text('·',
                                   style: TextStyle(
-                                      color: Color(0xFF7A6B63),
+                                      color: AppColors.mutedInk,
                                       fontWeight: FontWeight.bold)),
                               _StatusBadge(
                                 isArchived: widget.conversation.groupArchived,
@@ -268,19 +269,18 @@ class _OperationalSocialGroupSheetState
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFE6DE),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: const Color(0xFFD32F2F), width: 1.5),
+                      border: Border.all(color: AppColors.redText, width: 1.5),
                     ),
                     child: Row(
                       children: [
                         const Icon(Icons.error_outline_rounded,
-                            color: Color(0xFFD32F2F), size: 18),
+                            color: AppColors.redText, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _error!,
                             style: const TextStyle(
-                              color: Color(0xFFD32F2F),
+                              color: AppColors.redText,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -313,7 +313,7 @@ class _OperationalSocialGroupSheetState
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF7A6B63),
+                        color: AppColors.mutedInk,
                       ),
                     ),
                   ],
@@ -325,8 +325,7 @@ class _OperationalSocialGroupSheetState
                   child: Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
-                      border:
-                          Border.all(color: const Color(0xFF3E322E), width: 2),
+                      border: Border.all(color: AppColors.ink, width: 2),
                     ),
                     child: Material(
                       color: Colors.white,
@@ -341,7 +340,7 @@ class _OperationalSocialGroupSheetState
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(Icons.wifi_off_rounded,
-                                    size: 36, color: Color(0xFF7A6B63)),
+                                    size: 36, color: AppColors.mutedInk),
                                 const SizedBox(height: 8),
                                 Text(
                                   tr('Không tải được danh sách thành viên.'),
@@ -375,7 +374,7 @@ class _OperationalSocialGroupSheetState
                                   tr('Chưa có thông tin thành viên.'),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF7A6B63),
+                                    color: AppColors.mutedInk,
                                   ),
                                 ),
                               ),
@@ -483,7 +482,7 @@ class _OperationalSocialGroupSheetState
       decoration: BoxDecoration(
         color: AppColors.softWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF3E322E), width: 2),
+        border: Border.all(color: AppColors.ink, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -512,10 +511,6 @@ class _OperationalSocialGroupSheetState
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.ink,
-                  side: const BorderSide(color: Color(0xFF3E322E), width: 2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
                 ),
               ),
             ),
@@ -526,21 +521,17 @@ class _OperationalSocialGroupSheetState
                 key: const Key('social-group-close'),
                 onPressed: _working ? null : _close,
                 icon: const Icon(Icons.lock_outline_rounded,
-                    size: 20, color: Color(0xFFD32F2F)),
+                    size: 20, color: AppColors.redText),
                 label: Text(
                   tr('Đóng nhóm'),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
-                    color: Color(0xFFD32F2F),
+                    color: AppColors.redText,
                   ),
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFFFE6DE),
-                  side: const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
                 ),
               ),
             ),
@@ -555,7 +546,7 @@ class _OperationalSocialGroupSheetState
               child: Row(
                 children: [
                   const Icon(Icons.info_outline_rounded,
-                      size: 18, color: Color(0xFF7A6B63)),
+                      size: 18, color: AppColors.mutedInk),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -563,7 +554,7 @@ class _OperationalSocialGroupSheetState
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF7A6B63),
+                        color: AppColors.mutedInk,
                       ),
                     ),
                   ),
@@ -578,21 +569,17 @@ class _OperationalSocialGroupSheetState
                 key: const Key('social-group-leave'),
                 onPressed: _working ? null : _leave,
                 icon: const Icon(Icons.logout_rounded,
-                    size: 20, color: Color(0xFFD32F2F)),
+                    size: 20, color: AppColors.redText),
                 label: Text(
                   tr('Rời nhóm'),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
-                    color: Color(0xFFD32F2F),
+                    color: AppColors.redText,
                   ),
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFFFE6DE),
-                  side: const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
                 ),
               ),
             ),
@@ -655,7 +642,7 @@ class _GroupCompositeAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.mint,
         shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFF3E322E), width: 2),
+        border: Border.all(color: AppColors.ink, width: 2),
       ),
       child: Center(
         child: Text(
@@ -683,47 +670,12 @@ class _MiniAvatar extends StatelessWidget {
   final Color backgroundColor;
 
   @override
-  Widget build(BuildContext context) {
-    final initial = profile.label.trim().isNotEmpty
-        ? profile.label.trim().characters.first.toUpperCase()
-        : '?';
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFF3E322E), width: 1.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: profile.avatarUrl.trim().isEmpty
-          ? Center(
-              child: Text(
-                initial,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.ink,
-                ),
-              ),
-            )
-          : Image.network(
-              profile.avatarUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Center(
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ),
-            ),
-    );
-  }
+  Widget build(BuildContext context) => AppUserAvatar(
+        avatarUrl: profile.avatarUrl,
+        size: size,
+        backgroundColor: backgroundColor,
+        borderWidth: 1.5,
+      );
 }
 
 class _SocialMemberAvatar extends StatelessWidget {
@@ -732,36 +684,11 @@ class _SocialMemberAvatar extends StatelessWidget {
   final ChatPeerProfile profile;
 
   @override
-  Widget build(BuildContext context) {
-    final fallback = Center(
-      child: Text(
-        profile.label.characters.first.toUpperCase(),
-        style: const TextStyle(
-          fontWeight: FontWeight.w900,
-          color: AppColors.ink,
-          fontSize: 16,
-        ),
-      ),
-    );
-
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFF3E322E), width: 1.5),
-        color: AppColors.softWhite,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: profile.avatarUrl.trim().isEmpty
-          ? fallback
-          : Image.network(
-              profile.avatarUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => fallback,
-            ),
-    );
-  }
+  Widget build(BuildContext context) => AppUserAvatar(
+        avatarUrl: profile.avatarUrl,
+        size: 40,
+        borderWidth: 1.5,
+      );
 }
 
 class _RoleBadge extends StatelessWidget {
@@ -782,7 +709,7 @@ class _RoleBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF3E322E), width: 1.2),
+        border: Border.all(color: AppColors.ink, width: 1.2),
       ),
       child: Text(
         label,
@@ -809,12 +736,12 @@ class _StatusBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFFFFE6DE),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFD32F2F), width: 1),
+          border: Border.all(color: AppColors.redText, width: 1),
         ),
         child: Text(
           tr('Đã đóng'),
           style: const TextStyle(
-            color: Color(0xFFD32F2F),
+            color: AppColors.redText,
             fontSize: 11,
             fontWeight: FontWeight.w800,
           ),
@@ -945,7 +872,7 @@ class _RenameGroupDialogState extends State<_RenameGroupDialog> {
       backgroundColor: AppColors.softWhite,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFF3E322E), width: 2.5),
+        side: const BorderSide(color: AppColors.ink, width: 2.5),
       ),
       title: Row(
         children: [
@@ -980,12 +907,11 @@ class _RenameGroupDialogState extends State<_RenameGroupDialog> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide:
-                      const BorderSide(color: Color(0xFF3E322E), width: 1.5),
+                      const BorderSide(color: AppColors.ink, width: 1.5),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: Color(0xFF3E322E), width: 2),
+                  borderSide: const BorderSide(color: AppColors.ink, width: 2),
                 ),
               ),
             ),
@@ -995,7 +921,7 @@ class _RenameGroupDialogState extends State<_RenameGroupDialog> {
                 child: Text(
                   tr('Tên mới phải khác tên nhóm hiện tại.'),
                   style:
-                      const TextStyle(fontSize: 12, color: Color(0xFF7A6B63)),
+                      const TextStyle(fontSize: 12, color: AppColors.mutedInk),
                 ),
               ),
           ],
@@ -1019,10 +945,6 @@ class _RenameGroupDialogState extends State<_RenameGroupDialog> {
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.mint,
             foregroundColor: AppColors.ink,
-            side: const BorderSide(color: Color(0xFF3E322E), width: 1.5),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
           ),
           child: Text(tr('Lưu'),
               style:
@@ -1060,7 +982,7 @@ class _DestructiveConfirmDialogState extends State<_DestructiveConfirmDialog> {
       backgroundColor: AppColors.softWhite,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFF3E322E), width: 2.5),
+        side: const BorderSide(color: AppColors.ink, width: 2.5),
       ),
       title: Row(
         children: [
@@ -1071,7 +993,7 @@ class _DestructiveConfirmDialogState extends State<_DestructiveConfirmDialog> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(Icons.warning_amber_rounded,
-                color: Color(0xFFD32F2F), size: 24),
+                color: AppColors.redText, size: 24),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1115,12 +1037,8 @@ class _DestructiveConfirmDialogState extends State<_DestructiveConfirmDialog> {
             style: const TextStyle(fontWeight: FontWeight.w900),
           ),
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFD32F2F),
+            backgroundColor: AppColors.redText,
             foregroundColor: Colors.white,
-            side: const BorderSide(color: Color(0xFF3E322E), width: 1.5),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
           ),
         ),
       ],

@@ -54,14 +54,18 @@ final class LibraryMediaRecoveryService {
   const LibraryMediaRecoveryService({
     required ReferencedMediaPathsLoader loadReferencedPaths,
     required LibraryMediaRecoveryStore store,
+    ReferencedMediaPathsLoader? loadCloudBackedPaths,
   })  : _loadReferencedPaths = loadReferencedPaths,
+        _loadCloudBackedPaths = loadCloudBackedPaths,
         _store = store;
 
   final ReferencedMediaPathsLoader _loadReferencedPaths;
   final LibraryMediaRecoveryStore _store;
+  final ReferencedMediaPathsLoader? _loadCloudBackedPaths;
 
   Future<LibraryMediaIntegrityReport> audit() => LibraryMediaIntegrityAuditor(
         loadReferencedPaths: _loadReferencedPaths,
+        loadCloudBackedPaths: _loadCloudBackedPaths,
         inventory: _store,
       ).audit();
 

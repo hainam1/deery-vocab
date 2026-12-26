@@ -3,119 +3,72 @@ import 'package:capy_vocab/features/mini_games/domain/lesson_game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test(
-      'sequential mode matches every photo before filling and round trips markers',
-      () {
-    const builder = LessonQuestionBuilder();
-    final items = [
-      _item('apple', photoNoteId: 'one'),
-      _item('cup', photoNoteId: 'one'),
-      _item('book', photoNoteId: 'two')
-    ];
-    var mastery = LessonMasteryState.initial(items.map((item) => item.id));
-    final first = builder.next(
-            mastery: mastery,
-            items: items,
-            questionId: 'first',
-            preference: LessonGamePreference.sequential)!
-        as BuiltPhotoOrderQuestion;
-    mastery = applyLessonAttempt(
-            mastery,
-            gradePhotoOrder(
-                first.question,
-                PhotoOrderSubmission(
-                    attemptId: 'a',
-                    questionId: first.id,
-                    itemIdByMarker: {
-                      for (final target in first.question.targets)
-                        target.marker: target.itemId
-                    })),
-            requireBothGames: true)
-        .state;
-    expect(mastery.completedCount, 0);
-    final second = builder.next(
-            mastery: mastery,
-            items: items,
-            questionId: 'second',
-            preference: LessonGamePreference.sequential)!
-        as BuiltPhotoOrderQuestion;
-    expect(second.itemIds, ['book']);
-    mastery = applyLessonAttempt(
-            mastery,
-            gradePhotoOrder(
-                second.question,
-                PhotoOrderSubmission(
-                    attemptId: 'b',
-                    questionId: second.id,
-                    itemIdByMarker: {1: 'book'})),
-            requireBothGames: true)
-        .state;
-    final fill = builder.next(
-            mastery: mastery,
-            items: items,
-            questionId: 'fill',
-            preference: LessonGamePreference.sequential)!
-        as BuiltPhotoMultiFillQuestion;
-    expect(fill.itemIds, first.itemIds);
-    final restored =
-        builder.decode(fill.encode()) as BuiltPhotoMultiFillQuestion;
-    expect(restored.itemIds, fill.itemIds);
-    expect(restored.question.targets.map((target) => target.marker), [1, 2]);
-  });
-
   const builder = LessonQuestionBuilder();
 
-  test('prefers a 2 to 4 target order question from one photo', () {
+  test('a game sequence fills up to four numbered objects of one photo', () {
     final items = [
-      _item('single', photoNoteId: 'photo-a'),
-      _item('one', photoNoteId: 'photo-b'),
-      _item('two', photoNoteId: 'photo-b'),
-      _item('three', photoNoteId: 'photo-b'),
-      _item('four', photoNoteId: 'photo-b'),
-      _item('five', photoNoteId: 'photo-b'),
+      for (final id in ['one', 'two', 'three', 'four', 'five'])
+        _item(id, photoNoteId: 'photo-a'),
+      _item('other', photoNoteId: 'photo-b'),
+    ];
+    final asked = <List<String>>[];
+    var mastery = LessonMasteryState.initial(items.map((item) => item.id));
+    while (!mastery.isComplete) {
+      final question = builder.next(
+        mastery: mastery,
+        items: items,
+        questionId: 'question-${asked.length}',
+        gameSequence: true,
+      )! as BuiltPhotoMultiFillQuestion;
+      asked.add(question.itemIds);
+      expect(
+        question.question.targets.map((target) => target.marker),
+        [for (var i = 1; i <= question.itemIds.length; i++) i],
+      );
+      mastery = applyLessonAttempt(
+        mastery,
+        _correct('attempt-${asked.length}', question.itemIds),
+        allOrNothing: true,
+      ).state;
+    }
+    expect(asked, [
+      ['one', 'two', 'three', 'four'],
+      ['five'],
+      ['other'],
+    ]);
+  });
+
+  test('a game sequence leaves out words that are already mastered', () {
+    final items = [
+      for (final id in ['one', 'two', 'three'])
+        _item(id, photoNoteId: 'photo-a'),
     ];
     final question = builder.next(
-      mastery: LessonMasteryState.initial(items.map((item) => item.id)),
+      mastery: LessonMasteryState(
+        itemIds: ['one', 'two', 'three'],
+        pendingQueue: ['three', 'one'],
+        masteredItemIds: ['two'],
+      ),
       items: items,
       questionId: 'question-1',
+      gameSequence: true,
     );
-
-    expect(question, isA<BuiltPhotoOrderQuestion>());
-    expect(question!.itemIds, ['one', 'two', 'three', 'four']);
-    final order = (question as BuiltPhotoOrderQuestion).question;
-    expect(order.targets.map((target) => target.marker), [1, 2, 3, 4]);
+    expect(question!.itemIds, ['one', 'three']);
   });
 
-  test('uses letter fill for an isolated pending item', () {
-    final items = [_item('apple', photoNoteId: 'photo-a', answer: 'Apple')];
-    final question = builder.next(
-      mastery: LessonMasteryState.initial(['apple']),
-      items: items,
-      questionId: 'question-2',
-    );
-
-    expect(question, isA<BuiltPhotoLetterFillQuestion>());
-    expect(
-      (question as BuiltPhotoLetterFillQuestion).question.expectedAnswer,
-      'Apple',
-    );
-  });
-
-  test('review preference can force letter fill with multiple same-photo items',
-      () {
+  test('without a sequence words are filled in one at a time', () {
     final items = [
-      _item('apple', photoNoteId: 'photo-a'),
+      _item('apple', photoNoteId: 'photo-a', answer: 'Apple'),
       _item('cup', photoNoteId: 'photo-a'),
     ];
     final question = builder.next(
       mastery: LessonMasteryState.initial(['apple', 'cup']),
       items: items,
-      questionId: 'fill-preferred',
-      preference: LessonGamePreference.fill,
-    );
+      questionId: 'question-2',
+    )! as BuiltPhotoLetterFillQuestion;
 
-    expect(question, isA<BuiltPhotoLetterFillQuestion>());
-    expect(question!.itemIds, ['apple']);
+    expect(question.itemIds, ['apple']);
+    expect(question.question.expectedAnswer, 'Apple');
   });
 
   test('round trips both frozen question formats', () {
@@ -123,23 +76,31 @@ void main() {
       _item('one', photoNoteId: 'photo-a'),
       _item('two', photoNoteId: 'photo-a'),
     ];
-    final order = builder.next(
-      mastery: LessonMasteryState.initial(['one', 'two']),
-      items: items,
-      questionId: 'order-question',
-    )!;
-    final decodedOrder = builder.decode(order.encode());
-    expect(decodedOrder.gameType, LessonGameType.photoOrderQuiz);
-    expect(decodedOrder.itemIds, ['one', 'two']);
+    for (final gameSequence in [true, false]) {
+      final question = builder.next(
+        mastery: LessonMasteryState.initial(['one', 'two']),
+        items: items,
+        questionId: 'question',
+        gameSequence: gameSequence,
+      )!;
+      final decoded = builder.decode(question.encode())!;
+      expect(decoded.runtimeType, question.runtimeType);
+      expect(decoded.id, 'question');
+      expect(decoded.gameType, LessonGameType.photoLetterFill);
+      expect(decoded.encode(), question.encode());
+    }
+  });
 
-    final fill = builder.next(
-      mastery: LessonMasteryState.initial(['one']),
-      items: [items.first],
-      questionId: 'fill-question',
-    )!;
-    final decodedFill = builder.decode(fill.encode());
-    expect(decodedFill.gameType, LessonGameType.photoLetterFill);
-    expect(decodedFill.itemIds, ['one']);
+  test('a saved matching question is known but no longer played', () {
+    expect(
+      builder.decode('{"type":"photo_order_quiz","id":"old","targets":['
+          '{"marker":1,"item_id":"one"},{"marker":2,"item_id":"two"}]}'),
+      isNull,
+    );
+    expect(
+      () => builder.decode('{"type":"unknown"}'),
+      throwsFormatException,
+    );
   });
 
   test('returns no question after full mastery', () {
@@ -168,6 +129,18 @@ void main() {
     );
   });
 }
+
+LessonGradedAttempt _correct(String id, List<String> itemIds) =>
+    LessonGradedAttempt(
+      attemptId: id,
+      questionId: 'question-$id',
+      gameType: LessonGameType.photoLetterFill,
+      payloadFingerprint: id,
+      verdicts: [
+        for (final itemId in itemIds)
+          LessonItemVerdict(itemId: itemId, isCorrect: true),
+      ],
+    );
 
 LessonMasteryItem _item(
   String id, {

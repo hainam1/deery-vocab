@@ -4,17 +4,34 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import 'accessory_art.dart';
+import 'companion_art.dart';
 import 'ink_canvas.dart';
+
+part 'pet_art_friends.dart';
+part 'pet_art_trend.dart';
+part 'pet_art_zodiac.dart';
 
 enum PetMood { calm, happy, sad }
 
 /// One animation instant. [time] loops forever; [action] runs 0..1 per trick.
 class PetPose {
-  const PetPose({this.time = 0, this.action = 0, this.mood = PetMood.calm});
+  const PetPose({
+    this.time = 0,
+    this.action = 0,
+    this.mood = PetMood.calm,
+    this.focus = 0,
+    this.freePaws = true,
+  });
 
   final double time;
   final double action;
   final PetMood mood;
+
+  /// 0..1: how far the pet looks down at something in its paws.
+  final double focus;
+
+  /// False when the caller draws the front paws itself, holding something.
+  final bool freePaws;
 
   bool get smilingEyes => mood == PetMood.happy || (action > .04 && action < 1);
   double get breath => math.sin(time * 2.1);
@@ -67,7 +84,9 @@ void paintPet(
     ..translate(100, 206 - hop * 34)
     ..scale(2 - stretch, stretch)
     ..translate(-100, -206);
+  // Wings and capes sit between the tail and the body.
   species.back(ink, pose);
+  paintAccessory(ink, loadout['back'], pose);
 
   canvas
     ..save()
@@ -75,14 +94,17 @@ void paintPet(
     ..scale(1, 1 + pose.breath * .012)
     ..translate(-100, -204);
   species.body(ink, pose);
+  paintBackStraps(ink, loadout['back']);
   canvas.restore();
 
   // The head floats slightly behind the breath so the motion feels soft.
-  final sag = pose.mood == PetMood.sad ? 5.0 : 0.0;
+  final sag = pose.mood == PetMood.sad ? 5.0 : pose.focus * 4;
   canvas
     ..save()
     ..translate(0, pose.wave(2.1, -.5) * -1.4 + sag);
-  final tilt = pose.wave(.9) * .025 + math.sin(pose.action * math.pi * 4) * .06;
+  final tilt = pose.focus * .05 +
+      pose.wave(.9) * .025 +
+      math.sin(pose.action * math.pi * 4) * .06;
   ink.rotated(const Offset(100, 128), tilt, () {
     species.head(ink, pose);
     _face(ink, pose, species);
@@ -90,13 +112,26 @@ void paintPet(
       ..save()
       ..translate(species.eyeOffset.dx, species.eyeOffset.dy);
     paintAccessory(ink, loadout['face'], pose);
-    canvas.restore();
+    canvas
+      ..restore()
+      ..save()
+      ..translate(0, species.hatLift);
     paintAccessory(ink, loadout['head'], pose);
+    canvas.restore();
   });
   canvas.restore();
   paintAccessory(ink, loadout['neck'], pose);
   species.front(ink, pose);
+  if (loadout['hand'] case final held?) {
+    // Follows the right front paw, which lifts during a trick.
+    ink.rotated(const Offset(132, 146), -.12 - hop * .9, () {
+      paintAccessory(ink, held, pose);
+    });
+  }
   canvas.restore();
+  // Friends and sparkles keep their own rhythm instead of jumping along.
+  paintCompanion(ink, loadout['companion'], pose);
+  paintEffect(ink, loadout['effect'], pose.time);
 }
 
 typedef _Layer = void Function(InkCanvas ink, PetPose pose);
@@ -110,6 +145,7 @@ class _Species {
     this.front = _nothing,
     this.mouth = const Offset(100, 106),
     this.eyeOffset = Offset.zero,
+    this.hatLift = 0,
   });
 
   final _Layer back;
@@ -118,6 +154,9 @@ class _Species {
   final _Layer front;
   final Offset? mouth;
   final Offset eyeOffset;
+
+  /// Raises hats over eyes that sit on top of the head.
+  final double hatLift;
 }
 
 final _species = <String, _Species>{
@@ -144,11 +183,17 @@ final _species = <String, _Species>{
       head: _dragonHead,
       body: _dragonBody,
       mouth: Offset(100, 113)),
+  ..._friendSpecies,
+  ..._zodiacSpecies,
+  ..._trendSpecies,
 };
+
+/// Every pet that can be drawn, in a fixed order.
+final drawablePetIds = List<String>.unmodifiable(_species.keys);
 
 void _face(InkCanvas ink, PetPose pose, _Species species) {
   for (final base in const [_eyeLeft, _eyeRight]) {
-    final eye = base + species.eyeOffset;
+    final eye = base + species.eyeOffset + Offset(0, pose.focus * 4);
     if (pose.smilingEyes) {
       ink.line(
         Path()
@@ -235,6 +280,7 @@ void _sittingBody(InkCanvas ink, PetPose pose, Color fur, Color belly,
     ..oval(const Offset(100, 172), 25, 28, belly, outline: false);
   for (final side in const [-1.0, 1.0]) {
     ink.oval(Offset(100 + side * 25, 201), 17, 9, paws ?? fur);
+    if (!pose.freePaws) continue;
     // Front paws lift during a trick.
     final lift = math.sin(pose.action * math.pi) * .9;
     ink.rotated(Offset(100 + side * 32, 146), side * (-.12 - lift), () {
@@ -282,20 +328,23 @@ const _capyDark = Color(0xFF9C6538);
 void _capyBody(InkCanvas ink, PetPose pose) =>
     _sittingBody(ink, pose, _capyFur, const Color(0xFFE2B384), paws: _capyDark);
 
-void _capyHead(InkCanvas ink, PetPose pose) {
+void _capyHead(InkCanvas ink, PetPose pose) =>
+    _capyHeadIn(ink, pose, _capyFur, _capyDark, const Color(0xFF6E4322));
+
+void _capyHeadIn(
+    InkCanvas ink, PetPose pose, Color fur, Color dark, Color inner) {
   for (final side in const [-1.0, 1.0]) {
     final twitch = pose.wave(5) * (pose.time % 5 < .7 ? .22 : 0);
     ink.rotated(Offset(100 + side * 40, 54), side * (.25 + twitch), () {
       ink
-        ..oval(Offset(100 + side * 41, 47), 11, 13, _capyDark)
-        ..oval(Offset(100 + side * 41, 49), 5, 6, const Color(0xFF6E4322),
-            outline: false);
+        ..oval(Offset(100 + side * 41, 47), 11, 13, dark)
+        ..oval(Offset(100 + side * 41, 49), 5, 6, inner, outline: false);
     });
   }
   ink
-    ..box(const Rect.fromLTWH(44, 42, 112, 88), 36, _capyFur)
+    ..box(const Rect.fromLTWH(44, 42, 112, 88), 36, fur)
     // The broad square muzzle is what reads as a capybara.
-    ..box(const Rect.fromLTWH(67, 92, 66, 38), 18, _capyDark, width: 3)
+    ..box(const Rect.fromLTWH(67, 92, 66, 38), 18, dark, width: 3)
     ..oval(const Offset(88, 102), 4, 3, AppColors.ink, outline: false)
     ..oval(const Offset(112, 102), 4, 3, AppColors.ink, outline: false);
 }

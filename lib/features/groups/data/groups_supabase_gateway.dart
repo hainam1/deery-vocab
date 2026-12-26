@@ -5,31 +5,32 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/group_models.dart';
 import '../domain/groups_repository.dart';
+import '../domain/photo_homework.dart';
 import '../../../core/i18n/tr.dart';
+import '../../../core/services/social_backend.dart';
 
 /// A session-fenced client: a token/account change invalidates every result.
 final class GroupsSupabaseGateway implements GroupsRemoteGateway {
-  static const stagingRef = 'nxteaznowkfennxpqjmt';
-
-  factory GroupsSupabaseGateway.staging({
+  factory GroupsSupabaseGateway.connect({
     required GroupOwner owner,
     required Session session,
     required String publishableKey,
     required bool Function() isCurrentSession,
+    SocialBackend backend = SocialBackend.staging,
     Duration requestTimeout = const Duration(seconds: 12),
     http.Client? httpClient,
     RealtimeClientOptions realtimeOptions = const RealtimeClientOptions(),
   }) {
-    if (owner.projectRef != stagingRef ||
+    if (owner.projectRef != backend.projectRef ||
         owner.userId != session.user.id ||
         session.accessToken.isEmpty ||
         publishableKey.trim().isEmpty ||
         requestTimeout <= Duration.zero) {
-      throw const FormatException('Invalid Staging groups session.');
+      throw const FormatException('Invalid groups session.');
     }
     final token = session.accessToken;
     final client = SupabaseClient(
-      'https://$stagingRef.supabase.co',
+      backend.url,
       publishableKey,
       accessToken: () async => token,
       headers: {'Authorization': 'Bearer $token'},
@@ -93,14 +94,7 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
     final normalizedTitle = title.trim();
     final normalizedDescription = description.trim();
     requireGroupUuid(requestId, 'requestId');
-    if (normalizedTitle.isEmpty ||
-        normalizedTitle.length > 80 ||
-        normalizedDescription.length > 500) {
-      throw GroupException(
-        GroupFailureKind.invalidInput,
-        tr('Tên lớp phải có 1–80 ký tự và mô tả tối đa 500 ký tự.'),
-      );
-    }
+    _checkGroupText(normalizedTitle, normalizedDescription);
     return _request(() async {
       final value = await _client.rpc('create_learning_group', params: {
         'p_title': normalizedTitle,
@@ -119,12 +113,12 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
     required String inviteToken,
     required String requestId,
   }) {
-    final token = inviteToken.trim().toLowerCase();
+    final token = LearningGroupInviteSecret.normalize(inviteToken);
     requireGroupUuid(requestId, 'requestId');
-    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(token)) {
+    if (token == null) {
       throw GroupException(
         GroupFailureKind.invalidInput,
-        tr('Mã mời không hợp lệ hoặc đã hết hạn.'),
+        tr('Mã mời gồm 8 chữ và số, ví dụ ABCD-EFGH.'),
       );
     }
     return _request(() async {
@@ -332,6 +326,119 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
   }
 
   @override
+  Future<List<LearningGroupHardWord>> listHardWords(String groupId) {
+    final id = requireGroupUuid(groupId, 'groupId');
+    return _request(() async => _rows(await _client.rpc(
+          'list_learning_group_hard_words',
+          params: {'p_group_id': id},
+        ))
+            .map(LearningGroupHardWord.fromRemote)
+            .toList());
+  }
+
+  @override
+  Future<void> createReview({
+    required String groupId,
+    required String title,
+    required String language,
+    required List<String> words,
+    required DateTime dueAt,
+    required String requestId,
+  }) =>
+      _request(() async {
+        final value =
+            await _client.rpc('create_learning_group_review', params: {
+          'p_group_id': requireGroupUuid(groupId, 'groupId'),
+          'p_title': title,
+          'p_language': language,
+          'p_words': words,
+          'p_due_at': dueAt.toUtc().toIso8601String(),
+          'p_request_id': requireGroupUuid(requestId, 'requestId'),
+        });
+        if (value is! String) {
+          throw const GroupDataException('Invalid review creation response.');
+        }
+      });
+
+  @override
+  Future<void> createPhotoTask({
+    required String groupId,
+    required String title,
+    required String topic,
+    required int targetWordCount,
+    required DateTime dueAt,
+    required String requestId,
+  }) =>
+      _request(() async {
+        final value =
+            await _client.rpc('create_learning_group_photo_task', params: {
+          'p_group_id': requireGroupUuid(groupId, 'groupId'),
+          'p_title': title,
+          'p_topic': topic,
+          'p_target_word_count': targetWordCount,
+          'p_due_at': dueAt.toUtc().toIso8601String(),
+          'p_request_id': requireGroupUuid(requestId, 'requestId'),
+        });
+        if (value is! String) {
+          throw const GroupDataException('Invalid photo task response.');
+        }
+      });
+
+  @override
+  Future<PhotoHomework> getPhotoTask(String taskId) => _request(() async {
+        final value = await _client.rpc(
+          'get_learning_group_photo_task',
+          params: {'p_task_id': requireGroupUuid(taskId, 'taskId')},
+        );
+        if (value is! Map<String, dynamic>) {
+          throw const GroupDataException('Invalid photo task response.');
+        }
+        return PhotoHomework.fromRemote(value);
+      });
+
+  @override
+  Future<void> markPhotoWord({
+    required String taskId,
+    required String studentUserId,
+    required String wordKey,
+    required bool counted,
+  }) =>
+      _request(() async {
+        final value =
+            await _client.rpc('mark_learning_group_photo_word', params: {
+          'p_task_id': requireGroupUuid(taskId, 'taskId'),
+          'p_student_user_id': requireGroupUuid(studentUserId, 'studentUserId'),
+          'p_word_key': wordKey,
+          'p_counted': counted,
+        });
+        if (value != counted) {
+          throw const GroupDataException('Invalid photo word response.');
+        }
+      });
+
+  @override
+  Future<void> setTaskDeadline({
+    required String taskId,
+    required DateTime dueAt,
+  }) =>
+      _boolRpc('set_learning_group_task_deadline', {
+        'p_task_id': requireGroupUuid(taskId, 'taskId'),
+        'p_due_at': dueAt.toUtc().toIso8601String(),
+      });
+
+  @override
+  Future<int> remindPhotoTask(String taskId) => _request(() async {
+        final value = await _client.rpc(
+          'remind_learning_group_photo_task',
+          params: {'p_task_id': requireGroupUuid(taskId, 'taskId')},
+        );
+        if (value is! int) {
+          throw const GroupDataException('Invalid reminder response.');
+        }
+        return value;
+      });
+
+  @override
   Future<List<LearningGroupSharedVocabulary>> listStudentVocabulary({
     required String groupId,
     required String studentUserId,
@@ -413,6 +520,42 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
       });
 
   @override
+  Future<void> updateGroup({
+    required String groupId,
+    required String title,
+    required String description,
+    required String requestId,
+  }) async {
+    _checkGroupText(title.trim(), description.trim());
+    await _boolRpc('update_learning_group', {
+      'p_group_id': requireGroupUuid(groupId, 'groupId'),
+      'p_title': title.trim(),
+      'p_description': description.trim(),
+      'p_request_id': requireGroupUuid(requestId, 'requestId'),
+    });
+  }
+
+  @override
+  Future<void> leaveGroup({
+    required String groupId,
+    required String requestId,
+  }) =>
+      _boolRpc('leave_learning_group', {
+        'p_group_id': requireGroupUuid(groupId, 'groupId'),
+        'p_request_id': requireGroupUuid(requestId, 'requestId'),
+      });
+
+  @override
+  Future<void> restoreGroup({
+    required String groupId,
+    required String requestId,
+  }) =>
+      _boolRpc('restore_learning_group', {
+        'p_group_id': requireGroupUuid(groupId, 'groupId'),
+        'p_request_id': requireGroupUuid(requestId, 'requestId'),
+      });
+
+  @override
   Future<void> archiveGroup({
     required String groupId,
     required String requestId,
@@ -437,16 +580,30 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
         tr('Hạn dùng mã mời phải trong vòng 90 ngày.'),
       );
     }
-    final value = await _rpc('rotate_learning_group_invite', {
+    final value = await _rpc('create_learning_group_invite', {
       'p_group_id': requireGroupUuid(groupId, 'groupId'),
       'p_expires_at': expiry.toIso8601String(),
       'p_request_id': requireGroupUuid(requestId, 'requestId'),
     });
-    if (value is! String) {
+    final invite = _invite(value);
+    if (invite == null) {
       throw const GroupDataException('Invalid invite rotation response.');
     }
-    return LearningGroupInviteSecret(token: value, expiresAt: expiry);
+    return invite;
   }
+
+  @override
+  Future<LearningGroupInviteSecret?> getInvite(String groupId) async =>
+      _invite(await _rpc('get_learning_group_invite', {
+        'p_group_id': requireGroupUuid(groupId, 'groupId'),
+      }));
+
+  LearningGroupInviteSecret? _invite(Object? value) => switch (value) {
+        {'code': final String code, 'expires_at': final String end} =>
+          LearningGroupInviteSecret(
+              token: code, expiresAt: DateTime.parse(end)),
+        _ => null,
+      };
 
   @override
   Future<void> revokeInvite({
@@ -500,6 +657,21 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
       });
 
   @override
+  Future<void> deleteAnnouncement({
+    required String groupId,
+    required String announcementId,
+    required String requestId,
+  }) =>
+      _boolRpc('delete_learning_group_announcement', {
+        'p_group_id': requireGroupUuid(groupId, 'groupId'),
+        'p_announcement_id': requireGroupUuid(
+          announcementId,
+          'announcementId',
+        ),
+        'p_request_id': requireGroupUuid(requestId, 'requestId'),
+      });
+
+  @override
   Future<String> getGroupConversationId(String groupId) {
     final id = requireGroupUuid(groupId, 'groupId');
     return _request(() async {
@@ -543,10 +715,25 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
         '42501' => GroupFailureKind.denied,
         'P0001' => GroupFailureKind.rateLimited,
         'P0002' => GroupFailureKind.notFound,
-        '55000' => GroupFailureKind.conflict,
+        '54000' || '55000' => GroupFailureKind.conflict,
         _ => GroupFailureKind.unavailable,
       };
-      throw GroupException(kind, _safeMessage(kind));
+      throw GroupException(
+        kind,
+        switch (error.message) {
+          'too_many_groups' =>
+            tr('Bạn đang có 20 lớp. Hãy lưu trữ bớt lớp cũ rồi thử lại.'),
+          'too_many_reviews' =>
+            tr('Lớp đang có 5 bài ôn. Hãy đóng bớt trước khi giao thêm.'),
+          'too_many_photo_tasks' =>
+            tr('Lớp đang có 5 bài chụp ảnh. Hãy đóng bớt trước khi giao thêm.'),
+          'reminded_recently' =>
+            tr('Bạn vừa nhắc rồi. Một giờ nữa hãy nhắc lại nhé.'),
+          'invalid_deadline' => tr('Hạn nộp phải từ lúc này đến 60 ngày tới.'),
+          'photo_task_over' => tr('Bài tập này đã kết thúc.'),
+          _ => _safeMessage(kind),
+        },
+      );
     } on GroupException {
       rethrow;
     } on ArgumentError catch (_) {
@@ -558,7 +745,7 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
     } catch (_) {
       throw GroupException(
         GroupFailureKind.unavailable,
-        tr('Chưa kết nối được dịch vụ nhóm học.'),
+        tr('Chưa kết nối được dịch vụ lớp học.'),
       );
     }
   }
@@ -643,6 +830,15 @@ final class GroupsSupabaseGateway implements GroupsRemoteGateway {
   }
 }
 
+void _checkGroupText(String title, String description) {
+  if (title.isEmpty || title.length > 80 || description.length > 500) {
+    throw GroupException(
+      GroupFailureKind.invalidInput,
+      tr('Tên lớp phải có 1–80 ký tự và mô tả tối đa 500 ký tự.'),
+    );
+  }
+}
+
 List<Map<String, dynamic>> _rows(Object? raw) {
   if (raw is! List) {
     throw const GroupDataException(
@@ -657,16 +853,15 @@ List<Map<String, dynamic>> _rows(Object? raw) {
 }
 
 String _safeMessage(GroupFailureKind kind) => switch (kind) {
-      GroupFailureKind.invalidInput => tr('Yêu cầu nhóm học không hợp lệ.'),
+      GroupFailureKind.invalidInput => tr('Yêu cầu với lớp không hợp lệ.'),
       GroupFailureKind.unauthenticated => tr('Hãy đăng nhập lại để tiếp tục.'),
       GroupFailureKind.denied =>
         tr('Bạn không có quyền thực hiện thao tác này.'),
-      GroupFailureKind.notFound =>
-        tr('Không tìm thấy nhóm hoặc mã mời hợp lệ.'),
-      GroupFailureKind.conflict => tr('Dữ liệu nhóm đã thay đổi. Hãy làm mới.'),
+      GroupFailureKind.notFound => tr('Không tìm thấy lớp hoặc mã mời hợp lệ.'),
+      GroupFailureKind.conflict => tr('Dữ liệu lớp đã thay đổi. Hãy làm mới.'),
       GroupFailureKind.rateLimited =>
         tr('Bạn thao tác quá nhanh. Hãy thử lại sau.'),
       GroupFailureKind.invalidResponse =>
         tr('Dữ liệu Groups từ server không hợp lệ.'),
-      GroupFailureKind.unavailable => tr('Chưa kết nối được dịch vụ nhóm học.'),
+      GroupFailureKind.unavailable => tr('Chưa kết nối được dịch vụ lớp học.'),
     };

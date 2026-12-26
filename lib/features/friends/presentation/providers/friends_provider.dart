@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/services/social_backend.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../data/datasources/friend_phone_verification_datasource.dart';
 import '../../data/datasources/friends_supabase_datasource.dart';
@@ -40,15 +41,12 @@ final friendsOwnerProvider = Provider<FriendOwner?>((ref) {
   if (!ref.watch(friendsEnabledProvider)) return null;
   final client = ref.watch(friendsClientProvider);
   ref.watch(friendsSessionProvider);
-  final url = Uri.tryParse(client.rest.url);
-  if (url?.scheme != 'https' ||
-      url?.host != '${FriendsSupabaseDataSource.stagingRef}.supabase.co') {
-    return null;
-  }
+  final backend = SocialBackend.of(client.rest.url);
+  if (backend == null) return null;
   final session = client.auth.currentSession;
   if (session == null) return null;
   return FriendOwner(
-    projectRef: FriendsSupabaseDataSource.stagingRef,
+    projectRef: backend.projectRef,
     userId: session.user.id,
   );
 });
@@ -98,12 +96,15 @@ final friendsRepositoryProvider = FutureProvider.autoDispose
   if (key is! String || key.isEmpty) {
     throw StateError('Friends public key unavailable.');
   }
+  final backend = SocialBackend.of(client.rest.url);
+  if (backend == null) return null;
   final repository = CachedFriendsRepository(
-    remote: FriendsSupabaseDataSource.staging(
+    remote: FriendsSupabaseDataSource.connect(
       owner: owner,
       session: session,
       publishableKey: key,
       isCurrentSession: current,
+      backend: backend,
     ),
     store: FriendsStore(database: database, owner: owner),
     isCurrentSession: current,
@@ -156,6 +157,7 @@ class FriendsState {
     this.query = '',
     this.phase = FriendSearchPhase.idle,
     this.validationMessage,
+    this.matches = const [],
     this.result,
     this.message,
     this.isSending = false,
@@ -166,6 +168,10 @@ class FriendsState {
   final String query;
   final FriendSearchPhase phase;
   final String? validationMessage;
+
+  /// Everybody found. One person alone is [result] at once; among several the
+  /// person who searches picks.
+  final List<FriendConnection> matches;
   final FriendConnection? result;
   final String? message;
   final bool isSending;
@@ -176,6 +182,7 @@ class FriendsState {
     String? query,
     FriendSearchPhase? phase,
     Object? validationMessage = _unset,
+    List<FriendConnection>? matches,
     Object? result = _unset,
     Object? message = _unset,
     bool? isSending,
@@ -188,6 +195,7 @@ class FriendsState {
       validationMessage: identical(validationMessage, _unset)
           ? this.validationMessage
           : validationMessage as String?,
+      matches: matches ?? this.matches,
       result:
           identical(result, _unset) ? this.result : result as FriendConnection?,
       message: identical(message, _unset) ? this.message : message as String?,
@@ -252,6 +260,7 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
         query: value,
         phase: FriendSearchPhase.idle,
         validationMessage: null,
+        matches: const [],
         result: null,
         message: null,
       );
@@ -263,6 +272,7 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
         query: value,
         phase: FriendSearchPhase.invalid,
         validationMessage: validation,
+        matches: const [],
         result: null,
         message: null,
       );
@@ -272,6 +282,7 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
       query: value,
       phase: FriendSearchPhase.waiting,
       validationMessage: null,
+      matches: const [],
       result: null,
       message: null,
     );
@@ -310,6 +321,7 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
     }
     final method = state.method;
     final query = normalizeFriendSearchQuery(method, state.query);
+    final chosenId = state.result?.profile.id;
     state = state.copyWith(
       phase: FriendSearchPhase.searching,
       result: null,
@@ -323,18 +335,24 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
         );
       }
       if (generation != _generation || !mounted) return;
-      final result = await repository.searchFriend(
+      final matches = await repository.searchFriend(
         method: method,
         query: query,
       );
       if (generation != _generation || !mounted) return;
       state = state.copyWith(
-        phase: result == null
+        phase: matches.isEmpty
             ? FriendSearchPhase.notFound
             : FriendSearchPhase.found,
-        result: result,
+        matches: matches,
+        // A repeated search keeps the person who was picked.
+        result: matches.length == 1
+            ? matches.single
+            : matches
+                .where((match) => match.profile.id == chosenId)
+                .firstOrNull,
         message:
-            result == null ? tr('Không tìm thấy tài khoản phù hợp.') : null,
+            matches.isEmpty ? tr('Không tìm thấy tài khoản phù hợp.') : null,
       );
     } catch (error) {
       if (generation != _generation || !mounted) return;
@@ -344,6 +362,12 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
         message: friendErrorMessage(error),
       );
     }
+  }
+
+  /// Picks one of [FriendsState.matches]; null goes back to all of them.
+  void choose(FriendConnection? match) {
+    if (state.isSending) return;
+    state = state.copyWith(result: match, message: null);
   }
 
   Future<void> sendRequest() async {
@@ -377,14 +401,19 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
           FriendRelationshipState.accepted,
         FriendMutationResult.rejected => FriendRelationshipState.rejected,
       };
+      final updated = FriendConnection(
+        profile: result.profile,
+        state: relationship,
+        updatedAt: result.updatedAt,
+      );
       state = state.copyWith(
         isSending: false,
         phase: FriendSearchPhase.found,
-        result: FriendConnection(
-          profile: result.profile,
-          state: relationship,
-          updatedAt: result.updatedAt,
-        ),
+        matches: [
+          for (final match in state.matches)
+            match.profile.id == updated.profile.id ? updated : match,
+        ],
+        result: updated,
         message: relationship == FriendRelationshipState.outgoingPending
             ? tr('Đã gửi lời mời kết bạn.')
             : null,
@@ -426,9 +455,9 @@ class FriendsNotifier extends StateNotifier<FriendsState> {
 String normalizeFriendSearchQuery(FriendSearchMethod method, String value) {
   final trimmed = value.trim();
   return switch (method) {
-    FriendSearchMethod.username ||
-    FriendSearchMethod.email =>
-      trimmed.toLowerCase(),
+    FriendSearchMethod.username =>
+      trimmed.replaceFirst(RegExp('^@+'), '').toLowerCase(),
+    FriendSearchMethod.email => trimmed.toLowerCase(),
     FriendSearchMethod.phone => () {
         var normalized = trimmed.replaceAll(RegExp(r'[\s().-]'), '');
         if (normalized.startsWith('+84') && normalized.length == 12) {
@@ -443,9 +472,9 @@ String? validateFriendSearchQuery(FriendSearchMethod method, String value) {
   final normalized = normalizeFriendSearchQuery(method, value);
   return switch (method) {
     FriendSearchMethod.username =>
-      RegExp(r'^[a-z0-9_]{3,20}$').hasMatch(normalized)
+      RegExp(r'[\p{L}\p{N}]', unicode: true).allMatches(normalized).length >= 2
           ? null
-          : tr('Username gồm 3–20 ký tự: chữ thường, số hoặc dấu gạch dưới.'),
+          : tr('Hãy nhập ít nhất 2 chữ hoặc số.'),
     FriendSearchMethod.email => normalized.length <= 320 &&
             RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalized)
         ? null

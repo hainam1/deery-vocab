@@ -39,8 +39,7 @@ void main() {
       AppLanguage.values.where((language) => language != AppLanguage.vi);
 
   for (final language in translated) {
-    test('${language.englishName} giữ đủ tham số và không có bản dịch rỗng',
-        () {
+    test('${language.nativeName} giữ đủ tham số và không có bản dịch rỗng', () {
       expect(language.catalog, isNotEmpty);
       for (final MapEntry(key: source, value: text)
           in language.catalog.entries) {
@@ -62,7 +61,7 @@ void main() {
             !language.catalog.containsKey(key) &&
             (language != AppLanguage.en || vietnamese.hasMatch(key))),
         isEmpty,
-        reason: language.englishName,
+        reason: language.nativeName,
       );
     }
   });
@@ -85,6 +84,34 @@ void main() {
     }
   });
 
+  test('mọi món trong cửa hàng và tên bộ sưu tập đều có bản dịch', () {
+    final item = RegExp(
+        r"\('[a-z0-9_]+', '([^']+)', \d+, '(?:common|rare|epic|legendary)', '\w+', '\w+', '([^']+)'");
+    final set = RegExp(r"\('c_[a-z0-9_]+', '([^']+)', \d+, ARRAY");
+    final names = <String>{};
+    for (final file in Directory('supabase/migrations')
+        .listSync()
+        .whereType<File>()
+        .where((file) => file.path.endsWith('.sql'))) {
+      final sql = file.readAsStringSync();
+      for (final match in item.allMatches(sql)) {
+        names.addAll([match[1]!, match[2]!]);
+      }
+      names.addAll(set.allMatches(sql).map((match) => match[1]!));
+    }
+    // Guards the patterns: 146 trend items alone bring two texts each.
+    expect(names.length, greaterThan(400));
+    final vietnamese = RegExp('[À-ỹđĐ]');
+    for (final language in translated) {
+      expect(
+        names.where((name) =>
+            vietnamese.hasMatch(name) && !language.catalog.containsKey(name)),
+        isEmpty,
+        reason: language.nativeName,
+      );
+    }
+  });
+
   test('trServer dịch câu có tên, số và tên vật phẩm', () {
     AppLanguage.en.activate();
     expect(
@@ -97,15 +124,22 @@ void main() {
     );
     expect(
         trServer('Câu máy chủ mới chưa có mẫu'), 'Câu máy chủ mới chưa có mẫu');
+    // The same word is a pet's name in the shop and a person's name in a
+    // notification.
+    expect(tr('Phượng'), 'Phoenix');
+    expect(trServer('Mua Phượng'), contains('Phoenix'));
+    expect(trServer('Phượng muốn kết bạn với bạn.'), startsWith('Phượng '));
+    expect(trServer('Hoàn thành 1 bài học.'), 'Complete 1 lesson.');
+    expect(trServer('Hoàn thành 3 bài học.'), 'Complete 3 lessons.');
+    expect(trServer('Nhiệm vụ: Chim sớm'), 'Quest: Early bird');
 
     AppLanguage.vi.activate();
     expect(trServer('Mua Khiên ×3'), 'Mua Khiên ×3');
   });
 
-  test('câu chưa dịch lùi về tiếng Anh rồi tới câu gốc', () {
-    useCatalog(const {'a': 'A1'}, const {'a': 'A2', 'b': 'B2 {0}'});
-    expect(tr('a'), 'A1');
-    expect(tr('b', [7]), 'B2 7');
+  test('câu chưa dịch lùi về câu gốc', () {
+    useCatalog(const {'a': 'A1 {0}'});
+    expect(tr('a', [7]), 'A1 7');
     expect(tr('c {0}'), 'c {0}');
   });
 

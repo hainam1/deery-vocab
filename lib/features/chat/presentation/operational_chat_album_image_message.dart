@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/services/gemini_vision_service.dart' as scan_model;
 import '../../ai_scan/presentation/widgets/vocab_canvas_overlay.dart';
 import '../domain/operational_chat.dart';
@@ -345,7 +346,7 @@ class _ImageActionButton extends StatelessWidget {
                 icon: Icon(
                   icon,
                   size: visualSize <= 36 ? 18 : 22,
-                  color: const Color(0xFF3E322E),
+                  color: AppColors.ink,
                 ),
               ),
             ),

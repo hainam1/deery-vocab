@@ -1,6 +1,8 @@
 import '../../../../core/i18n/tr.dart';
+import '../../../onboarding/domain/entities/language_country_option.dart';
 
-const supportedLanguageCodes = <String>{'vi', 'en'};
+/// Languages chat can translate a message into.
+const nativeLanguageCodes = <String>{'vi', 'en'};
 const supportedProficiencyLevels = <String>{
   'beginner',
   'intermediate',
@@ -22,8 +24,8 @@ class LanguageProfile {
 
   bool get isValid =>
       userId.isNotEmpty &&
-      supportedLanguageCodes.contains(nativeLanguageCode) &&
-      supportedLanguageCodes.contains(learningLanguageCode) &&
+      nativeLanguageCodes.contains(nativeLanguageCode) &&
+      canLearnLanguage(learningLanguageCode) &&
       nativeLanguageCode != learningLanguageCode &&
       supportedProficiencyLevels.contains(proficiencyLevel);
 
@@ -45,11 +47,20 @@ class LanguageProfile {
   }
 }
 
-String languageLabel(String? code) => switch (code) {
-      'vi' => tr('Tiếng Việt'),
-      'en' => tr('Tiếng Anh'),
-      _ => tr('Chưa thiết lập'),
-    };
+/// Vietnamese stays valid for accounts that already study it.
+bool canLearnLanguage(String? code) =>
+    code == 'vi' || learningLanguageCodes.contains(code);
+
+String languageLabel(String? code) {
+  for (final option in kLanguageCountries) {
+    if (option.languageCode == code) return tr(option.languageName);
+  }
+  return tr('Chưa thiết lập');
+}
+
+/// The language inside a sentence: "tiếng Đức".
+String languageInSentence(String? code) =>
+    languageLabel(code).replaceFirst(RegExp('^Tiếng '), 'tiếng ');
 
 String proficiencyLabel(String code) => switch (code) {
       'intermediate' => tr('Trung cấp'),

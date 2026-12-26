@@ -36,8 +36,8 @@ class SupabaseLanguageProfileRepository implements LanguageProfileRepository {
       throw ArgumentError.value(profile, 'profile', 'Invalid language profile');
     }
     await _client.from('user_language_profiles').upsert(
-      profile.toJson(),
-      onConflict: 'user_id',
-    );
+          profile.toJson(),
+          onConflict: 'user_id',
+        );
   }
 }

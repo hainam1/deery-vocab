@@ -6,15 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/supabase_service.dart';
 import '../../../ai_scan/presentation/providers/scan_provider.dart';
+import '../../application/library_album_sync.dart';
 import '../../application/library_sync_coordinator.dart';
 import '../../application/library_cloud_pull_worker.dart';
 import '../../application/library_sync_worker.dart';
 import '../../data/remote/library_sync_gateway_factory.dart';
+import '../../data/remote/supabase_library_album_cloud.dart';
 import 'library_media_integrity_provider.dart';
 
+/// Build switch for photo sync. Nothing leaves the device until the person
+/// turns sync on for their account.
 const librarySyncEnabled = bool.fromEnvironment(
   'LIBRARY_SYNC_ENABLED',
-  defaultValue: false,
+  defaultValue: true,
 );
 
 const _networkStatusChannel = MethodChannel(
@@ -41,7 +45,7 @@ final librarySyncCoordinatorProvider =
     FutureProvider<LibrarySyncCoordinator?>((ref) async {
   if (!librarySyncEnabled) return null;
   final gateway = createLibrarySyncGateway(SupabaseService.client);
-  if (gateway == null) return null;
+  final albums = SupabaseLibraryAlbumCloud(SupabaseService.client);
 
   final store = await ref.watch(libraryStoreProvider.future);
   final worker = LibrarySyncWorker(
@@ -63,6 +67,9 @@ final librarySyncCoordinatorProvider =
           userId: userId,
           now: DateTime.now().toUtc(),
         );
+      }
+      if (!result.hasMore && !result.skippedForConsent) {
+        await syncLibraryAlbums(userId: userId, local: store, cloud: albums);
       }
       return result.hasMore;
     },

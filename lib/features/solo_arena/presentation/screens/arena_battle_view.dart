@@ -1,22 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/server_error_message.dart';
+import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/ink_card.dart';
 import '../../../../shared/widgets/sticker_button.dart';
-import '../../../../shared/widgets/top_notification.dart';
 import '../../../pet_shop/presentation/art/pet_art.dart';
 import '../../../pet_shop/presentation/providers/shop_provider.dart';
-import '../../../pet_shop/presentation/widgets/pet_stage.dart';
 import '../../domain/arena_models.dart';
 import '../providers/arena_provider.dart';
+import '../widgets/arena_board.dart';
+import '../widgets/arena_match_details.dart';
+import '../widgets/arena_question.dart';
 import '../widgets/arena_stage.dart';
-import '../widgets/countdown_bar.dart';
 import '../../../../core/i18n/tr.dart';
 
+/// Practice against the computer. Friends play in `ArenaDuelView`.
 class ArenaBattleView extends ConsumerStatefulWidget {
   const ArenaBattleView({super.key, required this.match});
 
@@ -29,20 +32,34 @@ class ArenaBattleView extends ConsumerStatefulWidget {
 class _ArenaBattleViewState extends ConsumerState<ArenaBattleView> {
   bool _started = false;
 
+  // Outlives this page, unlike its own ref.
+  late final ProviderContainer _lobby;
+
   @override
   void initState() {
     super.initState();
+    _lobby = ProviderScope.containerOf(context, listen: false);
     // Resuming a running match must not hide a clock that is still ticking.
     _started = widget.match.answered > 0;
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          _started ? _confirmLeave(context) : _leave();
+        },
+        child: _content(context),
+      );
+
+  Widget _content(BuildContext context) {
     if (!_started) {
       return _ReadyView(
         match: widget.match,
         myLoadout: ref.watch(petLoadoutProvider),
         onStart: () => setState(() => _started = true),
+        onBack: _leave,
       );
     }
     final provider = arenaBattleProvider(widget.match.id);
@@ -80,7 +97,7 @@ class _ArenaBattleViewState extends ConsumerState<ArenaBattleView> {
               icon: const Icon(Icons.close_rounded, size: 28),
             ),
             Expanded(
-              child: _Progress(
+              child: ArenaProgress(
                 position: turn?.position ?? widget.match.answered,
                 total: turn?.total ?? widget.match.questionCount,
               ),
@@ -129,69 +146,48 @@ class _ArenaBattleViewState extends ConsumerState<ArenaBattleView> {
             padding: EdgeInsets.all(40),
             child: Center(child: CircularProgressIndicator()),
           )
-        else ...[
-          CountdownBar(
-            key: ValueKey('clock-${turn.position}-${battle.serial}'),
-            remaining: turn.remaining,
-            full: turn.remaining > const Duration(seconds: arenaTurnSeconds)
-                ? turn.remaining
-                : const Duration(seconds: arenaTurnSeconds),
-            running: battle.acceptsInput,
-            onExpired: () => controller.answer(null),
-          ),
-          const SizedBox(height: 12),
-          _QuestionCard(turn: turn, shieldSaved: battle.shieldSaved),
-          const SizedBox(height: 14),
-          for (var index = 0; index < turn.options.length; index++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 11),
-              child: _OptionButton(
-                key: Key('arena-option-$index'),
-                text: turn.options[index],
-                removed: turn.removed.contains(index),
-                chosen: (verdict?.choice ?? battle.pendingChoice) == index,
-                correct: verdict == null ? null : verdict.correctIndex == index,
-                onTap: battle.acceptsInput && !turn.removed.contains(index)
-                    ? () => controller.answer(index)
-                    : null,
-              ),
-            ),
-          const SizedBox(height: 4),
-          SizedBox(
-            height: 28,
-            child: Center(
-              child: verdict == null ? null : _VerdictLabel(verdict: verdict),
-            ),
-          ),
-          const SizedBox(height: 4),
-          _SkillBar(
+        else
+          ArenaBoard(
+            battle: battle,
             turn: turn,
-            enabled: battle.acceptsInput,
-            onUse: (skill) async {
-              final error = await controller.useSkill(skill);
-              if (error != null && context.mounted) {
-                showTopNotification(
-                  context,
-                  SnackBar(content: Text(serverErrorMessage(error))),
-                );
-              }
-            },
+            onChoice: controller.answer,
+            onText: controller.answerText,
+            onSkill: controller.useSkill,
           ),
-        ],
       ],
     );
   }
 
+  /// Nothing stays open: a match that is left is closed.
+  void _leave() {
+    unawaited(ref
+        .read(arenaGatewayProvider)
+        .leave(widget.match.id)
+        .then<void>((_) {}, onError: (_) {})
+        // The lobby may be there before the match is closed.
+        .whenComplete(() => _lobby.invalidate(arenaMatchesProvider)));
+    backToArenaLobby(context, ref);
+  }
+
   Future<void> _confirmLeave(BuildContext context) async {
-    final leave = await showDialog<bool>(
+    final leave = await confirmLeavingArena(
+      context,
+      tr('Trận đấu tập sẽ kết thúc tại đây.'),
+    );
+    if (leave && context.mounted) _leave();
+  }
+}
+
+/// True when the player wants to stop.
+Future<bool> confirmLeavingArena(BuildContext context, String detail) async =>
+    await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(tr('Rời trận đấu?')),
-        content: Text(
-          tr('Đồng hồ của câu hiện tại vẫn chạy. Bạn có thể quay lại chơi tiếp trước khi trận hết hạn.'),
-        ),
+        content: Text(detail),
         actions: [
           StickerButton(
+            key: const Key('arena-leave'),
             label: tr('Rời trận'),
             onPressed: () => Navigator.pop(dialog, true),
             surfaceColor: AppColors.softWhite,
@@ -207,21 +203,21 @@ class _ArenaBattleViewState extends ConsumerState<ArenaBattleView> {
           ),
         ],
       ),
-    );
-    if (leave == true && context.mounted) context.go('/solo-arena');
-  }
-}
+    ) ??
+    false;
 
 class _ReadyView extends StatelessWidget {
   const _ReadyView({
     required this.match,
     required this.myLoadout,
     required this.onStart,
+    required this.onBack,
   });
 
   final ArenaMatch match;
   final Map<String, String> myLoadout;
   final VoidCallback onStart;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -229,11 +225,7 @@ class _ReadyView extends StatelessWidget {
         children: [
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: IconButton(
-              tooltip: tr('Quay lại'),
-              onPressed: () => context.go('/solo-arena'),
-              icon: const Icon(Icons.arrow_back_rounded, size: 28),
-            ),
+            child: AppBackButton(onPressed: onBack),
           ),
           ArenaStage(
             height: 220,
@@ -243,9 +235,7 @@ class _ReadyView extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            match.isPractice
-                ? tr('Đấu tập với Capy máy')
-                : tr('Đấu với {0}', [match.opponentName]),
+            tr('Đấu tập với Capy máy'),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.ink,
@@ -253,36 +243,8 @@ class _ReadyView extends StatelessWidget {
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            tr('{0} câu hỏi, mỗi câu {1} giây. Trả lời càng nhanh càng nhiều điểm.',
-                [match.questionCount, arenaTurnSeconds]),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.mutedInk,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (match.bet > 0) ...[
-            const SizedBox(height: 14),
-            Center(
-              child: InkCard(
-                color: AppColors.yellow,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      tr('Người thắng nhận'),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(width: 8),
-                    CoinAmount(amount: match.bet * 2, size: 17),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          const SizedBox(height: 12),
+          ArenaMatchDetails(match: match),
           const SizedBox(height: 24),
           StickerButton(
             key: const Key('arena-start'),
@@ -291,44 +253,10 @@ class _ReadyView extends StatelessWidget {
             fontSize: 18,
             expand: true,
             surfaceColor: AppColors.duoGreen,
-            textColor: Colors.white,
             borderColor: AppColors.ink,
             onPressed: onStart,
           ),
         ],
-      );
-}
-
-class _Progress extends StatelessWidget {
-  const _Progress({required this.position, required this.total});
-  final int position;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        label: tr('Câu {0} trên {1}', [position, total]),
-        excludeSemantics: true,
-        child: Row(
-          children: [
-            for (var index = 1; index <= total; index++)
-              Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  height: 12,
-                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                  decoration: BoxDecoration(
-                    color: index < position
-                        ? AppColors.blue
-                        : index == position
-                            ? AppColors.yellow
-                            : AppColors.softWhite,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: AppColors.ink, width: 1.4),
-                  ),
-                ),
-              ),
-          ],
-        ),
       );
 }
 
@@ -353,224 +281,4 @@ class _Score extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _QuestionCard extends StatelessWidget {
-  const _QuestionCard({required this.turn, required this.shieldSaved});
-  final ArenaTurn turn;
-  final bool shieldSaved;
-
-  @override
-  Widget build(BuildContext context) => InkCard(
-        color: turn.doubled ? AppColors.paleGold : AppColors.softWhite,
-        child: Column(
-          children: [
-            Text(
-              shieldSaved
-                  ? tr('Khiên đã đỡ giúp bạn. Chọn lại nhé!')
-                  : turn.toVietnamese
-                      ? tr('Từ này nghĩa là gì?')
-                      : tr('Từ tiếng Anh nào đúng?'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color:
-                    shieldSaved ? const Color(0xFF0B6FA8) : AppColors.mutedInk,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              turn.prompt,
-              key: const Key('arena-prompt'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.ink,
-                fontSize: 28,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
-class _OptionButton extends StatelessWidget {
-  const _OptionButton({
-    super.key,
-    required this.text,
-    required this.removed,
-    required this.chosen,
-    required this.correct,
-    required this.onTap,
-  });
-
-  final String text;
-  final bool removed;
-  final bool chosen;
-
-  /// Null until the server has graded the question.
-  final bool? correct;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color;
-    if (correct == true) {
-      color = const Color(0xFFB9EE8D);
-    } else if (chosen && correct == false) {
-      color = const Color(0xFFFFB5A3);
-    } else if (chosen) {
-      color = AppColors.yellow;
-    } else {
-      color = AppColors.softWhite;
-    }
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      child: AnimatedOpacity(
-        opacity: removed ? .25 : 1,
-        duration: const Duration(milliseconds: 220),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: InkCard(
-            color: color,
-            elevation: chosen ? 1 : 3,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    text,
-                    style: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      decoration: removed ? TextDecoration.lineThrough : null,
-                    ),
-                  ),
-                ),
-                if (correct == true)
-                  const Icon(Icons.check_circle_rounded, color: AppColors.ink)
-                else if (chosen && correct == false)
-                  const Icon(Icons.cancel_rounded, color: AppColors.ink),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _VerdictLabel extends StatelessWidget {
-  const _VerdictLabel({required this.verdict});
-  final ArenaVerdict verdict;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(
-          begin: MediaQuery.disableAnimationsOf(context) ? 1 : .5,
-          end: 1,
-        ),
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutBack,
-        builder: (_, scale, child) =>
-            Transform.scale(scale: scale, child: child),
-        child: Semantics(
-          liveRegion: true,
-          child: Text(
-            verdict.isCorrect
-                ? tr('Chính xác! +{0}', [verdict.points])
-                : verdict.choice == null
-                    ? tr('Hết giờ rồi!')
-                    : tr('Chưa đúng, cố lên nhé!'),
-            key: const Key('arena-verdict'),
-            style: TextStyle(
-              color: verdict.isCorrect
-                  ? const Color(0xFF2F7A00)
-                  : const Color(0xFFB42318),
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      );
-}
-
-class _SkillBar extends StatelessWidget {
-  const _SkillBar({
-    required this.turn,
-    required this.enabled,
-    required this.onUse,
-  });
-
-  final ArenaTurn turn;
-  final bool enabled;
-  final ValueChanged<String> onUse;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          for (final skill in arenaSkillNames.entries)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: _skill(skill.key, tr(skill.value)),
-              ),
-            ),
-        ],
-      );
-
-  Widget _skill(String effect, String name) {
-    final used = turn.usedSkills.contains(effect);
-    final usable = enabled && turn.canUse(effect);
-    final count = turn.skills[effect] ?? 0;
-    return Semantics(
-      button: true,
-      enabled: usable,
-      label: used
-          ? tr('Kỹ năng {0}, đã dùng', [name])
-          : tr('Kỹ năng {0}, còn {1}', [name, count]),
-      excludeSemantics: true,
-      child: AnimatedOpacity(
-        opacity: turn.canUse(effect) ? 1 : .42,
-        duration: const Duration(milliseconds: 200),
-        child: GestureDetector(
-          key: Key('arena-skill-$effect'),
-          behavior: HitTestBehavior.opaque,
-          onTap: usable ? () => onUse(effect) : null,
-          child: InkCard(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            elevation: turn.canUse(effect) ? 3 : 0,
-            child: Column(
-              children: [
-                SkillIcon(effect: effect, size: 38),
-                const SizedBox(height: 2),
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                Text(
-                  used ? tr('Đã dùng') : '×$count',
-                  style: const TextStyle(
-                    color: AppColors.mutedInk,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

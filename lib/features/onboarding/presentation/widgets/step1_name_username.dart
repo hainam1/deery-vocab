@@ -154,7 +154,7 @@ class Step1NameUsername extends ConsumerWidget {
       hintText: hintText,
       errorText: errorText,
       hintStyle: const TextStyle(
-        color: Color(0xFF888888),
+        color: AppColors.mutedInk,
         fontFamily: 'Nunito',
         fontWeight: FontWeight.w600,
       ),

@@ -1,12 +1,12 @@
+import 'dart:async';
+
+import 'package:capy_vocab/features/solo_arena/presentation/widgets/home_arena_card.dart';
 import 'package:capy_vocab/features/home/presentation/providers/home_provider.dart';
 import 'package:capy_vocab/features/home/presentation/providers/daily_lesson_provider.dart';
 import 'package:capy_vocab/features/home/presentation/providers/daily_mission_provider.dart';
 import 'package:capy_vocab/features/home/presentation/screens/home_screen.dart';
 import 'package:capy_vocab/features/home/presentation/widgets/mini_leaderboard_podium.dart';
 import 'package:capy_vocab/features/home/domain/daily_mission.dart';
-import 'package:capy_vocab/features/home/presentation/providers/weekly_yuzu_leaderboard_provider.dart';
-import 'package:capy_vocab/features/home/presentation/providers/period_yuzu_leaderboard_provider.dart';
-import 'package:capy_vocab/features/home/domain/yuzu_leaderboard_period.dart';
 import 'package:capy_vocab/features/mini_games/application/lesson_session_controller.dart';
 import 'package:capy_vocab/features/mini_games/presentation/providers/lesson_session_provider.dart';
 import 'package:capy_vocab/shared/widgets/sticker_button.dart';
@@ -17,7 +17,16 @@ import 'package:capy_vocab/core/constants/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:capy_vocab/features/pet_shop/data/shop_gateway.dart';
+import 'package:capy_vocab/features/pet_shop/domain/shop_models.dart';
+import 'package:capy_vocab/features/pet_shop/presentation/providers/shop_provider.dart';
+import 'package:capy_vocab/features/pet_shop/presentation/widgets/learning_map_art.dart';
+import 'package:capy_vocab/features/scene_sound/scene_sound_button.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// With a space that does not break.
+const _litLabel = 'Đã thắp hôm\u00a0nay';
 
 void main() {
   final updatedAt = DateTime(2026, 9, 27, 8, 30);
@@ -25,6 +34,7 @@ void main() {
   late DailyLessonOverview lessonOverview;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     dashboard = HomeState(
       userId: 'owner-1',
       displayName: 'Demo 1',
@@ -67,17 +77,21 @@ void main() {
     expect(find.text('7 ngày học liên tục'), findsOneWidget);
     expect(find.byKey(const Key('home-unread-badge')), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('Tổng'), findsOneWidget);
-    expect(find.text('Không tải được bảng xếp hạng. Hãy thử lại sau.'),
-        findsOneWidget);
     expect(find.text('Thắp lửa'), findsOneWidget);
     expect(find.textContaining('Điểm danh'), findsNothing);
-    expect(
-      tester.getTopLeft(find.byKey(const Key('home-mini-leaderboard'))).dy,
-      lessThan(
-        tester.getTopLeft(find.byKey(const Key('home-daily-task-card'))).dy,
-      ),
-    );
+    // Learning and the map come first, then the games. The ranking is with the
+    // friends, the scan button in the bar at the bottom only.
+    final order = [
+      for (final key in const [
+        'home-daily-task-card',
+        'home-lesson-map-grid',
+        'home-fun',
+        'home-arena-class',
+      ])
+        tester.getTopLeft(find.byKey(Key(key))).dy,
+    ];
+    expect(order, [...order]..sort());
+    expect(find.byKey(const Key('home-mini-leaderboard')), findsNothing);
 
     final notificationButton =
         find.byKey(const Key('home-notification-button'));
@@ -128,7 +142,8 @@ void main() {
         dashboard: dashboard,
         unreadNotifications: 0,
         lessonOverview: lessonOverview,
-        flameGateway: gateway));
+        flameGateway: gateway,
+        clock: () => DateTime.utc(2026, 10, 8, 1)));
     await tester.pumpAndSettle();
     final button = find.byKey(const Key('home-light-the-flame-button'));
     await tester.tap(button);
@@ -140,7 +155,130 @@ void main() {
     expect(find.text('9 ngày học liên tục'), findsNothing);
     expect(openedScan, isFalse);
     expect(openedLesson, isFalse);
-    expect(gateway.calls, 2);
+    expect(gateway.calls, 1);
+    expect(find.text('Thắp lửa'), findsNothing);
+    expect(find.text(_litLabel), findsOneWidget);
+  });
+
+  testWidgets('a lit flame is grey until midnight of the account, then green',
+      (tester) async {
+    // The account lives in New York; midnight there is 05:00 UTC.
+    var now = DateTime.utc(2026, 12, 25, 4, 30);
+    const userId = '00000000-0000-4000-8000-000000000001';
+    final gateway = _TestFlameGateway()..days = {'2026-12-23', '2026-12-24'};
+    final router = _router();
+    addTearDown(router.dispose);
+    final day = DateTime.utc(2026, 12, 24);
+    await tester.pumpWidget(_TestApp(
+      router: router,
+      dashboard: HomeState(
+          userId: userId,
+          displayName: 'Demo 1',
+          yuzuBalance: 0,
+          pendingYuzu: 0,
+          streakDays: 7,
+          updatedAt: updatedAt),
+      unreadNotifications: 0,
+      lessonOverview: lessonOverview,
+      flameGateway: gateway,
+      clock: () => now,
+      mission: DailyMission(
+        userId: userId,
+        day: day,
+        timeZone: 'America/New_York',
+        targetWords: 10,
+        createdAt: day,
+        startsAt: DateTime.utc(2026, 12, 24, 5),
+        endsAt: DateTime.utc(2026, 12, 25, 5),
+        nextDayEndsAt: DateTime.utc(2026, 12, 26, 5),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    StickerButton button() => tester.widget(find.descendant(
+        of: find.byKey(const Key('home-light-the-flame-button')),
+        matching: find.byType(StickerButton)));
+
+    expect(button().onPressed, isNull);
+    final label = tester.widget<Text>(find.text(_litLabel));
+    expect(AppColors.contrast(label.style!.color!, button().surfaceColor),
+        greaterThanOrEqualTo(4.5));
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Đã thắp hôm nay')),
+      matchesSemantics(
+          label: 'Đã thắp hôm nay',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false),
+    );
+    semantics.dispose();
+
+    Future<void> wait(Duration time) async {
+      now = now.add(time);
+      await tester.pump(time);
+      await tester.pumpAndSettle();
+    }
+
+    for (var i = 0; i < 2; i++) {
+      await wait(const Duration(minutes: 10));
+    }
+    expect(find.text(_litLabel), findsOneWidget);
+    await wait(const Duration(minutes: 10));
+    expect(find.text(_litLabel), findsNothing);
+    expect(find.text('Thắp lửa'), findsOneWidget);
+    expect(button().surfaceColor, AppColors.duoGreen);
+    expect(button().onPressed, isNotNull);
+
+    // Lit on another device while this one was in the background.
+    gateway.days = {'2026-12-24', '2026-12-25'};
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text(_litLabel), findsOneWidget);
+  });
+
+  testWidgets('the pet scene has two icon buttons without text',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    final router = _router();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_TestApp(
+        router: router,
+        dashboard: dashboard,
+        unreadNotifications: 0,
+        lessonOverview: lessonOverview));
+    await tester.pumpAndSettle();
+    final semantics = tester.ensureSemantics();
+    for (final (key, label) in [
+      ('home-pet-arena', 'Đấu trường'),
+      ('home-pet-wardrobe', 'Thay đồ'),
+    ]) {
+      final button = find.byKey(Key(key));
+      expect(find.descendant(of: button, matching: find.byType(RichText)),
+          findsOneWidget,
+          reason: 'only the icon');
+      expect(find.descendant(of: button, matching: find.text(label)),
+          findsNothing);
+      expect(find.descendant(of: button, matching: find.byTooltip(label)),
+          findsOneWidget);
+      expect(
+          find.descendant(of: button, matching: find.bySemanticsLabel(label)),
+          findsOneWidget);
+      final size = tester.getSize(button);
+      expect(size.width, inInclusiveRange(44, 48));
+      expect(size.height, inInclusiveRange(44, 48));
+    }
+    semantics.dispose();
   });
 
   testWidgets('failed flame request preserves the streak and allows retry',
@@ -190,83 +328,10 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('leaderboard defaults to total and switches all earning periods',
-      (tester) async {
-    var openedFriends = false;
-    final router = _router(onFriends: () => openedFriends = true);
-    addTearDown(router.dispose);
-    await tester.pumpWidget(_TestApp(
-      router: router,
-      dashboard: dashboard,
-      unreadNotifications: 0,
-      lessonOverview: lessonOverview,
-      leaderboardError: false,
-    ));
-    await tester.pumpAndSettle();
-    final selector = find.byKey(const Key('home-leaderboard-period-selector'));
-    expect(find.text('Tổng'), findsOneWidget);
-    expect(find.text('420'), findsOneWidget);
-    await tester.ensureVisible(selector);
-    await tester.tap(selector);
-    await tester.pumpAndSettle();
-    expect(find.text('Hôm nay'), findsOneWidget);
-    expect(find.text('Tháng này'), findsOneWidget);
-    expect(
-      tester
-          .widget<Container>(
-              find.byKey(const Key('home-leaderboard-period-total')))
-          .color,
-      AppColors.yellow,
-    );
-    expect(
-      tester
-          .getTopLeft(find.byKey(const Key('home-leaderboard-period-total')))
-          .dy,
-      closeTo(tester.getBottomLeft(selector).dy - 8, 1),
-    );
-    expect(
-      tester
-          .getTopRight(find.byKey(const Key('home-leaderboard-period-day')))
-          .dx,
-      closeTo(tester.getTopRight(selector).dx, 1),
-    );
-    await tester.tap(find.text('Hôm nay'));
-    await tester.pumpAndSettle();
-    expect(find.text('123'), findsOneWidget);
-    expect(find.text('Bạn (Demo 1)'), findsOneWidget);
-    await tester.tap(selector);
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<Container>(
-              find.byKey(const Key('home-leaderboard-period-day')))
-          .color,
-      AppColors.yellow,
-    );
-    await tester.tap(find.text('Tháng này'));
-    await tester.pumpAndSettle();
-    expect(find.text('456'), findsOneWidget);
-    expect(find.text('123'), findsNothing);
-    await tester.tap(selector);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tuần này'));
-    await tester.pumpAndSettle();
-    expect(find.text('234'), findsOneWidget);
-    await tester.tap(selector);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tổng').last);
-    await tester.pumpAndSettle();
-    expect(find.text('420'), findsOneWidget);
-    expect(openedFriends, isFalse);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('keeps settings and friends navigation working', (tester) async {
+  testWidgets('keeps settings and class navigation working', (tester) async {
     var navigatedToSettings = false;
-    var navigatedToFriends = false;
     final router = _router(
       onSettings: () => navigatedToSettings = true,
-      onFriends: () => navigatedToFriends = true,
     );
 
     await tester.pumpWidget(
@@ -284,14 +349,6 @@ void main() {
     await tester.tap(settings);
     await tester.pumpAndSettle();
     expect(navigatedToSettings, isTrue);
-
-    router.go('/home');
-    await tester.pumpAndSettle();
-    final leaderboard = find.byKey(const Key('home-mini-leaderboard'));
-    await tester.ensureVisible(leaderboard);
-    await tester.tap(leaderboard);
-    await tester.pumpAndSettle();
-    expect(navigatedToFriends, isTrue);
     router.dispose();
   });
 
@@ -311,10 +368,6 @@ void main() {
     expect(find.byKey(const Key('home-offline-notice')), findsOneWidget);
     expect(
       find.text('Đang offline · dữ liệu Home cập nhật lần cuối 27/09 08:30'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Đang offline · chưa có dữ liệu đã lưu'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -367,7 +420,7 @@ void main() {
     expect(find.text('Mục tiêu: 10 từ'), findsOneWidget);
     expect(find.text('0/10 từ hợp lệ'), findsOneWidget);
     expect(find.text('Còn thiếu: 10 từ'), findsOneWidget);
-    expect(find.text('Chưa đủ dữ liệu'), findsWidgets);
+    expect(find.text('Chụp thêm ảnh để mở'), findsWidgets);
     expect(find.byKey(const Key('home-lesson-map-grid')), findsOneWidget);
 
     await tester.tap(find.text('Nhiệm vụ hôm nay'));
@@ -513,6 +566,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
       await _expandDailyTask(tester);
+      await _toggleMap(tester);
       final scrollable = find
           .descendant(
             of: find.byKey(const Key('home-scroll-view')),
@@ -522,7 +576,7 @@ void main() {
       final position = tester.state<ScrollableState>(scrollable).position;
       position.jumpTo(position.maxScrollExtent);
       await tester.pumpAndSettle();
-      final lastContent = find.byKey(const Key('home-timezone-fallback-note'));
+      final lastContent = find.byType(HomeArenaCard);
       expect(
           tester.getBottomLeft(lastContent).dy,
           lessThan(tester
@@ -716,8 +770,6 @@ void main() {
     expect(find.text('Đồng bộ lỗi'), findsWidgets);
     await _expandDailyTask(tester);
     expect(find.text('Thử đồng bộ lại'), findsOneWidget);
-    expect(find.text('Không tải được bảng xếp hạng. Hãy thử lại sau.'),
-        findsOneWidget);
     router.dispose();
   });
 
@@ -767,6 +819,43 @@ void main() {
     expect(find.byKey(const Key('home-podium-rank-3')), findsOneWidget);
     expect(find.text('An'), findsOneWidget);
     expect(find.text('Dũng'), findsNothing);
+  });
+
+  testWidgets('podium fireworks keep moving, or stand still on request',
+      (tester) async {
+    Future<void> pump({required bool still}) => tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: still),
+              child: Scaffold(
+                body: MiniLeaderboardPodium(entries: [
+                  MiniLeaderboardEntry(
+                      userId: 'a',
+                      displayName: 'An',
+                      weeklyYuzu: 1,
+                      rankPosition: 1),
+                ]),
+              ),
+            ),
+          ),
+        );
+    double loop() => (tester
+            .widget<CustomPaint>(find.byKey(const Key('podium-fireworks')))
+            .painter as dynamic)
+        .loop
+        .value as double;
+
+    await pump(still: false);
+    final seen = <double>{};
+    for (var second = 0; second < 26; second++) {
+      await tester.pump(const Duration(seconds: 1));
+      seen.add(loop());
+    }
+    expect(seen.length, greaterThan(10));
+
+    await pump(still: true);
+    await tester.pumpAndSettle();
+    expect(loop(), 0);
   });
 
   for (final higherScore in [0, 10]) {
@@ -823,6 +912,210 @@ void main() {
     });
   }
 
+  testWidgets('owner below the podium sees their place and what is missing', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Future<void> pump({required bool everyone}) => tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                  textScaler: TextScaler.linear(2), disableAnimations: true),
+              child: Scaffold(
+                body: SingleChildScrollView(
+                  child: MiniLeaderboardPodium(
+                    ownerId: 'e',
+                    showEveryone: everyone,
+                    entries: [
+                      for (final (id, coins) in [
+                        ('a', 900),
+                        ('b', 700),
+                        ('c', 500),
+                        ('d', 300),
+                        ('e', 120),
+                      ])
+                        MiniLeaderboardEntry(
+                          userId: id,
+                          displayName: 'Người bạn tên dài $id',
+                          weeklyYuzu: coins,
+                          rankPosition: 1,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    await pump(everyone: false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-leaderboard-row-5')), findsOneWidget);
+    expect(find.byKey(const Key('home-leaderboard-row-4')), findsNothing);
+    expect(find.text('Thêm 380 xu để vào top 3'), findsOneWidget);
+    await pump(everyone: true);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-leaderboard-row-4')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the learning map shows the equipped theme and links to the shop',
+      (tester) async {
+    final router = _router();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_TestApp(
+      router: router,
+      dashboard: dashboard,
+      unreadNotifications: 0,
+      lessonOverview: lessonOverview,
+      petLoadout: {...defaultLoadout, 'map': 'map_ocean'},
+    ));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<LearningMapArt>(find.byKey(const Key('home-map-background')))
+          .mapId,
+      'map_ocean',
+    );
+    expect(find.byKey(const Key('home-map-pet')), findsOneWidget);
+    final change = find.byKey(const Key('home-map-change-theme'));
+    expect(change, findsNothing);
+
+    // Short at first: the last three days. The choice is remembered.
+    final map = find.byKey(const Key('home-lesson-map-grid'));
+    final short = tester.getSize(map).height;
+    expect(find.text('Xem cả bản đồ'), findsOneWidget);
+    await _toggleMap(tester);
+    expect(tester.getSize(map).height, greaterThan(short));
+    final saved = await SharedPreferences.getInstance();
+    expect(saved.getBool('home_map_open_v1'), isTrue);
+    expect(find.text('Thu gọn bản đồ'), findsOneWidget);
+    await _toggleMap(tester);
+    expect(tester.getSize(map).height, short);
+    expect(saved.getBool('home_map_open_v1'), isFalse);
+    await _toggleMap(tester);
+    await tester.ensureVisible(change);
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.toString(),
+        '/pet-shop?tab=map');
+  });
+
+  for (final (width, textScale, open) in [
+    for (final width in [320.0, 1200.0])
+      for (final textScale in [1.0, 2.0])
+        for (final open in [true, false]) (width, textScale, open),
+  ]) {
+    testWidgets(
+        'the sound buttons cover nothing at ${width.toInt()}px, '
+        'text $textScale, ${open ? 'whole' : 'short'} map', (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      SharedPreferences.setMockInitialValues({'home_map_open_v1': open});
+      for (final period in [LessonMapPeriod.week, LessonMapPeriod.month]) {
+        // The last days of a week and of a month's page stand at other
+        // stops, with the pet beside them.
+        for (final day in [21, 23, 26, 27]) {
+          final now = DateTime.utc(2026, 9, day, 8);
+          final router = _router();
+          await tester.pumpWidget(_TestApp(
+            key: UniqueKey(),
+            router: router,
+            dashboard: dashboard,
+            unreadNotifications: 0,
+            lessonOverview: buildDailyLessonOverview(
+              snapshots: const [],
+              selection: HomeLessonMapSelection(period: period, anchorDay: now),
+              boundary: const AccountDayBoundary(Duration.zero),
+              now: now,
+              dailyTarget: 10,
+            ),
+          ));
+          await tester.pumpAndSettle();
+          Rect rect(Finder finder) => tester.getRect(finder);
+          final reason = '$period $day';
+
+          final sound = rect(find.byKey(const Key('home-map-sound')));
+          final map = find.byKey(const Key('home-lesson-map-grid'));
+          expect(rect(map).contains(sound.topLeft), isTrue, reason: reason);
+          expect(rect(map).contains(sound.bottomRight), isTrue, reason: reason);
+          final others = [
+            find.descendant(of: map, matching: find.byType(StickerButton)),
+            find.descendant(of: map, matching: find.byType(Text)),
+            find.byKey(const Key('home-map-pet')),
+            find.byIcon(Icons.location_on_rounded),
+          ].expand((finder) => finder.evaluate()).where((element) =>
+              element.findAncestorWidgetOfExactType<SceneSoundButton>() ==
+              null);
+          expect(others.length, greaterThan(3), reason: reason);
+          for (final element in others) {
+            expect(
+                rect(find.byElementPredicate((it) => it == element))
+                    .overlaps(sound),
+                isFalse,
+                reason: '$reason: ${element.widget}');
+          }
+
+          final petSound = rect(find.byKey(const Key('home-pet-sound')));
+          final notifications =
+              rect(find.byKey(const Key('home-notification-button')));
+          expect(petSound.center.dy, notifications.center.dy);
+          expect(notifications.left - petSound.right, closeTo(8, .01));
+          expect(petSound.bottom,
+              lessThan(rect(find.byKey(const Key('home-pet'))).top));
+          expect(
+              rect(find.text('Trang chủ').first).overlaps(petSound), isFalse);
+          expect(tester.takeException(), isNull);
+          router.dispose();
+        }
+      }
+    });
+  }
+
+  testWidgets('a balance changed on another device reloads the pet and map',
+      (tester) async {
+    final router = _router();
+    final wallet = StreamController<HomeState>();
+    final shop = _TestShop(balance: 420);
+    addTearDown(router.dispose);
+    addTearDown(wallet.close);
+    HomeState withBalance(int balance) => HomeState(
+          userId: 'owner-1',
+          displayName: 'Demo 1',
+          yuzuBalance: balance,
+          pendingYuzu: 0,
+          streakDays: 7,
+          updatedAt: updatedAt,
+        );
+    await tester.pumpWidget(_TestApp(
+      router: router,
+      dashboard: dashboard,
+      dashboards: wallet.stream,
+      shop: shop,
+      unreadNotifications: 0,
+      lessonOverview: lessonOverview,
+    ));
+    String map() => tester
+        .widget<LearningMapArt>(find.byKey(const Key('home-map-background')))
+        .mapId;
+
+    wallet.add(withBalance(420));
+    await tester.pumpAndSettle();
+    expect((shop.loads, map()), (1, 'map_forest'));
+
+    shop
+      ..balance = 70
+      ..map = 'map_dino';
+    wallet.add(withBalance(70));
+    await tester.pumpAndSettle();
+    expect((shop.loads, map()), (2, 'map_dino'));
+  });
+
   testWidgets('populated podium fits 320px with 200% text', (tester) async {
     tester.view.physicalSize = const Size(320, 900);
     tester.view.devicePixelRatio = 1;
@@ -866,6 +1159,13 @@ void main() {
   });
 }
 
+Future<void> _toggleMap(WidgetTester tester) async {
+  final toggle = find.byKey(const Key('home-map-toggle'));
+  await tester.ensureVisible(toggle);
+  await tester.tap(toggle);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _expandDailyTask(WidgetTester tester) async {
   if (find.byKey(const Key('home-daily-task-action')).evaluate().isNotEmpty) {
     return;
@@ -878,6 +1178,7 @@ Future<void> _expandDailyTask(WidgetTester tester) async {
 
 class _TestApp extends StatelessWidget {
   const _TestApp({
+    super.key,
     required this.router,
     required this.dashboard,
     required this.unreadNotifications,
@@ -885,7 +1186,10 @@ class _TestApp extends StatelessWidget {
     this.mission,
     this.localPendingYuzu = 0,
     this.flameGateway,
-    this.leaderboardError = true,
+    this.clock,
+    this.petLoadout = defaultLoadout,
+    this.dashboards,
+    this.shop,
   });
 
   final GoRouter router;
@@ -895,15 +1199,27 @@ class _TestApp extends StatelessWidget {
   final DailyMission? mission;
   final int localPendingYuzu;
   final StreakFlameGateway? flameGateway;
-  final bool leaderboardError;
+  final DateTime Function()? clock;
+  final Map<String, String> petLoadout;
+  final Stream<HomeState>? dashboards;
+
+  /// Replaces [petLoadout] with the real shop controller.
+  final ShopGateway? shop;
 
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
       overrides: [
-        if (flameGateway != null)
-          streakFlameGatewayProvider.overrideWithValue(flameGateway!),
-        homeProvider.overrideWith((ref) => Stream.value(dashboard)),
+        streakFlameGatewayProvider
+            .overrideWithValue(flameGateway ?? _TestFlameGateway()),
+        if (clock != null) flameClockProvider.overrideWithValue(clock!),
+        homeProvider
+            .overrideWith((ref) => dashboards ?? Stream.value(dashboard)),
+        if (shop case final shop?) ...[
+          shopOwnerProvider.overrideWithValue(dashboard.userId),
+          shopGatewayProvider.overrideWithValue(shop),
+        ] else
+          petLoadoutProvider.overrideWithValue(petLoadout),
         homeUnreadNotificationsProvider.overrideWith(
           (ref) => Stream.value(unreadNotifications),
         ),
@@ -915,26 +1231,6 @@ class _TestApp extends StatelessWidget {
         lessonPendingYuzuProvider.overrideWith(
           (ref, userId) => Stream.value(localPendingYuzu),
         ),
-        weeklyYuzuLeaderboardProvider.overrideWith(
-          (ref) => Stream.error(StateError('No leaderboard fixture')),
-        ),
-        periodYuzuLeaderboardProvider.overrideWith((ref, period) async {
-          if (leaderboardError && period == YuzuLeaderboardPeriod.total) {
-            throw StateError('No leaderboard fixture');
-          }
-          return PeriodYuzuLeaderboard(entries: [
-            MiniLeaderboardEntry(
-                userId: dashboard.userId,
-                displayName: 'Demo 1',
-                weeklyYuzu: switch (period) {
-                  YuzuLeaderboardPeriod.total => dashboard.yuzuBalance,
-                  YuzuLeaderboardPeriod.day => 123,
-                  YuzuLeaderboardPeriod.week => 234,
-                  YuzuLeaderboardPeriod.month => 456,
-                },
-                rankPosition: 1),
-          ], updatedAt: dashboard.updatedAt);
-        }),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -947,11 +1243,42 @@ class _TestApp extends StatelessWidget {
   }
 }
 
+class _TestShop extends Fake implements ShopGateway {
+  _TestShop({required this.balance});
+
+  int balance;
+  String map = 'map_forest';
+  int loads = 0;
+
+  @override
+  Future<ShopState> load(String ownerId) async {
+    loads++;
+    return ShopState.fromJson({
+      'user_id': ownerId,
+      'balance': balance,
+      'loadout': {'map': map},
+      'items': <Object>[],
+    }, ownerId: ownerId);
+  }
+}
+
 class _TestFlameGateway implements StreakFlameGateway {
   bool fail = false;
   Object? error;
   int calls = 0;
   bool _lit = false;
+
+  /// What the server has, for example from a lesson or another device.
+  Set<String> days = {};
+  int loads = 0;
+
+  @override
+  Future<Set<String>> recentDays({required String ownerId}) async {
+    loads++;
+    if (fail) throw StateError('offline');
+    return days;
+  }
+
   @override
   Future<StreakFlameResult> light({required String ownerId}) async {
     calls++;
@@ -969,7 +1296,6 @@ class _TestFlameGateway implements StreakFlameGateway {
 
 GoRouter _router({
   VoidCallback? onSettings,
-  VoidCallback? onFriends,
   VoidCallback? onScan,
   ValueChanged<Uri>? onStorage,
   ValueChanged<LessonStartRequest>? onLesson,
@@ -989,11 +1315,8 @@ GoRouter _router({
         },
       ),
       GoRoute(
-        path: '/friends',
-        builder: (context, state) {
-          onFriends?.call();
-          return const Scaffold(body: Text('FriendsScreen'));
-        },
+        path: '/groups',
+        builder: (context, state) => const Scaffold(body: Text('GroupsScreen')),
       ),
       GoRoute(
         path: '/storage',

@@ -1,5 +1,6 @@
 // FR-FRND-01: Bảng xếp hạng bạn bè + danh sách bạn bè
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,14 +9,23 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/navigation/bottom_nav_bar.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
+import '../../../../shared/widgets/ink_card.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../../../chat/domain/operational_chat.dart';
 import '../../../chat/presentation/operational_chat_provider.dart';
+import '../../../home/presentation/providers/period_yuzu_leaderboard_provider.dart';
+import '../../../home/presentation/widgets/mini_leaderboard_podium.dart';
 import '../../../solo_arena/domain/arena_models.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../providers/accepted_friends_provider.dart';
+import '../providers/friend_presence_provider.dart';
+import '../providers/friend_requests_provider.dart';
 import '../providers/friends_provider.dart';
+import '../widgets/accepted_friends_list.dart';
 import '../widgets/add_friend_sheet.dart';
+import '../widgets/friend_contact_dialog.dart';
+import '../widgets/friend_presence_dot.dart';
+import '../widgets/friend_requests_workspace.dart';
 import '../../../../core/i18n/tr.dart';
 
 /// Friends & Leaderboard screen matching the Neo-brutalist EdTech presentation.
@@ -41,9 +51,42 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
     }
 
     final acceptedState = ref.watch(acceptedFriendsProvider(friendOwner));
+    // The ranking is built from accepted friends, so it follows the list.
+    ref.listen(acceptedFriendsProvider(friendOwner), (previous, next) {
+      if (previous == null || !previous.cacheLoaded) return;
+      final before = {for (final item in previous.items) item.profile.id};
+      final after = {for (final item in next.items) item.profile.id};
+      if (!setEquals(before, after)) {
+        ref.invalidate(periodYuzuLeaderboardProvider);
+        ref.invalidate(friendsPresenceProvider(friendOwner));
+      }
+    });
+    final presence =
+        ref.watch(friendsPresenceProvider(friendOwner)).valueOrNull;
     final chatAccess = ref.watch(friendChatAccessProvider(friendOwner));
     final friendsNotifier =
         ref.read(acceptedFriendsProvider(friendOwner).notifier);
+    final requestsNotifier =
+        ref.read(friendRequestsProvider(friendOwner).notifier);
+    final storeFailed = ref.watch(friendsRepositoryProvider(friendOwner)
+        .select((repository) => repository.hasError));
+    final loadError = (storeFailed
+            ? tr('Chưa thể kết nối dịch vụ Bạn bè. Hãy thử lại.')
+            : null) ??
+        acceptedState.error ??
+        ref.watch(friendRequestsProvider(friendOwner)
+            .select((state) => state.incomingError ?? state.outgoingError));
+    Future<void> refreshAll() async {
+      if (storeFailed) {
+        ref.invalidate(friendsRepositoryProvider(friendOwner));
+        return;
+      }
+      ref.invalidate(friendsPresenceProvider(friendOwner));
+      await Future.wait([
+        friendsNotifier.refresh(),
+        requestsNotifier.refreshAll(),
+      ]);
+    }
 
     // Only real friends befriended on DB
     final realFriends = acceptedState.items;
@@ -52,7 +95,7 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
     return GraphPaperScaffold(
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: friendsNotifier.refresh,
+          onRefresh: refreshAll,
           child: SingleChildScrollView(
             key: const Key('accepted-friends-list'),
             physics: const AlwaysScrollableScrollPhysics(),
@@ -68,33 +111,51 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          tr('Bạn Bè & Xếp Hạng 👥'),
+                          tr('Bạn bè'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontFamily: 'Nunito',
-                            fontSize: 20,
+                            fontSize: 24,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF3C2A21),
+                            color: AppColors.ink,
                           ),
                         ),
                       ),
-                      IconButton.filledTonal(
-                        key: const Key('friends-open-groups'),
-                        tooltip: tr('Mở nhóm học'),
-                        onPressed: () => context.go('/groups'),
-                        icon: const Icon(Icons.school_outlined),
-                      ),
+// The side menu has it too.
+                      if (!SideNavScope.of(context))
+                        StickerButton(
+                          key: const Key('friends-open-groups'),
+                          label: tr('Lớp học'),
+                          onPressed: () => context.push('/groups'),
+                          icon: const Icon(Icons.school_rounded, size: 24),
+                          surfaceColor: AppColors.softWhite,
+                          radius: 14,
+                          minHeight: 48,
+                          fontSize: 15,
+                        ),
                     ],
                   ),
                 ),
 
                 const SizedBox(height: 14),
 
-                // 2. Ranking Section: left blank / empty state because coins are not integrated yet
-                _buildEmptyLeaderboardCard(),
+                // 2. Ranking
+                Padding(
+                  key: const Key('friends-leaderboard-podium'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _FriendsRanking(ownerId: friendOwner.userId),
+                ),
 
                 const SizedBox(height: 20),
+                if (loadError != null)
+                  FriendNotice(
+                    key: const Key('friends-load-error'),
+                    message: loadError,
+                    actionLabel: tr('Thử lại'),
+                    onAction: refreshAll,
+                  ),
+                FriendRequestsSection(owner: friendOwner),
 
                 // 3. Section Header: "Danh sách Bạn Bè (X)" + "+ Thêm bạn"
                 Padding(
@@ -102,16 +163,20 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          tr('Danh sách Bạn Bè ({0})', [totalDisplayCount]),
-                          key: const Key('friend-list-heading'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF3C2A21),
+                        // Shrinks so the count stays visible.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            tr('Danh sách Bạn Bè ({0})', [totalDisplayCount]),
+                            key: const Key('friend-list-heading'),
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.ink,
+                            ),
                           ),
                         ),
                       ),
@@ -130,14 +195,42 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                         minHeight: 48,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
+                      const SizedBox(width: 6),
                     ],
                   ),
                 ),
 
                 const SizedBox(height: 10),
 
+                if (acceptedState.message != null)
+                  FriendNotice(
+                    key: const Key('accepted-friends-message'),
+                    message: acceptedState.message!,
+                    actionLabel: tr('Đóng'),
+                    onAction: friendsNotifier.clearMessage,
+                  ),
+                if (realFriends.isNotEmpty &&
+                    chatAccess.availability ==
+                        FriendChatAvailability.ownLanguageProfileRequired)
+                  FriendChatAvailabilityBanner(
+                    availability: chatAccess.availability,
+                  ),
+
                 // 4. Friend items list (only real friends from DB)
-                if (realFriends.isEmpty)
+                if (realFriends.isEmpty &&
+                    (storeFailed || acceptedState.error != null))
+                  // The notice above explains it; an empty list is not known.
+                  const SizedBox.shrink()
+                else if (realFriends.isEmpty &&
+                    (!acceptedState.ready ||
+                        !acceptedState.cacheLoaded ||
+                        acceptedState.refreshing))
+                  const Padding(
+                    key: Key('friends-list-loading'),
+                    padding: EdgeInsets.symmetric(vertical: 28),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (realFriends.isEmpty)
                   _buildEmptyFriendsList()
                 else
                   ListView.builder(
@@ -154,6 +247,7 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                         ref: ref,
                         owner: friendOwner,
                         connection: conn,
+                        presence: presence?.of(conn.profile.id),
                         isOpening: isOpening,
                         onOpenChat: (chatAccess.canOpen &&
                                 acceptedState.openingPeerId == null)
@@ -190,7 +284,6 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                       );
                     },
                   ),
-
                 const SizedBox(height: 100),
               ],
             ),
@@ -201,113 +294,12 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
     );
   }
 
-  /// Builds an empty leaderboard card when coins are not integrated yet.
-  Widget _buildEmptyLeaderboardCard() {
-    return Container(
-      key: const Key('friends-leaderboard-podium'),
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF3C2A21), width: 2.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0xFF3C2A21),
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF9E6),
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFF3C2A21), width: 2),
-              ),
-              child: const Center(
-                child: Text('🏆', style: TextStyle(fontSize: 24)),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              tr('Bảng xếp hạng đang để trống'),
-              style: const TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF3C2A21),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              tr('Chưa có dữ liệu xếp hạng vì tính năng xu chưa được tích hợp.'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF786F66),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   /// Builds an empty state container when user has no accepted friends yet.
-  Widget _buildEmptyFriendsList() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF3C2A21), width: 2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0xFF3C2A21),
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('👥', style: TextStyle(fontSize: 32)),
-            const SizedBox(height: 8),
-            Text(
-              tr('Chưa có bạn bè nào'),
-              style: const TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF3C2A21),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              tr('Nhấn "+ Thêm bạn" để tìm kiếm và kết bạn nhé!'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF786F66),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildEmptyFriendsList() => InkStateCard(
+        icon: Icons.group_add_rounded,
+        title: tr('Chưa có bạn bè nào'),
+        message: tr('Nhấn "+ Thêm bạn" để tìm kiếm và kết bạn nhé!'),
+      );
 
   /// Builds a card for a real accepted friend.
   Widget _buildFriendCard({
@@ -315,6 +307,7 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
     required WidgetRef ref,
     required FriendOwner owner,
     required FriendConnection connection,
+    required FriendPresence? presence,
     required bool isOpening,
     required VoidCallback? onOpenChat,
   }) {
@@ -333,20 +326,145 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
         profile.streakDays,
         profile.userLevel
       ]),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 360;
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: InkCard(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final identity = _FriendIdentity(
+                profile: profile,
+                displayName: displayName,
+                presence: presence,
+                onTap: () => showFriendContactDialog(
+                  context,
+                  owner: owner,
+                  profile: profile,
+                ),
+              );
+              final chat = Opacity(
+                opacity: onOpenChat == null && !isOpening ? 0.55 : 1,
+                child: SizedBox(
+                  height: 48,
+                  child: StickerButton(
+                    key: ValueKey('accepted-friend-chat-${profile.id}'),
+                    onPressed: isOpening ? null : onOpenChat,
+                    icon: isOpening
+                        ? const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.forum_rounded, size: 18),
+                    label: 'Chat',
+                    surfaceColor: AppColors.softWhite,
+                    fontSize: 14,
+                    radius: 14,
+                    expand: true,
+                  ),
+                ),
+              );
+              final solo = SizedBox(
+                height: 48,
+                child: StickerButton(
+                  key: ValueKey('accepted-friend-solo-${profile.id}'),
+                  onPressed: () => context.push(
+                    '/solo-arena',
+                    extra: ArenaFriend(
+                      id: profile.id,
+                      name: displayName,
+                      avatarUrl: profile.avatarUrl,
+                    ),
+                  ),
+                  icon: const Icon(Icons.sports_esports_rounded, size: 18),
+                  label: 'Solo',
+                  surfaceColor: AppColors.yellow,
+                  edgeColor: AppColors.duoOrange,
+                  fontSize: 14,
+                  radius: 14,
+                  expand: true,
+                ),
+              );
+              if (constraints.maxWidth >= 480) {
+                return Row(
+                  children: [
+                    Expanded(child: identity),
+                    const SizedBox(width: 12),
+                    SizedBox(width: 112, child: chat),
+                    const SizedBox(width: 12),
+                    SizedBox(width: 112, child: solo),
+                    const SizedBox(width: 4),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  identity,
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: chat),
+                      const SizedBox(width: 14),
+                      Expanded(child: solo),
+                      const SizedBox(width: 4),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-          final identity = Row(
+class _FriendIdentity extends StatelessWidget {
+  const _FriendIdentity({
+    required this.profile,
+    required this.displayName,
+    required this.presence,
+    required this.onTap,
+  });
+
+  final FriendPublicProfile profile;
+  final String displayName;
+
+  /// Null while it is not known; then there is no dot.
+  final FriendPresence? presence;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: ValueKey('accepted-friend-profile-${profile.id}'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Row(
             children: [
-              AppUserAvatar(
-                avatarUrl: profile.avatarUrl,
-                size: 44,
-                backgroundColor: const Color(0xFFFFF9E6),
-                borderColor: const Color(0xFF3C2A21),
-                borderWidth: 1.5,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AppUserAvatar(
+                    avatarUrl: profile.avatarUrl,
+                    size: 52,
+                    backgroundColor: AppColors.paleGold,
+                    borderColor: AppColors.ink,
+                    borderWidth: 2,
+                  ),
+                  if (presence case final presence?)
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: FriendPresenceDot(
+                        key: ValueKey('friend-presence-${profile.id}'),
+                        presence: presence,
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,202 +476,46 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Nunito',
-                        fontSize: 14.5,
+                        fontSize: 16,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF3C2A21),
+                        color: AppColors.ink,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      tr('🔥 {0} ngày streak · ⭐ {1} điểm',
-                          [profile.streakDays, profile.studyPoints]),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF786F66),
-                      ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        InkTag(
+                          label: '🔥 ${profile.streakDays}',
+                          color: const Color(0xFFFFE6DE),
+                        ),
+                        InkTag(label: '⭐ ${profile.studyPoints}'),
+                      ],
                     ),
                   ],
                 ),
               ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.ink),
             ],
-          );
-
-          final actions = Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Button 1: Chat
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0xFF3C2A21),
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: OutlinedButton.icon(
-                  key: ValueKey('accepted-friend-chat-${profile.id}'),
-                  onPressed: isOpening ? null : onOpenChat,
-                  icon: isOpening
-                      ? const SizedBox.square(
-                          dimension: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.chat_bubble_outline_rounded),
-                  label: const Text('Chat'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF3C2A21),
-                    side: const BorderSide(
-                      color: Color(0xFF3C2A21),
-                      width: 2,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-
-              // Button 2: Solo
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0xFF3C2A21),
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: FilledButton.icon(
-                  key: ValueKey('accepted-friend-solo-${profile.id}'),
-                  onPressed: () => context.push(
-                    '/solo-arena',
-                    extra: ArenaFriend(
-                      id: profile.id,
-                      name: displayName,
-                      avatarUrl: profile.avatarUrl,
-                    ),
-                  ),
-                  icon: const Text('⚔️', style: TextStyle(fontSize: 16)),
-                  label: const Text('Solo'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    backgroundColor: AppColors.duoOrange,
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(
-                      color: Color(0xFF3C2A21),
-                      width: 2,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-
-          return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF3C2A21), width: 2.5),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0xFF3C2A21),
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: compact
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      identity,
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: actions,
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: identity),
-                      const SizedBox(width: 8),
-                      actions,
-                    ],
-                  ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+        ),
+      );
 }
 
 class _FriendsUnavailableView extends StatelessWidget {
   const _FriendsUnavailableView();
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5EFE6),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFFE2D6C5),
-                  width: 2,
-                ),
-              ),
-              child: const Center(
-                child: Text('👥', style: TextStyle(fontSize: 52)),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              tr('Bạn bè chưa sẵn sàng'),
-              style: const TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF3C2A21),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              tr('Tính năng Bạn bè chưa được bật cho môi trường này.'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF9E8F85),
-                height: 1.5,
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => Center(
+        child: SingleChildScrollView(
+          child: InkStateCard(
+            icon: Icons.groups_rounded,
+            title: tr('Bạn bè chưa sẵn sàng'),
+            message: tr('Tính năng Bạn bè chưa được bật cho môi trường này.'),
+          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 /// Explicit Friends navigation only; default/Production UI stays unchanged.
@@ -590,7 +552,7 @@ class _AcceptedFriendsLegacyView extends ConsumerWidget {
                       style: const TextStyle(
                         fontFamily: 'Nunito',
                         fontSize: 14,
-                        color: Color(0xFF786F66),
+                        color: AppColors.mutedInk,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -663,6 +625,31 @@ class _AcceptedFriendsLegacyView extends ConsumerWidget {
               ),
         ),
       ],
+    );
+  }
+}
+
+/// The whole ranking, for the same periods as on Home.
+class _FriendsRanking extends ConsumerWidget {
+  const _FriendsRanking({required this.ownerId});
+
+  final String ownerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final period = ref.watch(selectedLeaderboardPeriodProvider);
+    final ranking = ref.watch(periodYuzuLeaderboardProvider(period));
+    final value = ranking.valueOrNull;
+    return MiniLeaderboardPodium(
+      entries: value?.entries ?? const [],
+      showEveryone: true,
+      ownerId: ownerId,
+      lastUpdatedAt: value?.updatedAt,
+      period: period,
+      onPeriodChanged: (value) =>
+          ref.read(selectedLeaderboardPeriodProvider.notifier).state = value,
+      isLoading: ranking.isLoading,
+      hasError: ranking.hasError,
     );
   }
 }

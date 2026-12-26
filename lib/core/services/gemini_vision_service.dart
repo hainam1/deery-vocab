@@ -18,6 +18,7 @@ abstract interface class VisionScanClient {
   Future<GeminiVisionResult> analyzeImageBytes(
     Uint8List compressedImageBytes, {
     required String requestId,
+    String? topic,
   });
 }
 
@@ -29,9 +30,11 @@ class GeminiVisionService implements VisionScanClient {
   GeminiVisionService({
     http.Client? httpClient,
     AccessTokenProvider? accessTokenProvider,
+    String? Function()? learningLanguageProvider,
     SupabaseRestUrlProvider? supabaseRestUrlProvider,
     Uri? endpoint,
   })  : _httpClient = httpClient ?? http.Client(),
+        _learningLanguageProvider = learningLanguageProvider,
         _endpointOverride = endpoint,
         _supabaseRestUrlProvider = supabaseRestUrlProvider ??
             (() => Supabase.instance.client.rest.url),
@@ -45,6 +48,9 @@ class GeminiVisionService implements VisionScanClient {
   final SupabaseRestUrlProvider _supabaseRestUrlProvider;
   final AccessTokenProvider _accessTokenProvider;
 
+  /// Language the scanned words come back in; the server assumes English.
+  final String? Function()? _learningLanguageProvider;
+
   Uri get _endpoint =>
       _endpointOverride ??
       Uri.parse('${_supabaseRestUrlProvider()}/').resolve(
@@ -55,16 +61,19 @@ class GeminiVisionService implements VisionScanClient {
   Future<GeminiVisionResult> analyzeImageBytes(
     Uint8List compressedImageBytes, {
     required String requestId,
+    String? topic,
   }) {
     return analyzeBase64Image(
       base64Encode(compressedImageBytes),
       requestId: requestId,
+      topic: topic,
     );
   }
 
   Future<GeminiVisionResult> analyzeBase64Image(
     String imageBase64, {
     String? requestId,
+    String? topic,
   }) async {
     final accessToken = _accessTokenProvider()?.trim();
     if (accessToken == null || accessToken.isEmpty) {
@@ -85,6 +94,9 @@ class GeminiVisionService implements VisionScanClient {
             body: jsonEncode({
               'request_id': requestId ?? createScanRequestId(),
               'image_base64': imageBase64,
+              if (_learningLanguageProvider?.call() case final language?)
+                'learning_language': language,
+              if (topic != null) 'scan_topic': topic,
             }),
           )
           .timeout(requestTimeout);
@@ -145,7 +157,9 @@ class GeminiVisionService implements VisionScanClient {
         );
       case 429:
         throw GeminiQuotaException(
-          tr('Hệ thống đang bận, thử lại sau'),
+          errorCode == 'scan_daily_limit'
+              ? tr('Bạn đã dùng hết lượt quét hôm nay. Mai quét tiếp nhé!')
+              : tr('Hệ thống đang bận, thử lại sau'),
           errorCode: errorCode,
         );
       case 504:
@@ -348,6 +362,7 @@ class VocabDetection {
     required this.w,
     required this.h,
     this.partOfSpeech = '',
+    this.topic,
   });
 
   factory VocabDetection.fromJson(
@@ -391,6 +406,7 @@ class VocabDetection {
       y: y / 1000.0,
       w: width / 1000.0,
       h: height / 1000.0,
+      topic: json['topic'] is String ? json['topic'] as String : null,
     );
   }
 
@@ -399,6 +415,9 @@ class VocabDetection {
   final String phonetic;
   final String meaning;
   final String partOfSpeech;
+
+  /// What the album sorts the word by; null from an older server.
+  final String? topic;
   final double x;
   final double y;
   final double w;
@@ -417,6 +436,7 @@ class VocabDetection {
         w: w,
         h: h,
         partOfSpeech: partOfSpeech,
+        topic: topic,
       );
 
   Map<String, dynamic> toJson() => {
@@ -424,6 +444,7 @@ class VocabDetection {
         'word': word,
         'phonetic': phonetic,
         'meaning_vi': meaning,
+        if (topic != null) 'topic': topic,
         'box': {
           'x': (x * 1000).round(),
           'y': (y * 1000).round(),

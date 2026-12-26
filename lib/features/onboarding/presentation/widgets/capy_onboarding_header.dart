@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/i18n/tr.dart';
+import 'deery_note_taker.dart';
 
-class CapyOnboardingHeader extends StatefulWidget {
+class CapyOnboardingHeader extends StatelessWidget {
   final int currentStep;
+  final Object? answers;
   const CapyOnboardingHeader({
     super.key,
     required this.currentStep,
+    this.answers,
   });
+
+  /// Deery takes a note whenever this value changes.
 
   static const _prompts = <Map<String, String>>[
     {
@@ -18,8 +22,7 @@ class CapyOnboardingHeader extends StatefulWidget {
     },
     {
       'title': 'Bạn muốn dùng ngôn ngữ nào? 🌏',
-      'subtitle':
-          'Chọn ngôn ngữ giao tiếp, ngôn ngữ muốn học và trình độ hiện tại!',
+      'subtitle': 'Chọn ngôn ngữ muốn học và trình độ hiện tại!',
     },
     {
       'title': 'Bạn bao nhiêu tuổi? 🎂',
@@ -40,51 +43,10 @@ class CapyOnboardingHeader extends StatefulWidget {
   ];
 
   @override
-  State<CapyOnboardingHeader> createState() => _CapyOnboardingHeaderState();
-}
-
-class _CapyOnboardingHeaderState extends State<CapyOnboardingHeader> {
-  VideoPlayerController? _controller;
-  bool _isInitialized = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _initVideo();
-  }
-
-  Future<void> _initVideo() async {
-    try {
-      final controller =
-          VideoPlayerController.asset('assets/DeerOnboarding.mp4');
-      _controller = controller;
-      await controller.initialize();
-      await controller.setLooping(true);
-      await controller.setVolume(0);
-      await controller.play();
-
-      if (mounted) {
-        setState(() => _isInitialized = true);
-      }
-    } catch (error) {
-      debugPrint('Deer onboarding video init error: $error');
-      if (mounted) {
-        setState(() => _isInitialized = false);
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final stepCount = CapyOnboardingHeader._prompts.length;
-    final stepIndex = widget.currentStep.clamp(0, stepCount - 1);
-    final prompt = CapyOnboardingHeader._prompts[stepIndex];
+    final stepCount = _prompts.length;
+    final stepIndex = currentStep.clamp(0, stepCount - 1);
+    final prompt = _prompts[stepIndex];
     final progress = (stepIndex + 1) / stepCount;
 
     return Column(
@@ -162,69 +124,57 @@ class _CapyOnboardingHeaderState extends State<CapyOnboardingHeader> {
               ),
             ],
           ),
-          child: Row(
-            children: [
-              Container(
-                key: const Key('onboarding-video-box'),
-                width: 112 * (9 / 16),
-                height: 112,
-                decoration: BoxDecoration(
-                  color: AppColors.softWhite,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.ink,
-                    width: 2.0,
+          child: LayoutBuilder(builder: (context, constraints) {
+            final width = (constraints.maxWidth * .42).clamp(96.0, 170.0);
+            return Row(
+              children: [
+                Container(
+                  key: const Key('onboarding-picture-box'),
+                  width: width,
+                  height: width * 1.2,
+                  // In front, so the picture cannot cover the ink line.
+                  foregroundDecoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.ink, width: 2),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: DeeryNoteTaker(step: stepIndex, answers: answers),
                   ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: _isInitialized && _controller != null
-                    ? FittedBox(
-                        fit: BoxFit.cover,
-                        child: SizedBox(
-                          width: _controller!.value.size.width,
-                          height: _controller!.value.size.height,
-                          child: VideoPlayer(_controller!),
-                        ),
-                      )
-                    : const Center(
-                        child: Text(
-                          '🦌',
-                          style: TextStyle(fontSize: 28),
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 14),
+                const SizedBox(width: 14),
 
-              // Chat Text Prompt
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tr(prompt['title']!),
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.ink,
-                        fontFamily: 'Nunito',
+                // Chat Text Prompt
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr(prompt['title']!),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.ink,
+                          fontFamily: 'Nunito',
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      tr(prompt['subtitle']!),
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.mutedInk,
-                        fontFamily: 'Nunito',
-                        height: 1.3,
+                      const SizedBox(height: 4),
+                      Text(
+                        tr(prompt['subtitle']!),
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.mutedInk,
+                          fontFamily: 'Nunito',
+                          height: 1.3,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          }),
         ),
       ],
     );

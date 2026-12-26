@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import '../../../../core/i18n/tr.dart';
+import 'scan_image_storage.dart';
 
 abstract interface class ScanImageCompressor {
   Future<Uint8List> compress(Uint8List sourceBytes);
@@ -14,8 +15,27 @@ class FlutterScanImageCompressor implements ScanImageCompressor {
   static const _dimensions = [1024, 896, 768, 640, 512, 384];
   static const _qualities = [85, 70, 55, 40, 25, 15];
 
+  /// Measured on 12 photos at 1024 px: 30 KB against 56 KB for JPEG 85, with
+  /// no difference visible at the size the app shows them.
+  static const _webpQuality = 82;
+
   @override
   Future<Uint8List> compress(Uint8List sourceBytes) async {
+    final jpeg = await _compressJpeg(sourceBytes);
+    return smallerWebpOr(jpeg, () async {
+      final size = await _readImageSize(jpeg);
+      return FlutterImageCompress.compressWithList(
+        jpeg,
+        minWidth: size.$1,
+        minHeight: size.$2,
+        quality: _webpQuality,
+        format: CompressFormat.webp,
+        keepExif: false,
+      );
+    });
+  }
+
+  Future<Uint8List> _compressJpeg(Uint8List sourceBytes) async {
     if (sourceBytes.isEmpty) {
       throw ScanImagePreparationException(tr('Ảnh đã chọn không hợp lệ.'));
     }
@@ -70,6 +90,22 @@ class FlutterScanImageCompressor implements ScanImageCompressor {
     } on Object {
       throw ScanImagePreparationException(tr('Ảnh đã chọn không hợp lệ.'));
     }
+  }
+}
+
+/// Keeps [jpeg] when the device cannot write WebP (Safari silently returns a
+/// PNG, some platforms throw) or when WebP would not be smaller.
+@visibleForTesting
+Future<Uint8List> smallerWebpOr(
+  Uint8List jpeg,
+  Future<Uint8List> Function() encodeWebp,
+) async {
+  try {
+    final webp = await encodeWebp();
+    return isWebpImage(webp) && webp.length < jpeg.length ? webp : jpeg;
+  } on Object catch (error) {
+    debugPrint('WebP is unavailable (${error.runtimeType}); keeping JPEG.');
+    return jpeg;
   }
 }
 

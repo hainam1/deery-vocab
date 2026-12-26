@@ -65,32 +65,22 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
               key: const Key('change-email-tile'),
               onTap: state.isSaving ? null : _showChangeEmailDialog,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                padding: const EdgeInsets.fromLTRB(12, 8, 10, 10),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const _ContactIconBadge(
                       icon: Icons.mark_email_read_outlined,
                       color: AppColors.yellow,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            tr('EMAIL TÀI KHOẢN'),
-                            style: const TextStyle(
-                              fontFamily: 'Nunito',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.8,
-                              color: AppColors.mutedInk,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            settings.email,
+                            settings.hasEmail
+                                ? settings.email
+                                : tr('Chưa liên kết email'),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -100,22 +90,37 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                               color: AppColors.ink,
                             ),
                           ),
-                          const SizedBox(height: 7),
-                          _VerificationBadge(
-                            confirmed: settings.emailConfirmed,
-                          ),
+                          const SizedBox(height: 4),
+                          if (settings.hasEmail)
+                            _VerificationBadge(
+                              confirmed: settings.emailConfirmed,
+                            )
+                          else
+                            Text(
+                              tr('Thêm email để không mất tài khoản khi mất Facebook.'),
+                              style: const TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.mutedInk,
+                              ),
+                            ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
                     StickerButton(
-                      semanticLabel: tr('Đổi email'),
+                      semanticLabel: settings.hasEmail
+                          ? tr('Đổi email')
+                          : tr('Thêm email'),
                       onPressed: state.isSaving ? null : _showChangeEmailDialog,
-                      icon: const Icon(Icons.edit_rounded),
+                      icon: Icon(settings.hasEmail
+                          ? Icons.edit_rounded
+                          : Icons.add_rounded),
                       surfaceColor: AppColors.yellow,
                       minHeight: 48,
                       radius: 13,
-                      padding: const EdgeInsets.symmetric(horizontal: 13),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                   ],
                 ),
@@ -176,7 +181,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                   error,
                   key: const Key('account-contact-error'),
                   style: const TextStyle(
-                    color: AppColors.coral,
+                    color: AppColors.redText,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -188,6 +193,8 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
   }
 
   Future<void> _showChangeEmailDialog() async {
+    final hasEmail =
+        ref.read(accountContactProvider).settings?.hasEmail ?? true;
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
     String? error;
@@ -197,7 +204,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
       barrierDismissible: !busy,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => SettingsDialog(
-          title: tr('Đổi email'),
+          title: hasEmail ? tr('Đổi email') : tr('Thêm email'),
           icon: Icons.alternate_email_rounded,
           accentColor: AppColors.blue,
           content: Column(
@@ -205,7 +212,10 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                tr('Email cũ vẫn hoạt động cho tới khi bạn xác nhận email mới.'),
+                hasEmail
+                    ? tr(
+                        'Email cũ vẫn hoạt động cho tới khi bạn xác nhận email mới.')
+                    : tr('Chúng tôi sẽ gửi thư xác nhận tới email này.'),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -215,18 +225,20 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
                 keyboardType: TextInputType.emailAddress,
                 decoration: settingsInputDecoration(label: tr('Email mới')),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('current-password-for-email-field'),
-                controller: passwordController,
-                enabled: !busy,
-                obscureText: true,
-                decoration:
-                    settingsInputDecoration(label: tr('Mật khẩu hiện tại')),
-              ),
+              if (hasEmail) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('current-password-for-email-field'),
+                  controller: passwordController,
+                  enabled: !busy,
+                  obscureText: true,
+                  decoration:
+                      settingsInputDecoration(label: tr('Mật khẩu hiện tại')),
+                ),
+              ],
               if (error != null) ...[
                 const SizedBox(height: 8),
-                Text(error!, style: const TextStyle(color: AppColors.coral)),
+                Text(error!, style: const TextStyle(color: AppColors.redText)),
               ],
             ],
           ),
@@ -282,8 +294,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
         ),
       ),
     );
-    emailController.dispose();
-    passwordController.dispose();
+    // Not disposed here: the closing dialog still shows both fields.
   }
 
   Future<void> _showChangePhoneDialog() async {
@@ -348,7 +359,7 @@ class _AccountContactSectionState extends ConsumerState<AccountContactSection> {
               ],
               if (error != null) ...[
                 const SizedBox(height: 8),
-                Text(error!, style: const TextStyle(color: AppColors.coral)),
+                Text(error!, style: const TextStyle(color: AppColors.redText)),
               ],
             ],
           ),
@@ -433,14 +444,14 @@ class _ContactIconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 44,
-      height: 44,
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.ink, width: 1.8),
       ),
-      child: Icon(icon, color: AppColors.ink, size: 22),
+      child: Icon(icon, color: AppColors.ink, size: 20),
     );
   }
 }
@@ -513,11 +524,11 @@ class _ContactVisibilityRow extends StatelessWidget {
     return InkWell(
       onTap: onChanged == null ? null : () => onChanged!(!value),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 10, 14),
+        padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
         child: Row(
           children: [
             _ContactIconBadge(icon: icon, color: iconColor),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

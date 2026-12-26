@@ -103,8 +103,11 @@ final class OperationalChatRelay {
       return const ChatRelayResult();
     }
     final pending = await store.due(_clock().toUtc(), sourceLanguageCode: code);
+    // Conversations whose earlier message is waiting to be retried.
+    final held = <String>{};
     for (final message in pending) {
       if (!_active || !canReachNetwork()) break;
+      if (held.contains(message.conversationId)) continue;
       if (cachedSourceLanguageCode != null &&
           cachedSourceLanguageCode!() != message.sourceLanguageCode) {
         continue;
@@ -132,6 +135,7 @@ final class OperationalChatRelay {
         if (permanent) {
           blocked++;
         } else {
+          held.add(message.conversationId);
           retries++;
         }
       }

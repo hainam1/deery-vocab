@@ -7,12 +7,11 @@ class _NeoDateFilterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.fromSize(
-      size: _libraryToolbarButtonSize,
+    return _LibraryToolbarButton(
       child: StickerButton(
         key: const Key('library-date-filter-button'),
         onPressed: onTap,
-        icon: const Text('🗓️', style: TextStyle(fontSize: 12)),
+        icon: const Icon(Icons.calendar_month_rounded, size: 18),
         text: tr('Lọc ngày'),
         fontSize: 12,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
@@ -43,22 +42,22 @@ class _PhotoLibraryToolbar extends StatelessWidget {
       softWrap: false,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
-        color: AppColors.mutedInk,
-        fontWeight: FontWeight.w700,
-        fontSize: 13.5,
+        color: AppColors.ink,
+        fontWeight: FontWeight.w900,
+        fontSize: 18,
       ),
     );
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         _NeoSelectAllButton(allSelected: allSelected, onTap: onSelectAll),
-        const SizedBox(width: 8),
+        const SizedBox(width: 12),
         _NeoDateFilterButton(onTap: onFilter),
       ],
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+      padding: _libraryToolbarPadding,
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < 430) {
@@ -267,7 +266,6 @@ class _LibraryDateFilterDialogState extends State<_LibraryDateFilterDialog> {
                         ),
                       ),
                       surfaceColor: AppColors.duoGreen,
-                      textColor: Colors.white,
                       text: tr('Áp dụng 🎯'),
                       fontSize: 13,
                       padding: const EdgeInsets.symmetric(
@@ -303,7 +301,6 @@ class _LibraryDateFilterDialogState extends State<_LibraryDateFilterDialog> {
           key: Key('library-date-filter-${item.$1.name}'),
           onPressed: () => setState(() => _preset = item.$1),
           surfaceColor: selected ? AppColors.duoOrange : Colors.white,
-          textColor: selected ? Colors.white : AppColors.ink,
           text: item.$2,
           fontSize: 12,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -325,8 +322,7 @@ class _NeoSelectAllButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.fromSize(
-      size: _libraryToolbarButtonSize,
+    return _LibraryToolbarButton(
       child: StickerButton(
         key: const Key('library-select-all-photos-button'),
         label: allSelected ? tr('Bỏ chọn') : tr('Chọn tất cả'),
@@ -362,7 +358,7 @@ class _PhotoSelectionAction extends StatelessWidget {
               key: const Key('library-view-selected-vocabulary'),
               onPressed: busy ? null : onViewVocabulary,
               surfaceColor: const Color(0xFF52B21A),
-              textColor: Colors.white,
+              textColor: AppColors.ink,
               icon: busy
                   ? const SizedBox.square(
                       dimension: 16,
@@ -386,7 +382,6 @@ class _PhotoSelectionAction extends StatelessWidget {
               key: const Key('library-add-selected-photos-to-album'),
               onPressed: busy ? null : onAddToAlbum,
               surfaceColor: const Color(0xFFFF9800),
-              textColor: Colors.white,
               icon: busy
                   ? const SizedBox.square(
                       dimension: 16,
@@ -745,19 +740,59 @@ class _LibraryHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Text(
-              tr('Thư viện ảnh'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.ink,
-                  ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                tr('Thư viện ảnh'),
+                maxLines: 1,
+                style: const TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.ink,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 8),
-          const _OfflineBadge(),
+          const _LibraryStatusBadge(),
         ],
+      ),
+    );
+  }
+}
+
+/// The way to the list of all words. Hidden while there are none.
+class _MyWordsEntry extends ConsumerWidget {
+  const _MyWordsEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(myWordsProvider).valueOrNull?.length ?? 0;
+    if (count == 0) return const SizedBox.shrink();
+    const style = TextStyle(
+      color: AppColors.ink,
+      fontFamily: 'Nunito',
+      fontSize: 17,
+      fontWeight: FontWeight.w900,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: InkTapBox(
+        tapKey: const Key('library-my-words'),
+        semanticLabel: '${tr('Từ của tôi')}, ${tr('{0} từ', [count])}',
+        color: AppColors.paleGold,
+        onTap: () => context.push('/storage/words'),
+        child: Row(
+          children: [
+            const Icon(Icons.menu_book_rounded, color: AppColors.ink, size: 26),
+            const SizedBox(width: 12),
+            Expanded(child: Text(tr('Từ của tôi'), style: style)),
+            Text(tr('{0} từ', [count]), style: style.copyWith(fontSize: 15)),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.ink),
+          ],
+        ),
       ),
     );
   }
@@ -776,8 +811,7 @@ class _AlbumSelectionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Opacity(
       opacity: onTap == null ? 0.55 : 1,
-      child: SizedBox.fromSize(
-        size: _libraryToolbarButtonSize,
+      child: _LibraryToolbarButton(
         child: StickerButton(
           key: const Key('library-album-start-selection'),
           onPressed: onTap,
@@ -803,57 +837,56 @@ class _LibrarySubviewSwitcher extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Container(
-        key: const Key('library-subview-switcher'),
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: AppColors.ink, width: 2.2),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.ink,
-              offset: Offset(0, 3),
-              blurRadius: 0,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: _SubviewButton(
-                key: const Key('library-photos-tab'),
-                emoji: '🖼️',
-                icon: Icons.photo_library_outlined,
-                label: tr('Ảnh'),
-                selected: selected == _LibrarySubview.photos,
-                onTap: () => onSelected(_LibrarySubview.photos),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Align(
+        child: Container(
+          key: const Key('library-subview-switcher'),
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: AppColors.softWhite,
+            border: Border.all(color: AppColors.ink, width: 2.2),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.ink,
+                offset: Offset(0, 3),
+                blurRadius: 0,
               ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: _SubviewButton(
-                key: const Key('library-albums-tab'),
-                emoji: '📁',
-                icon: Icons.folder_copy_outlined,
-                label: 'Album',
-                selected: selected == _LibrarySubview.albums,
-                onTap: () => onSelected(_LibrarySubview.albums),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _SubviewButton(
+                  key: const Key('library-photos-tab'),
+                  icon: Icons.photo_library_rounded,
+                  label: tr('Ảnh'),
+                  selected: selected == _LibrarySubview.photos,
+                  onTap: () => onSelected(_LibrarySubview.photos),
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: _SubviewButton(
-                key: const Key('library-trash-tab'),
-                emoji: '🗑️',
-                icon: Icons.delete_outline_rounded,
-                label: tr('Ảnh đã xóa'),
-                selected: selected == _LibrarySubview.trash,
-                onTap: () => onSelected(_LibrarySubview.trash),
+              const SizedBox(width: 4),
+              Expanded(
+                child: _SubviewButton(
+                  key: const Key('library-albums-tab'),
+                  icon: Icons.folder_rounded,
+                  label: 'Album',
+                  selected: selected == _LibrarySubview.albums,
+                  onTap: () => onSelected(_LibrarySubview.albums),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 4),
+              Expanded(
+                child: _SubviewButton(
+                  key: const Key('library-trash-tab'),
+                  icon: Icons.delete_rounded,
+                  label: tr('Ảnh đã xóa'),
+                  selected: selected == _LibrarySubview.trash,
+                  onTap: () => onSelected(_LibrarySubview.trash),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -862,7 +895,6 @@ class _LibrarySubviewSwitcher extends StatelessWidget {
 
 class _SubviewButton extends StatelessWidget {
   const _SubviewButton({
-    required this.emoji,
     required this.icon,
     required this.label,
     required this.selected,
@@ -870,7 +902,6 @@ class _SubviewButton extends StatelessWidget {
     super.key,
   });
 
-  final String emoji;
   final IconData icon;
   final String label;
   final bool selected;
@@ -910,28 +941,27 @@ class _SubviewButton extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      emoji,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color:
-                            selected ? AppColors.ink : const Color(0xFFA09C96),
-                      ),
+                    Icon(
+                      icon,
+                      size: 18,
+                      color: selected ? AppColors.ink : AppColors.mutedInk,
                     ),
-                    const SizedBox(width: 3),
+                    const SizedBox(width: 5),
                     Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: selected
-                              ? AppColors.ink
-                              : const Color(0xFFA09C96),
-                          fontWeight:
-                              selected ? FontWeight.w900 : FontWeight.w700,
-                          fontSize: 12,
-                          fontFamily: 'Nunito',
+                      // Shrinks rather than cutting the tab name.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color:
+                                selected ? AppColors.ink : AppColors.mutedInk,
+                            fontWeight:
+                                selected ? FontWeight.w900 : FontWeight.w700,
+                            fontSize: 13,
+                            fontFamily: 'Nunito',
+                          ),
                         ),
                       ),
                     ),

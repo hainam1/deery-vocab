@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/server_error_message.dart';
@@ -35,20 +38,28 @@ class ShopController extends AsyncNotifier<ShopState> {
   /// Reused after a lost response so one tap can never charge twice.
   final _pendingOperations = <String, String>{};
 
+  /// Counts confirmed changes, so a slower reload cannot undo a newer one.
+  int _changes = 0;
+
   @override
   Future<ShopState> build() async {
     final owner = ref.watch(shopOwnerProvider);
     _pendingOperations.clear();
     if (owner == null) throw StateError('Authentication required');
+    // The same account may have shopped or changed clothes on another device.
+    final lifecycle =
+        AppLifecycleListener(onResume: () => unawaited(refresh()));
+    ref.onDispose(lifecycle.dispose);
     return ref.watch(shopGatewayProvider).load(owner);
   }
 
   Future<void> refresh() async {
     final owner = ref.read(shopOwnerProvider);
     if (owner == null) return;
+    final changes = _changes;
     final next =
         await AsyncValue.guard(() => ref.read(shopGatewayProvider).load(owner));
-    if (ref.read(shopOwnerProvider) != owner) return;
+    if (ref.read(shopOwnerProvider) != owner || changes != _changes) return;
     // Keep the last confirmed shop on screen when a refresh fails.
     if (next.hasValue || !state.hasValue) state = next;
   }
@@ -88,6 +99,8 @@ class ShopController extends AsyncNotifier<ShopState> {
       (throw StateError('Authentication required'));
 
   void _publish(String owner, ShopState next) {
-    if (ref.read(shopOwnerProvider) == owner) state = AsyncData(next);
+    if (ref.read(shopOwnerProvider) != owner) return;
+    _changes++;
+    state = AsyncData(next);
   }
 }

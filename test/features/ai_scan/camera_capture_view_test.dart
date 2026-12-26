@@ -138,7 +138,7 @@ void main() {
     );
   });
 
-  testWidgets('đóng khi đang khởi tạo vẫn dispose session đúng một lần',
+  testWidgets('đóng khi đang khởi tạo vẫn tắt camera mở xong sau đó',
       (tester) async {
     final initialization = Completer<void>();
     final session = _FakeCameraCaptureSession(
@@ -158,11 +158,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('web-camera-close-button')));
     await tester.pumpAndSettle();
+    expect(session.isCameraOn, isFalse);
 
     initialization.complete();
     await tester.pump();
 
-    expect(session.disposeCalls, 1);
+    expect(session.initializeCalls, 1);
+    expect(session.isCameraOn, isFalse);
   });
 
   testWidgets('log thiết bị và cho phép đổi camera', (tester) async {
@@ -200,11 +202,7 @@ void main() {
         'Available camera [1]: Integrated RGB Camera',
       ]),
     );
-    expect(find.byKey(const Key('camera-device-dropdown')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('camera-device-dropdown')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Integrated IR Camera').last);
+    await tester.tap(find.byKey(const Key('camera-switch-button')));
     await tester.pumpAndSettle();
 
     expect(sessions, hasLength(2));
@@ -212,6 +210,131 @@ void main() {
     expect(sessions.last.requestedDeviceId, _infraredCameraDevice.deviceId);
     expect(sessions.last.initializeCalls, 1);
   });
+
+  testWidgets('mở camera sau trước, nút đổi chuyển sang camera trước',
+      (tester) async {
+    final sessions = <_FakeCameraCaptureSession>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CameraCaptureView(
+          createSession: () {
+            final session = _FakeCameraCaptureSession(
+              // Phones list every lens, yet there are only two sides.
+              devices: const [
+                WebCameraDevice(deviceId: 'front', label: 'camera 1, front'),
+                WebCameraDevice(deviceId: 'wide', label: 'camera 0, back'),
+                WebCameraDevice(deviceId: 'tele', label: 'camera 2, back'),
+              ],
+              reportsFacing: true,
+            );
+            sessions.add(session);
+            return session;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(sessions.single.requestedFacing, CameraFacing.back);
+
+    await tester.tap(find.byKey(const Key('camera-switch-button')));
+    await tester.pumpAndSettle();
+    expect(sessions.last.requestedFacing, CameraFacing.front);
+    expect(sessions.last.requestedDeviceId, isNull);
+
+    await tester.tap(find.byKey(const Key('camera-switch-button')));
+    await tester.pumpAndSettle();
+    expect(sessions, hasLength(3));
+    expect(sessions.last.requestedFacing, CameraFacing.back);
+  });
+
+  testWidgets('xoay máy thì khung hình đổi theo', (tester) async {
+    final session = _FakeCameraCaptureSession(devices: const [_cameraDevice]);
+    await tester.pumpWidget(
+      MaterialApp(home: CameraCaptureView(createSession: () => session)),
+    );
+    await tester.pumpAndSettle();
+
+    session.aspectRatio.value = 3 / 4;
+    await tester.pump();
+
+    final size = tester.getSize(find.byKey(const Key('fake-live-preview')));
+    expect(size.aspectRatio, closeTo(3 / 4, .01));
+  });
+
+  testWidgets('xoay máy không tạo lại khung hình đang chạy', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CameraCaptureView(
+          createSession: () =>
+              _FakeCameraCaptureSession(devices: const [_cameraDevice]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final preview = find.byKey(const Key('fake-live-preview'));
+    final before = tester.element(preview);
+
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
+
+    expect(tester.element(preview), same(before));
+  });
+
+  testWidgets('máy chỉ có một camera không hiện nút đổi', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CameraCaptureView(
+          createSession: () => _FakeCameraCaptureSession(
+            devices: const [_cameraDevice],
+            selectedDevice: _cameraDevice,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('camera-switch-button')), findsNothing);
+  });
+
+  for (final size in const [Size(320, 568), Size(844, 390), Size(1440, 900)]) {
+    testWidgets('vừa màn hình ${size.width.toInt()}x${size.height.toInt()}',
+        (tester) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CameraCaptureView(
+            createSession: () => _FakeCameraCaptureSession(
+              devices: const [_infraredCameraDevice, _cameraDevice],
+              selectedDevice: _cameraDevice,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      for (final key in [
+        'fake-live-preview',
+        'web-camera-capture-button',
+        'camera-switch-button',
+        'web-camera-close-button',
+      ]) {
+        final rect = tester.getRect(find.byKey(Key(key)));
+        expect((Offset.zero & size).contains(rect.topLeft), isTrue);
+        expect((Offset.zero & size).contains(rect.bottomRight), isTrue);
+      }
+      expect(
+        tester.getSize(find.byKey(const Key('fake-live-preview'))).height,
+        greaterThan(size.height * .3),
+      );
+    });
+  }
 }
 
 class _CameraTestHost extends StatefulWidget {
@@ -258,7 +381,11 @@ class _FakeCameraCaptureSession implements CameraCaptureSession {
     this.onInitialize,
     this.devices = const [],
     WebCameraDevice? selectedDevice,
+    this.reportsFacing = false,
   }) : _selectedDevice = selectedDevice;
+
+  final bool reportsFacing;
+  CameraFacing? requestedFacing;
 
   final Future<void> Function(String? deviceId)? onInitialize;
   @override
@@ -268,18 +395,27 @@ class _FakeCameraCaptureSession implements CameraCaptureSession {
   int initializeCalls = 0;
   int takePictureCalls = 0;
   int disposeCalls = 0;
+  bool isCameraOn = false;
 
   @override
-  double get aspectRatio => 4 / 3;
+  final ValueNotifier<double> aspectRatio = ValueNotifier(4 / 3);
 
   @override
   WebCameraDevice? get selectedDevice => _selectedDevice;
 
   @override
-  Future<void> initialize({String? deviceId}) async {
+  CameraFacing? get facing => reportsFacing ? requestedFacing : null;
+
+  @override
+  Future<void> initialize({
+    String? deviceId,
+    CameraFacing facing = CameraFacing.back,
+  }) async {
     initializeCalls++;
+    requestedFacing = facing;
     requestedDeviceId = deviceId;
     await onInitialize?.call(deviceId);
+    isCameraOn = true;
     if (deviceId != null) {
       _selectedDevice = null;
       for (final device in devices) {
@@ -312,5 +448,6 @@ class _FakeCameraCaptureSession implements CameraCaptureSession {
   @override
   Future<void> dispose() async {
     disposeCalls++;
+    isCameraOn = false;
   }
 }

@@ -147,6 +147,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('chưa mở bán thì Tự thiết kế xám đi và ghi Sắp ra mắt',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: NoteTemplateSelector(
+          selectedTemplate: NoteLabelTemplate.standard,
+          customStyle: LabelVisualStyle.standard,
+          onTemplateChanged: (_) {},
+          onCustomStyleChanged: (_) {},
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Sắp ra mắt'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('label-template-custom')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tự thiết kế sắp ra mắt'), findsOneWidget);
+    expect(find.text('Nâng cấp Pro'), findsNothing);
+    await tester.tap(find.text('Đã hiểu'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('custom-label-editor')), findsNothing);
+  });
+
   testWidgets('Free dùng Mặc định và Tối giản, Tự thiết kế mở paywall', (
     tester,
   ) async {
@@ -634,14 +659,14 @@ void main() {
 
     // Ban đầu mở: các thẻ mẫu hiển thị
     expect(standardCard, findsOneWidget);
-    expect(tester.getSize(toggleHeader), const Size.square(20));
+    expect(tester.getSize(toggleHeader), const Size.square(48));
     final arrowIcon = tester.widget<Icon>(
       find.descendant(
         of: toggleHeader,
         matching: find.byIcon(Icons.keyboard_arrow_down_rounded),
       ),
     );
-    expect(arrowIcon.size, 20);
+    expect(arrowIcon.size, 26);
 
     // Tiêu đề không phải vùng bấm.
     await tester.tap(sectionTitle);

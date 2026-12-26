@@ -1,121 +1,151 @@
-import 'dart:typed_data';
+import 'dart:async';
 
-import 'package:sqflite/sqflite.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/domain_validation.dart';
+import 'library_legacy_media_store.dart';
 
-/// Persistent browser-media store backed by the same sqflite Web adapter used
-/// by the Library database. It stays separate from the relational database so
-/// writing a JPEG can be compensated before the Photo Note transaction commits.
+/// Browser storage that holds one record per photo.
+///
+/// It remembers every path it has held or deleted. That is what stops the move
+/// out of the old file from bringing a deleted photo back.
+abstract interface class LibraryMediaRecords {
+  Future<Uint8List?> read(String path);
+
+  /// Null when the path was never seen here, zero when the photo was deleted.
+  Future<int?> size(String path);
+
+  /// The photos that are here now.
+  Future<Set<String>> paths();
+
+  /// Every path ever seen here, deleted ones included.
+  Future<Set<String>> seenPaths();
+
+  Future<void> write(String path, Uint8List bytes);
+
+  Future<void> delete(String path);
+
+  /// Stores a photo from the old file, unless the path was seen here before.
+  Future<void> moveIn(String path, Uint8List bytes);
+
+  /// Whether the old copy is no longer needed: the photo is here in its full
+  /// length, or it was deleted.
+  Future<bool> isSettled(String path);
+}
+
+/// The photos of the web Library, read one at a time.
+///
+/// They used to be in a SQLite file, which SQLite for the web loads into memory
+/// as a whole. Photos still in that file move over in the background; until the
+/// file is gone, reads fall back to it. Nothing is ever written to it.
 final class LibraryMediaBlobStore {
   LibraryMediaBlobStore({
-    required DatabaseFactory factory,
-    required this.path,
-  }) : _factory = factory;
+    required LibraryMediaRecords records,
+    required LibraryLegacyMediaStore legacy,
+  })  : _records = records,
+        _legacy = legacy;
 
-  final DatabaseFactory _factory;
-  final String path;
-  Future<Database>? _databaseFuture;
-
-  Future<Database> _open() {
-    return _databaseFuture ??= _factory.openDatabase(
-      path,
-      options: OpenDatabaseOptions(
-        version: 1,
-        onCreate: (database, version) => database.execute('''
-          CREATE TABLE media_blobs (
-            relative_path TEXT PRIMARY KEY,
-            bytes BLOB NOT NULL,
-            byte_size INTEGER NOT NULL CHECK (byte_size > 0),
-            updated_at TEXT NOT NULL
-          )
-        '''),
-      ),
-    );
-  }
+  final LibraryMediaRecords _records;
+  final LibraryLegacyMediaStore _legacy;
+  Future<void>? _move;
 
   Future<void> write(String relativePath, Uint8List bytes) async {
-    final safePath = requireRelativePath(relativePath, 'relativePath');
+    final path = _open(relativePath);
     if (bytes.isEmpty) {
       throw ArgumentError.value(bytes, 'bytes', 'must not be empty');
     }
-    final database = await _open();
-    await database.insert(
-      'media_blobs',
-      {
-        'relative_path': safePath,
-        'bytes': Uint8List.fromList(bytes),
-        'byte_size': bytes.lengthInBytes,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _records.write(path, bytes);
   }
 
   Future<Uint8List> read(String relativePath) async {
-    final safePath = requireRelativePath(relativePath, 'relativePath');
-    final rows = await (await _open()).query(
-      'media_blobs',
-      columns: const ['bytes'],
-      where: 'relative_path = ?',
-      whereArgs: [safePath],
-      limit: 1,
-    );
-    if (rows.isEmpty) throw StateError('Library media is missing: $safePath');
-    final value = rows.single['bytes'];
-    if (value is Uint8List) return Uint8List.fromList(value);
-    if (value is List<int>) return Uint8List.fromList(value);
-    throw StateError('Library media has an unsupported binary encoding');
+    final path = _open(relativePath);
+    final bytes = await _find(path, _records.read, _legacy.read);
+    if (bytes == null) throw StateError('Library media is missing: $path');
+    return bytes;
   }
 
   Future<int> size(String relativePath) async {
-    final safePath = requireRelativePath(relativePath, 'relativePath');
-    final rows = await (await _open()).query(
-      'media_blobs',
-      columns: const ['byte_size'],
-      where: 'relative_path = ?',
-      whereArgs: [safePath],
-      limit: 1,
-    );
-    if (rows.isEmpty) throw StateError('Library media is missing: $safePath');
-    return rows.single['byte_size']! as int;
+    final path = _open(relativePath);
+    final size = await _find(path, _records.size, _legacy.size) ?? 0;
+    if (size == 0) throw StateError('Library media is missing: $path');
+    return size;
   }
 
   Future<bool> exists(String relativePath) async {
-    final safePath = requireRelativePath(relativePath, 'relativePath');
-    final rows = await (await _open()).query(
-      'media_blobs',
-      columns: const ['relative_path'],
-      where: 'relative_path = ?',
-      whereArgs: [safePath],
-      limit: 1,
-    );
-    return rows.isNotEmpty;
+    final path = _open(relativePath);
+    return (await _find(path, _records.size, _legacy.size) ?? 0) > 0;
   }
 
   Future<Set<String>> listPaths() async {
-    final rows = await (await _open()).query(
-      'media_blobs',
-      columns: const ['relative_path'],
-      orderBy: 'relative_path',
-    );
-    return Set.unmodifiable(
-      rows.map((row) => row['relative_path']! as String),
-    );
+    unawaited(moveOldPhotos());
+    // The old file first: a photo that moves meanwhile is then in the records.
+    final old = await _legacy.listPaths();
+    final seen = await _records.seenPaths();
+    return Set.unmodifiable({
+      ...await _records.paths(),
+      ...old.difference(seen),
+    });
   }
 
-  Future<void> delete(String relativePath) async {
-    final safePath = requireRelativePath(relativePath, 'relativePath');
-    await (await _open()).delete(
-      'media_blobs',
-      where: 'relative_path = ?',
-      whereArgs: [safePath],
-    );
+  Future<void> delete(String relativePath) =>
+      _records.delete(_open(relativePath));
+
+  String _open(String relativePath) {
+    final path = requireRelativePath(relativePath, 'relativePath');
+    unawaited(moveOldPhotos());
+    return path;
   }
 
-  Future<void> close() async {
-    final database = await _databaseFuture;
-    _databaseFuture = null;
-    await database?.close();
+  Future<T?> _find<T>(
+    String path,
+    Future<T?> Function(String path) stored,
+    Future<T?> Function(String path) old,
+  ) async {
+    if (await _records.size(path) == null) {
+      try {
+        final found = await old(path);
+        if (found != null) return found;
+      } catch (_) {
+        // Another tab may have moved the photo and removed the old file.
+        final moved = await stored(path);
+        if (moved == null) rethrow;
+        return moved;
+      }
+    }
+    return stored(path);
+  }
+
+  /// Moves the photos out of the old file, then removes it. Runs once per
+  /// start. When it fails, for example because storage is full, the old file
+  /// stays in use and the next start goes on where this one stopped.
+  Future<void> moveOldPhotos() => _move ??= _moveOldPhotos();
+
+  Future<void> _moveOldPhotos() async {
+    try {
+      final settled = <String>{};
+      // Asks again after a round: a tab with an older version of the app may
+      // have added a photo.
+      while (true) {
+        final waiting = (await _legacy.listPaths()).difference(settled);
+        if (waiting.isEmpty) break;
+        for (final path in waiting) {
+          await _moveOldPhoto(path);
+          settled.add(path);
+        }
+      }
+      await _legacy.remove();
+    } catch (error) {
+      debugPrint('Old Library photos stay where they are for now: $error');
+    }
+  }
+
+  Future<void> _moveOldPhoto(String path) async {
+    if (await _records.isSettled(path)) return;
+    final bytes = await _legacy.read(path);
+    if (bytes == null) throw StateError('Old photo cannot be read: $path');
+    await _records.moveIn(path, bytes);
+    if (!await _records.isSettled(path)) {
+      throw StateError('Moved photo is not complete: $path');
+    }
   }
 }

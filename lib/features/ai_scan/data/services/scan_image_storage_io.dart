@@ -47,14 +47,15 @@ class IoScanImageStorage implements ScanImageStorage {
   }
 
   @override
-  Future<String> saveJpeg(Uint8List bytes) async {
+  Future<String> saveImage(Uint8List bytes) async {
     try {
       final documentsDirectory = await _documentsDirectory();
       final scanDirectory = Directory(
         '${documentsDirectory.path}${Platform.pathSeparator}capy_scans',
       );
       await scanDirectory.create(recursive: true);
-      final filename = 'capy_scan_${DateTime.now().microsecondsSinceEpoch}.jpg';
+      final filename =
+          'capy_scan_${DateTime.now().microsecondsSinceEpoch}.${scanImageExtension(bytes)}';
       final file = File(
         '${scanDirectory.path}${Platform.pathSeparator}$filename',
       );

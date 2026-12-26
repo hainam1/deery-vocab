@@ -6,6 +6,10 @@ import '../../../../core/constants/app_colors.dart';
 import 'ink_canvas.dart';
 import 'pet_art.dart';
 
+part 'accessory_art_more.dart';
+part 'accessory_art_trend.dart';
+part 'accessory_icon.dart';
+
 const _gold = Color(0xFFFFC928);
 const _red = Color(0xFFE8504A);
 
@@ -32,6 +36,8 @@ void paintAccessory(InkCanvas ink, String? id, PetPose pose) {
       _bowTie(ink);
     case 'acc_medal':
       _medal(ink, pose);
+    default:
+      (_moreAccessories[id] ?? _trendAccessories[id])?.call(ink, pose);
   }
 }
 
@@ -175,7 +181,7 @@ void _crown(InkCanvas ink, PetPose pose) {
     ..oval(const Offset(100, 44), 6, 7, _red, width: 2.4)
     ..oval(const Offset(80, 43), 4, 5, AppColors.blue, width: 2.2)
     ..oval(const Offset(120, 43), 4, 5, AppColors.blue, width: 2.2);
-  _sparkle(ink, const Offset(132, 24), pose.wave(3).clamp(0, 1).toDouble());
+  paintSparkle(ink, const Offset(132, 24), pose.wave(3).clamp(0, 1).toDouble());
 }
 
 void _roundGlasses(InkCanvas ink) {
@@ -296,7 +302,7 @@ void _medal(InkCanvas ink, PetPose pose) {
         ..path(starPath(const Offset(100, 168), 10), const Color(0xFFFFF1A8),
             width: 2.2);
     });
-  _sparkle(
+  paintSparkle(
       ink, const Offset(113, 157), pose.wave(2.4, 1).clamp(0, 1).toDouble());
 }
 
@@ -313,7 +319,7 @@ Path starPath(Offset center, double radius) {
   return path..close();
 }
 
-void _sparkle(InkCanvas ink, Offset at, double strength) {
+void paintSparkle(InkCanvas ink, Offset at, double strength) {
   if (strength < .05) return;
   final size = 9 * strength;
   ink.path(

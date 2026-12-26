@@ -8,9 +8,9 @@ ScanImageStorage createScanImageStorage() => WebScanImageStorage();
 
 final class WebScanImageStorage implements ScanImageStorage {
   @override
-  Future<String> saveJpeg(Uint8List bytes) async {
+  Future<String> saveImage(Uint8List bytes) async {
     final path =
-        'capy_scans/capy_scan_${DateTime.now().microsecondsSinceEpoch}.jpg';
+        'capy_scans/capy_scan_${DateTime.now().microsecondsSinceEpoch}.${scanImageExtension(bytes)}';
     try {
       await libraryWebMediaBlobStore.write(path, bytes);
       return path;

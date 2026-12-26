@@ -18,7 +18,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-    final repository = _Repository();
+    final repository = _Repository(
+      email: 'long.account.address.for.narrow.screens@example.com',
+    );
     final gateway = _PhoneGateway();
     final notifier = AccountContactNotifier(
       repository: repository,
@@ -32,13 +34,19 @@ void main() {
         ],
         child: const MaterialApp(
           home: Scaffold(
-            body: SingleChildScrollView(child: AccountContactSection()),
+            body: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: AccountContactSection(),
+            ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text(repository.email), findsOneWidget);
+    expect(find.byKey(const Key('change-email-tile')).hitTestable(),
+        findsOneWidget);
     expect(
       tester
           .widget<SettingsToggle>(
@@ -85,6 +93,45 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('a Facebook account without an email can add one, no password',
+      (tester) async {
+    final repository = _Repository(email: '');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountContactProvider.overrideWith(
+            (ref) => AccountContactNotifier(
+              repository: repository,
+              phoneGateway: _PhoneGateway(),
+            ),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: AccountContactSection()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chưa liên kết email'), findsOneWidget);
+    expect(find.text('Chưa xác nhận'), findsNothing);
+    await tester.tap(find.byKey(const Key('change-email-tile')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('current-password-for-email-field')),
+      findsNothing,
+    );
+    await tester.enterText(
+      find.byKey(const Key('new-email-field')),
+      'new@example.com',
+    );
+    await tester.tap(find.byKey(const Key('submit-email-change')));
+    await tester.pumpAndSettle();
+    expect(repository.requestedEmail, 'new@example.com');
+  });
 }
 
 class _PhoneGateway implements AccountPhoneVerificationGateway {
@@ -106,16 +153,22 @@ class _PhoneGateway implements AccountPhoneVerificationGateway {
 }
 
 class _Repository implements AccountContactRepository {
-  _Repository({this.friendVisibilityAvailable = true});
+  _Repository({
+    this.friendVisibilityAvailable = true,
+    this.email = 'owner@example.com',
+  });
+
+  final String email;
+  String? requestedEmail;
 
   final bool friendVisibilityAvailable;
 
   @override
   Future<AccountContactSettings> load() async {
     return AccountContactSettings(
-      email: 'owner@example.com',
+      email: email,
       phone: '+84987654321',
-      emailConfirmed: true,
+      emailConfirmed: email.isNotEmpty,
       phoneConfirmed: true,
       showEmailToFriends: false,
       showPhoneToFriends: false,
@@ -127,7 +180,9 @@ class _Repository implements AccountContactRepository {
   Future<void> requestEmailChange({
     required String email,
     required String currentPassword,
-  }) async {}
+  }) async {
+    requestedEmail = email;
+  }
 
   @override
   Future<AccountContactSettings> updateVisibility({

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/group_models.dart';
 import '../domain/groups_repository.dart';
+import '../domain/photo_homework.dart';
 import 'groups_provider.dart';
 import '../../../core/i18n/tr.dart';
 
@@ -27,6 +28,7 @@ final class GroupLearningState {
     this.ready = false,
     this.tasks = const [],
     this.students = const [],
+    this.hardWords = const [],
     this.sharingEnabled = false,
     this.isRefreshing = false,
     this.isMutating = false,
@@ -36,6 +38,7 @@ final class GroupLearningState {
   final bool ready;
   final List<LearningGroupSystemTask> tasks;
   final List<LearningGroupStudentOverview> students;
+  final List<LearningGroupHardWord> hardWords;
   final bool sharingEnabled;
   final bool isRefreshing;
   final bool isMutating;
@@ -45,6 +48,7 @@ final class GroupLearningState {
     bool? ready,
     List<LearningGroupSystemTask>? tasks,
     List<LearningGroupStudentOverview>? students,
+    List<LearningGroupHardWord>? hardWords,
     bool? sharingEnabled,
     bool? isRefreshing,
     bool? isMutating,
@@ -54,6 +58,7 @@ final class GroupLearningState {
         ready: ready ?? this.ready,
         tasks: tasks ?? this.tasks,
         students: students ?? this.students,
+        hardWords: hardWords ?? this.hardWords,
         sharingEnabled: sharingEnabled ?? this.sharingEnabled,
         isRefreshing: isRefreshing ?? this.isRefreshing,
         isMutating: isMutating ?? this.isMutating,
@@ -92,6 +97,7 @@ final class GroupLearningNotifier extends StateNotifier<GroupLearningState> {
           repository.listLearningOverview(groupId)
         else
           repository.getVocabularySharing(groupId),
+        if (isOwner) repository.listHardWords(groupId),
       ]);
       if (_disposed) return;
       state = state.copyWith(
@@ -100,6 +106,8 @@ final class GroupLearningNotifier extends StateNotifier<GroupLearningState> {
         students: isOwner
             ? results[1] as List<LearningGroupStudentOverview>
             : const [],
+        hardWords:
+            isOwner ? results[2] as List<LearningGroupHardWord> : const [],
         sharingEnabled: isOwner ? false : results[1] as bool,
         isRefreshing: false,
       );
@@ -112,6 +120,7 @@ final class GroupLearningNotifier extends StateNotifier<GroupLearningState> {
         ready: true,
         tasks: revoke ? const [] : null,
         students: revoke ? const [] : null,
+        hardWords: revoke ? const [] : null,
         sharingEnabled: revoke ? false : null,
         isRefreshing: false,
         message: error.message,
@@ -137,17 +146,49 @@ final class GroupLearningNotifier extends StateNotifier<GroupLearningState> {
   Future<bool> createSystemTask({
     required String title,
     required int targetWordCount,
-    required int dueDays,
+    required DateTime dueAt,
   }) =>
       _mutate(() async {
         await _repository!.createSystemTask(
           groupId: groupId,
           title: title,
           targetWordCount: targetWordCount,
-          dueAt: DateTime.now().toUtc().add(Duration(days: dueDays)),
+          dueAt: dueAt,
           requestId: createGroupRequestId(),
         );
       });
+
+  Future<bool> createReview({
+    required String language,
+    required List<String> words,
+    required int dueDays,
+  }) =>
+      _mutate(() => _repository!.createReview(
+            groupId: groupId,
+            title: tr('Ôn từ cả lớp hay sai'),
+            language: language,
+            words: words,
+            dueAt: DateTime.now().toUtc().add(Duration(days: dueDays)),
+            requestId: createGroupRequestId(),
+          ));
+
+  Future<bool> createPhotoTask({
+    required String topic,
+    required int targetWordCount,
+    required DateTime dueAt,
+  }) =>
+      _mutate(() => _repository!.createPhotoTask(
+            groupId: groupId,
+            title: photoTopicLabel(topic),
+            topic: topic,
+            targetWordCount: targetWordCount,
+            dueAt: dueAt,
+            requestId: createGroupRequestId(),
+          ));
+
+  Future<bool> setTaskDeadline(String taskId, DateTime dueAt) => _mutate(
+        () => _repository!.setTaskDeadline(taskId: taskId, dueAt: dueAt),
+      );
 
   Future<bool> closeSystemTask(String taskId) => _mutate(
         () => _repository!.closeSystemTask(

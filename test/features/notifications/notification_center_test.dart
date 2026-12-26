@@ -1,6 +1,8 @@
 import 'package:capy_vocab/features/notifications/data/datasources/notification_supabase_datasource.dart';
+import 'package:capy_vocab/features/notifications/presentation/providers/my_gifts_provider.dart';
 import 'package:capy_vocab/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:capy_vocab/features/notifications/presentation/screens/notification_center_screen.dart';
+import 'package:capy_vocab/features/settings/data/gift_code_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,10 +27,11 @@ class _FakeSource implements NotificationSupabaseDataSource {
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-AppNotification _row(String id, {Object? route, bool read = false}) =>
+AppNotification _row(String id,
+        {Object? route, bool read = false, String type = 'arena'}) =>
     AppNotification.fromJson({
       'id': id,
-      'type': 'arena',
+      'type': type,
       'title': 'Tiêu đề $id',
       'body': 'Nội dung $id',
       'route': route,
@@ -69,7 +72,11 @@ void main() {
   group('trung tâm thông báo', () {
     late _FakeSource source;
 
-    Future<void> pump(WidgetTester tester, List<AppNotification> rows) async {
+    Future<void> pump(
+      WidgetTester tester,
+      List<AppNotification> rows, {
+      List<Override> overrides = const [],
+    }) async {
       source = _FakeSource();
       final router = GoRouter(
         initialLocation: '/notifications',
@@ -90,6 +97,7 @@ void main() {
           overrides: [
             notificationSourceProvider.overrideWithValue(source),
             notificationsProvider.overrideWith((_) => Stream.value(rows)),
+            ...overrides,
           ],
           child: MaterialApp.router(routerConfig: router),
         ),
@@ -115,6 +123,54 @@ void main() {
       expect(find.text('Chưa kết nối được. Kiểm tra mạng rồi thử lại.'),
           findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 1));
+    });
+
+    testWidgets('quà chỉ được cộng khi bấm nhận trong thông báo',
+        (tester) async {
+      final used = <String>[];
+      var state = 'open';
+      await pump(
+        tester,
+        [
+          _row('g', type: 'gift'),
+          _row('late', type: 'gift', read: true),
+          _row('old', type: 'gift', read: true),
+        ],
+        overrides: [
+          myGiftsSourceProvider.overrideWithValue(() async => [
+                for (final (id, now) in [('g', state), ('late', 'over')])
+                  {
+                    'notification_id': id,
+                    'code': 'ABCDEFGHJK',
+                    'kind': 'coins',
+                    'amount': 500,
+                    'state': now,
+                    'expires_at': '2027-03-25T08:00:00Z',
+                  },
+              ]),
+          redeemGiftCodeProvider.overrideWithValue((code) async {
+            used.add(code);
+            state = 'received';
+            return const Gift(kind: GiftKind.coins, amount: 500);
+          }),
+        ],
+      );
+      expect(find.text('+500 xu vàng'), findsNWidgets(2));
+      expect(find.text('Quà đã hết hạn'), findsOneWidget);
+      expect(used, isEmpty);
+      // The one that waits cannot be thrown away. A gift from before this
+      // rule was paid at once and is a plain notification.
+      expect(find.byTooltip('Xóa thông báo'), findsNWidgets(2));
+      expect(find.text('Nội dung old'), findsOneWidget);
+
+      await tester.tap(find.text('Nhận quà'));
+      await tester.pumpAndSettle();
+      expect(used, ['ABCDEFGHJK']);
+      await tester.tap(find.byKey(const Key('gift-code-done')));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã nhận quà'), findsOneWidget);
+      expect(find.text('Nhận quà'), findsNothing);
+      expect(find.byTooltip('Xóa thông báo'), findsNWidgets(3));
     });
 
     testWidgets('trạng thái trống có hướng dẫn', (tester) async {

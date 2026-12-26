@@ -82,6 +82,22 @@ void main() {
     expect(restored.photoNote.syncStatus, SyncStatus.synced);
   });
 
+  test('sends a photo queued after the pass took its time', () async {
+    final userId = ids.next();
+    final snapshot = _snapshot(ids, userId);
+    await store.saveLocalAccount(_account(userId, cloudBackup: true));
+    now = _baseTime.add(const Duration(seconds: 1));
+    await store.saveCapturedPhotoNote(snapshot);
+
+    final result = await _worker(
+      store,
+      _FakeGateway(authenticatedUserId: userId),
+      () => _baseTime,
+    ).drainOnce(userId: userId);
+
+    expect(result.completed, 5);
+  });
+
   test('upload acknowledgement preserves a deletion made during the request',
       () async {
     final userId = ids.next();

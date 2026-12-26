@@ -13,6 +13,7 @@ import '../../../vocab_scan/domain/label_unit_geometry.dart';
 import '../../../vocab_scan/presentation/label_connector_painter.dart';
 import '../label_visual_style.dart';
 import '../../../../core/i18n/tr.dart';
+import '../../../../core/utils/word_reading.dart';
 
 const _darkBrown = Color(0xFF8F6E50);
 const _meaningRed = Color(0xFFB00000);
@@ -467,7 +468,7 @@ class VocabOverlayPainter extends CustomPainter {
     if (!showLabels) return;
     final referenceSize = referenceCanvasSize;
     if (referenceSize == null) {
-      _paintOverlay(canvas, boxes, canvasSize: size);
+      _paintOverlay(canvas, canvasSize: size);
       return;
     }
 
@@ -475,50 +476,16 @@ class VocabOverlayPainter extends CustomPainter {
       referenceSize: referenceSize,
       viewportRect: imageRect,
     );
-    final referenceImageRect = Offset.zero & referenceSize;
-    final referenceBoxes = List<Rect>.unmodifiable(
-      words.map(
-        (word) => ImageRectCalculator.detectionRect(
-          detection: word,
-          imageRect: referenceImageRect,
-        ),
-      ),
-    );
-
     canvas.save();
     // Scaling the canvas keeps geometry, text, corners, and strokes in one
     // coordinate system instead of rebuilding or selectively resizing them.
     transform.applyTo(canvas);
-    _paintOverlay(canvas, referenceBoxes, canvasSize: referenceSize);
+    _paintOverlay(canvas, canvasSize: referenceSize);
     canvas.restore();
   }
 
-  void _paintOverlay(
-    Canvas canvas,
-    List<Rect> boxesToPaint, {
-    required Size canvasSize,
-  }) {
-    final fillPaint = Paint()
-      ..color = visualStyle.objectFillColor.withValues(
-        alpha: visualStyle.objectFillOpacity,
-      );
-    final borderPaint = Paint()
-      ..color = visualStyle.objectBorderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-
-    if (visualStyle.showBoundingBox) {
-      for (final box in boxesToPaint) {
-        final roundedBox = RRect.fromRectAndRadius(
-          box,
-          const Radius.circular(4),
-        );
-        canvas
-          ..drawRRect(roundedBox, fillPaint)
-          ..drawRRect(roundedBox, borderPaint);
-      }
-    }
-
+  /// The arrow alone points at the object; its box stays invisible.
+  void _paintOverlay(Canvas canvas, {required Size canvasSize}) {
     paintAllConnectors(
       canvas,
       placedLabels,
@@ -627,8 +594,9 @@ class VocabOverlayPainter extends CustomPainter {
     final lines = <(String, TextStyle)>[
       if (showWord && placedLabel.word.word.isNotEmpty)
         (placedLabel.word.word, config.wordStyle),
-      if (showPhonetic && placedLabel.word.phonetic.isNotEmpty)
-        (placedLabel.word.phonetic, config.phoneticStyle),
+      if (showPhonetic)
+        for (final line in readingLines(placedLabel.word.phonetic))
+          (line, config.phoneticStyle),
       if (showMeaning && placedLabel.word.meaningVi.isNotEmpty)
         (placedLabel.word.meaningVi, config.meaningStyle),
     ];
@@ -1116,8 +1084,9 @@ bool _shouldShowDeerSticker({
 
   final lines = [
     if (showWord && word.word.isNotEmpty) (word.word, config.wordStyle),
-    if (showPhonetic && word.phonetic.isNotEmpty)
-      (word.phonetic, config.phoneticStyle),
+    if (showPhonetic)
+      for (final line in readingLines(word.phonetic))
+        (line, config.phoneticStyle),
     if (showMeaning && word.meaningVi.isNotEmpty)
       (word.meaningVi, config.meaningStyle),
   ];

@@ -108,6 +108,67 @@ void main() {
     expect(restored.badgeRect, original.badgeRect);
   });
 
+  test('the narrowest decorated card can stand anywhere on the photo', () {
+    for (final (badge, deer, cookie) in const [
+      (Size(38, 16), Size(24, 24), Size.zero),
+      (Size(38, 16), Size.zero, Size(21, 21)),
+      (Size(17.3, 16.1), Size(44.7, 24.3), Size(21.9, 20.7)),
+      (Size(17.3, 16.1), Size(24.7, 24.3), Size(61.9, 20.7)),
+    ]) {
+      final width = minimumLabelCardWidth(
+        badgeSize: badge,
+        badgeLeftInset: 7.7,
+        deerStickerSize: deer,
+        cookieIconSize: cookie,
+      );
+      for (var step = 0; step < 2000; step++) {
+        final original = resolveLabelUnitGeometry(
+          footprintTopLeft: Offset(step * 2.137, step * 1.931),
+          cardSize: Size(width, 42.3),
+          badgeSize: badge,
+          badgeLeftInset: 7.7,
+          deerStickerSize: deer,
+          cookieIconSize: cookie,
+        );
+        final restored = resolvePlacedLabelUnitGeometry(
+          footprintRect: original.footprintRect,
+          badgeSize: badge,
+          badgeLeftInset: 7.7,
+          deerStickerSize: deer,
+          cookieIconSize: cookie,
+        );
+        expect(restored.cardRect.width, closeTo(width, 1e-9));
+      }
+    }
+  });
+
+  test('the narrowest card can stand anywhere on the photo', () {
+    // A very short word: the card is exactly as wide as the badge needs. Placed
+    // on the photo it loses a hair of its width to rounding.
+    for (var step = 0; step < 4000; step++) {
+      final original = resolveLabelUnitGeometry(
+        footprintTopLeft: Offset(step * .2137, step * .1931),
+        cardSize: const Size(46, 42),
+        badgeSize: const Size(38, 16),
+        badgeLeftInset: 8,
+      );
+      final restored = resolvePlacedLabelUnitGeometry(
+        footprintRect: original.footprintRect,
+        badgeSize: const Size(38, 16),
+        badgeLeftInset: 8,
+      );
+      expect(restored.cardRect.width, closeTo(46, 1e-9));
+    }
+    expect(
+      () => resolvePlacedLabelUnitGeometry(
+        footprintRect: const Rect.fromLTWH(0, 0, 45, 55),
+        badgeSize: const Size(38, 16),
+        badgeLeftInset: 8,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('configured overlap places half the pill inside the card', () {
     final geometry = resolveLabelUnitGeometry(
       footprintTopLeft: const Offset(10, 20),

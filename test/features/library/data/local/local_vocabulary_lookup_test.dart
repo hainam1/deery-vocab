@@ -64,6 +64,40 @@ void main() {
     expect(matches.single.corrected, isFalse);
   });
 
+  test('a reading with the plural is the same word as one without', () async {
+    await _seedVocabulary(
+      database,
+      owner: _owner,
+      suffix: '3',
+      meaning: 'cái cốc',
+    );
+    final before = await store.lookupLocalVocabulary(
+      userId: _owner,
+      query: 'cup',
+    );
+    final reading = before.single.phonetic ?? '/kʌp/';
+    await database.update(
+      'vocab_detections',
+      {'phonetic': '$reading · Pl. cups'},
+      where: 'id = ?',
+      whereArgs: ['50000000-0000-0000-0000-000000000003'],
+    );
+    await database.update(
+      'vocab_detections',
+      {'phonetic': reading},
+      where: 'id = ?',
+      whereArgs: ['50000000-0000-0000-0000-000000000001'],
+    );
+
+    final matches = await store.lookupLocalVocabulary(
+      userId: _owner,
+      query: 'cup',
+    );
+
+    expect(matches.single.occurrenceCount, 2);
+    expect(matches.single.phonetic, '$reading · Pl. cups');
+  });
+
   test('latest active correction wins and trashed Photo Notes are excluded',
       () async {
     await database.insert('vocab_annotations', {
@@ -118,12 +152,16 @@ Future<void> _seedVocabulary(
 }) async {
   String id(String prefix) =>
       '${prefix}0000000-0000-0000-0000-00000000000$suffix';
-  await database.insert('local_accounts', {
-    'user_id': owner,
-    'account_state': 'active',
-    'created_at': _time,
-    'updated_at': _time,
-  });
+  await database.insert(
+    'local_accounts',
+    {
+      'user_id': owner,
+      'account_state': 'active',
+      'created_at': _time,
+      'updated_at': _time,
+    },
+    conflictAlgorithm: ConflictAlgorithm.ignore,
+  );
   await database.insert('media_assets', {
     'id': id('2'),
     'user_id': owner,

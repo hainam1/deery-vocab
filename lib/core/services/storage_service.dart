@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -52,7 +50,7 @@ class StorageService {
 
   /// Upload idempotent theo owner/media/variant và trả về object path riêng tư.
   Future<String> uploadPhotoNoteImage({
-    required File imageFile,
+    required Uint8List bytes,
     required String userId,
     required String mediaAssetId,
     PhotoNoteMediaVariant variant = PhotoNoteMediaVariant.display,
@@ -65,9 +63,9 @@ class StorageService {
       extension: extension,
     );
     try {
-      await _supabaseClient.storage.from(bucketName).upload(
+      await _supabaseClient.storage.from(bucketName).uploadBinary(
             objectPath,
-            imageFile,
+            bytes,
             fileOptions: FileOptions(
               cacheControl: '3600',
               upsert: true,

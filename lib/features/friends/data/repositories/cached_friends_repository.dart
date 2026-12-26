@@ -94,7 +94,7 @@ final class CachedFriendsRepository implements FriendsRepository {
   }
 
   @override
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   }) {

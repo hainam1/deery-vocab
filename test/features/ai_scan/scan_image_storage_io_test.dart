@@ -19,7 +19,7 @@ void main() {
   tearDown(() => documents.delete(recursive: true));
 
   test('deletes an uncommitted managed image idempotently', () async {
-    final localPath = await storage.saveJpeg(Uint8List.fromList([1, 2, 3]));
+    final localPath = await storage.saveImage(Uint8List.fromList([1, 2, 3]));
     expect(await File(localPath).exists(), isTrue);
 
     await storage.delete(localPath);

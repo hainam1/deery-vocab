@@ -1,13 +1,11 @@
-import 'dart:ui';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:video_player_win/video_player_win_plugin.dart';
-import 'core/i18n/app_language.dart';
 import 'core/i18n/app_language_provider.dart';
+import 'core/services/app_presence.dart';
+import 'core/services/app_reports.dart';
 import 'core/services/supabase_service.dart';
 import 'features/onboarding/application/onboarding_status_store.dart';
 import 'features/onboarding/data/datasources/supabase_onboarding_status_loader.dart';
@@ -21,10 +19,7 @@ import 'core/i18n/tr.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
-    WindowsVideoPlayer.registerWith();
-  }
+  final appReports = AppReports.install();
 
   try {
     await dotenv.load(fileName: 'assets/config/client.config');
@@ -40,10 +35,7 @@ Future<void> main() async {
     appLanguageStore = const AppLanguageStore();
   }
   // Messages can be shown before any widget reads the provider.
-  (appLanguageStore.read() ??
-          AppLanguage.fromLocales(PlatformDispatcher.instance.locales) ??
-          AppLanguage.en)
-      .activate();
+  appLanguageStore.read().activate();
 
   late final OnboardingStatusStore onboardingStatusStore;
   try {
@@ -65,6 +57,14 @@ Future<void> main() async {
   Widget rootApp;
   try {
     await SupabaseService.initialize();
+    appReports.follow(
+      SupabaseService.auth.onAuthStateChange
+          .map((state) => state.session?.user.id),
+    );
+    AppPresence(accessToken: AppPresence.currentToken).follow(
+      SupabaseService.auth.onAuthStateChange
+          .map((state) => state.session?.user.id),
+    );
     final onboardingStatusRefresher = OnboardingStatusRefresher(
       store: onboardingStatusStore,
       loadRemoteStatus: loadSupabaseOnboardingStatus,

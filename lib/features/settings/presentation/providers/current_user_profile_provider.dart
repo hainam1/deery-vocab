@@ -8,6 +8,7 @@ class CurrentUserProfile {
     required this.id,
     required this.displayName,
     required this.avatarUrl,
+    this.username = '',
   });
 
   factory CurrentUserProfile.fromRemote(
@@ -20,8 +21,10 @@ class CurrentUserProfile {
     }
     final rawDisplayName = row['display_name'];
     final rawAvatarUrl = row['avatar_url'];
+    final rawUsername = row['username'];
     if (rawDisplayName != null && rawDisplayName is! String ||
-        rawAvatarUrl != null && rawAvatarUrl is! String) {
+        rawAvatarUrl != null && rawAvatarUrl is! String ||
+        rawUsername != null && rawUsername is! String) {
       throw const FormatException('Invalid current-user profile fields.');
     }
     final avatarUrl = (rawAvatarUrl as String?)?.trim();
@@ -29,12 +32,14 @@ class CurrentUserProfile {
       id: id,
       displayName: (rawDisplayName as String?)?.trim() ?? '',
       avatarUrl: avatarUrl == null || avatarUrl.isEmpty ? null : avatarUrl,
+      username: (rawUsername as String?)?.trim() ?? '',
     );
   }
 
   final String id;
   final String displayName;
   final String? avatarUrl;
+  final String username;
 }
 
 final currentUserProfileProvider =
@@ -44,7 +49,7 @@ final currentUserProfileProvider =
 
   final row = await SupabaseService.client
       .from('users')
-      .select('id, display_name, avatar_url')
+      .select('id, display_name, avatar_url, username')
       .eq('id', session.user.id)
       .maybeSingle();
   if (row == null) return null;

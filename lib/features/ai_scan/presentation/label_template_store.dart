@@ -140,10 +140,6 @@ Map<String, Object> _encodeStyle(LabelVisualStyle style) => {
       'connectorThickness': style.connectorThickness.name,
       'connectorArrowStyle': style.connectorArrowStyle.name,
       'showConnectorHalo': style.showConnectorHalo,
-      'showBoundingBox': style.showBoundingBox,
-      'objectBorderColor': style.objectBorderColor.toARGB32(),
-      'objectFillColor': style.objectFillColor.toARGB32(),
-      'objectFillOpacity': style.objectFillOpacity,
       'sticker': style.sticker.name,
       'cornerIcon': style.cornerIcon.name,
       if (style.customStickerEmoji != null)
@@ -179,10 +175,6 @@ LabelVisualStyle _decodeStyle(Map<String, dynamic> json) => LabelVisualStyle(
       connectorArrowStyle:
           _enum(json, 'connectorArrowStyle', ConnectorArrowStyle.values),
       showConnectorHalo: _bool(json, 'showConnectorHalo'),
-      showBoundingBox: _bool(json, 'showBoundingBox'),
-      objectBorderColor: _color(json, 'objectBorderColor'),
-      objectFillColor: _color(json, 'objectFillColor'),
-      objectFillOpacity: _double(json, 'objectFillOpacity'),
       sticker: _enum(json, 'sticker', LabelSticker.values),
       cornerIcon: _enum(json, 'cornerIcon', LabelCornerIcon.values),
       customStickerEmoji: json['customStickerEmoji'] as String?,

@@ -9,6 +9,7 @@ import 'package:capy_vocab/features/ai_scan/data/datasources/scan_result_local_d
 import 'package:capy_vocab/features/ai_scan/data/services/scan_image_compressor.dart';
 import 'package:capy_vocab/features/ai_scan/data/services/scan_image_picker.dart';
 import 'package:capy_vocab/features/ai_scan/data/services/scan_image_storage.dart';
+import 'package:capy_vocab/features/ai_scan/domain/scan_topic.dart';
 import 'package:capy_vocab/features/ai_scan/presentation/label_visual_style.dart';
 import 'package:capy_vocab/features/ai_scan/presentation/providers/scan_provider.dart';
 import 'package:capy_vocab/features/ai_scan/presentation/screens/photo_scan_bottom_sheet.dart';
@@ -83,7 +84,7 @@ void main() {
 
     expect(cameraButton.surfaceColor, AppColors.yellow);
     expect(galleryButton.surfaceColor, AppColors.mint);
-    expect(cameraButton.semanticLabel, 'CHỤP ẢNH THÔ');
+    expect(cameraButton.semanticLabel, 'CHỤP ẢNH');
     expect(galleryButton.semanticLabel, 'TẢI ẢNH LÊN');
     expect(cameraButton.radius, 10);
     expect(galleryButton.radius, 10);
@@ -166,6 +167,111 @@ void main() {
 
     expect(find.byKey(const Key('zoom-image-button')), findsOneWidget);
     expect(storage.deletedPaths, isEmpty);
+  });
+
+  testWidgets('quét theo chủ đề, rồi quét lại ảnh đó theo chủ đề khác',
+      (tester) async {
+    final topics = <String?>[];
+    final bytes = _testImageBytes();
+    var picks = 0;
+    var fail = false;
+    final storage = _FakeStorage();
+    VocabDetection word(String word, String topic) => VocabDetection(
+          word: word,
+          phonetic: '/x/',
+          meaning: 'nghĩa',
+          topic: topic,
+          x: .1,
+          y: .1,
+          w: .3,
+          h: .3,
+        );
+    await _pumpScreen(
+      tester,
+      picker: _FakePicker(onPick: (_) async {
+        picks++;
+        return PickedScanImage(bytes: bytes, name: 'pho.png');
+      }),
+      compressor: _FakeCompressor(onCompress: (bytes) async => bytes),
+      storage: storage,
+      visionClient: _FakeVisionClient(
+        topics: topics,
+        onAnalyze: (_, __) async {
+          if (fail) throw const GeminiQuotaException('hết lượt');
+          return GeminiVisionResult(detectedVocabulary: [
+            topics.last == 'food'
+                ? word('beef', 'food')
+                : word('bowl', 'kitchen'),
+          ]);
+        },
+      ),
+      debugIsWebOverride: false,
+    );
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.runAsync(
+      () => precacheImage(
+        MemoryImage(bytes),
+        tester.element(find.byType(PhotoScanBottomSheet)),
+      ),
+    );
+    // The topics are a list behind one line.
+    expect(find.byKey(const Key('scan-topic-food')), findsNothing);
+    await tap('scan-topic-field');
+    for (final topic in ScanTopic.values) {
+      expect(find.byKey(Key('scan-topic-${topic.name}')), findsOneWidget);
+    }
+    await tap('scan-topic-animals');
+    expect(find.text('Con vật'), findsOneWidget);
+    // Without a photo there is nothing to scan again.
+    expect(find.byKey(const Key('rescan-topic-button')), findsNothing);
+    await tap('pick-gallery-button');
+    expect(topics, ['animals']);
+    // Nothing in the photo is an animal, and the person is told so.
+    expect(find.byKey(const Key('scan-topic-missed')), findsOneWidget);
+
+    // Only another topic offers to scan this photo again.
+    expect(find.byKey(const Key('rescan-topic-button')), findsNothing);
+    await tap('scan-topic-field');
+    await tap('scan-topic-food');
+    expect(topics, ['animals']);
+    await tap('rescan-topic-button');
+    expect(topics, ['animals', 'food']);
+    expect(find.byKey(const Key('rescan-topic-button')), findsNothing);
+    expect(picks, 1);
+    expect(storage.deletedPaths, isEmpty);
+    expect(find.byKey(const Key('scan-topic-missed')), findsNothing);
+
+    // A failed scan keeps the last result and removes only its own file.
+    fail = true;
+    await tap('scan-topic-field');
+    await tap('scan-topic-auto');
+    await tester.ensureVisible(find.byKey(const Key('rescan-topic-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('rescan-topic-button')));
+    // The spinner behind the message never settles.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('hết lượt'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
+    await tester.pumpAndSettle();
+    expect(topics, ['animals', 'food', null]);
+    expect(storage.deletedPaths, hasLength(1));
+    expect(
+      tester
+          .widget<VocabCanvasOverlay>(
+              find.byKey(const Key('scan-image-preview')))
+          .words
+          .single
+          .word,
+      'beef',
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('nút Chụp ảnh dùng camera source', (tester) async {
@@ -1110,7 +1216,7 @@ class _FakeStorage implements ScanImageStorage {
   }
 
   @override
-  Future<String> saveJpeg(Uint8List bytes) async {
+  Future<String> saveImage(Uint8List bytes) async {
     savedBytes = bytes;
     final save = onSave;
     if (save != null) return save(bytes);
@@ -1122,7 +1228,10 @@ class _FakeStorage implements ScanImageStorage {
 }
 
 class _FakeVisionClient implements VisionScanClient {
-  const _FakeVisionClient({required this.onAnalyze});
+  const _FakeVisionClient({required this.onAnalyze, this.topics});
+
+  /// Takes the topic of every scan.
+  final List<String?>? topics;
 
   final Future<GeminiVisionResult> Function(
     Uint8List bytes,
@@ -1133,7 +1242,9 @@ class _FakeVisionClient implements VisionScanClient {
   Future<GeminiVisionResult> analyzeImageBytes(
     Uint8List compressedImageBytes, {
     required String requestId,
+    String? topic,
   }) {
+    topics?.add(topic);
     return onAnalyze(compressedImageBytes, requestId);
   }
 }

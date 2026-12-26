@@ -53,17 +53,18 @@ class _AlbumsView extends ConsumerWidget {
             items.where((album) => selectedAlbumIds.contains(album.id)).length;
         return SliverMainAxisGroup(
           slivers: [
-            SliverToBoxAdapter(
-              child: _AlbumToolbar(
-                selecting: selecting,
-                selectedCount: selectedCount,
-                busy: busy,
-                onCreate: onCreate,
-                onStartSelection: onStartAlbumSelection,
-                onCancelSelection: onCancelAlbumSelection,
-                hasAlbums: items.isNotEmpty,
+            // The empty state carries its own create button.
+            if (items.isNotEmpty)
+              SliverToBoxAdapter(
+                child: _AlbumToolbar(
+                  selecting: selecting,
+                  selectedCount: selectedCount,
+                  busy: busy,
+                  onCreate: onCreate,
+                  onStartSelection: onStartAlbumSelection,
+                  onCancelSelection: onCancelAlbumSelection,
+                ),
               ),
-            ),
             items.isEmpty
                 ? SliverToBoxAdapter(
                     child: _AlbumEmptyState(onCreate: onCreate),
@@ -71,20 +72,24 @@ class _AlbumsView extends ConsumerWidget {
                 : SliverLayoutBuilder(
                     builder: (context, constraints) {
                       final largeText = _usesLargeText(context);
+                      final columns = _albumGridColumnCount(
+                        constraints.crossAxisExtent,
+                      );
+                      final cardWidth = (constraints.crossAxisExtent -
+                              32 -
+                              _albumGridSpacing * (columns - 1)) /
+                          columns;
                       return SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                         sliver: SliverGrid(
                           key: const Key('library-album-grid'),
                           gridDelegate:
                               SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: _albumGridColumnCount(
-                              constraints.crossAxisExtent,
-                              largeText: largeText,
-                            ),
-                            crossAxisSpacing: 4,
-                            mainAxisSpacing: 10,
-                            mainAxisExtent:
-                                (largeText ? 162 : 138) + (selecting ? 8 : 0),
+                            crossAxisCount: columns,
+                            crossAxisSpacing: _albumGridSpacing,
+                            mainAxisSpacing: 16,
+                            mainAxisExtent: cardWidth * _albumCoverRatio +
+                                (largeText ? 104 : 68),
                           ),
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
@@ -125,7 +130,6 @@ class _AlbumToolbar extends StatelessWidget {
     required this.onCreate,
     required this.onStartSelection,
     required this.onCancelSelection,
-    this.hasAlbums = true,
   });
 
   final bool selecting;
@@ -134,7 +138,6 @@ class _AlbumToolbar extends StatelessWidget {
   final VoidCallback onCreate;
   final VoidCallback onStartSelection;
   final VoidCallback onCancelSelection;
-  final bool hasAlbums;
 
   @override
   Widget build(BuildContext context) {
@@ -145,30 +148,28 @@ class _AlbumToolbar extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
-        color: AppColors.mutedInk,
-        fontWeight: FontWeight.w700,
-        fontSize: 14,
+        color: AppColors.ink,
+        fontWeight: FontWeight.w900,
+        fontSize: 18,
       ),
     );
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (hasAlbums) ...[
-          _AlbumSelectionButton(
-            selecting: selecting,
-            onTap: busy
-                ? null
-                : selecting
-                    ? onCancelSelection
-                    : onStartSelection,
-          ),
-          const SizedBox(width: 8),
-        ],
+        _AlbumSelectionButton(
+          selecting: selecting,
+          onTap: busy
+              ? null
+              : selecting
+                  ? onCancelSelection
+                  : onStartSelection,
+        ),
+        const SizedBox(width: 12),
         _CreateAlbumButton(onTap: busy ? null : onCreate),
       ],
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+      padding: _libraryToolbarPadding,
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < 430) {
@@ -203,13 +204,12 @@ class _CreateAlbumButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Opacity(
       opacity: onTap == null ? 0.55 : 1,
-      child: SizedBox.fromSize(
-        size: _libraryToolbarButtonSize,
+      child: _LibraryToolbarButton(
         child: StickerButton(
           key: const Key('library-create-album'),
           onPressed: onTap,
-          surfaceColor: AppColors.duoOrange,
-          textColor: Colors.white,
+          surfaceColor: AppColors.yellow,
+          edgeColor: AppColors.duoOrange,
           text: tr('+ Tạo Album'),
           fontSize: 12,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
@@ -241,9 +241,9 @@ class _AlbumFolderCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final memberships = ref.watch(libraryAlbumMembershipsProvider(album.id));
-    final count =
-        memberships.valueOrNull?.where((item) => item.isActive).length;
+    final notes = ref.watch(libraryAlbumPhotoNotesProvider(album.id));
+    // Same list as the opened Album, so photos in the trash are not counted.
+    final count = notes.valueOrNull?.length;
 
     return Semantics(
       button: true,
@@ -252,190 +252,296 @@ class _AlbumFolderCard extends ConsumerWidget {
           : tr('Mở Album {0}', [album.name]),
       child: Container(
         key: Key('library-album-${album.id}'),
-        decoration: selected
-            ? BoxDecoration(
-                color: AppColors.yellow,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.ink, width: 2.4),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.ink,
-                    offset: Offset(2, 2),
-                    blurRadius: 0,
-                  ),
-                ],
-              )
-            : const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.all(Radius.circular(14)),
-                border: Border.fromBorderSide(
-                  BorderSide(color: AppColors.ink, width: 2.2),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.ink,
-                    offset: Offset(0, 3),
-                    blurRadius: 0,
-                  ),
-                ],
-              ),
-        padding: selected ? const EdgeInsets.all(3.5) : EdgeInsets.zero,
-        child: Container(
-          decoration: selected
-              ? BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: AppColors.ink, width: 1.6),
-                )
-              : null,
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(selected ? 9 : 14),
-            child: InkWell(
-              onTap: busy ? null : onOpen,
-              borderRadius: BorderRadius.circular(selected ? 9 : 14),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(3, 2, 3, 5),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      height: 48,
-                      child: selectionMode
-                          ? Align(
-                              alignment: Alignment.centerRight,
-                              child: Icon(
-                                selected
-                                    ? Icons.check_circle_rounded
-                                    : Icons.radio_button_unchecked_rounded,
-                                color: selected
-                                    ? AppColors.coral
-                                    : AppColors.mutedInk,
-                                size: 22,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.yellow : AppColors.softWhite,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(color: AppColors.ink, offset: Offset(0, 4)),
+          ],
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.ink,
+            width: selected ? 3.2 : 2.2,
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: busy ? null : onOpen,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ExcludeSemantics(
+                        child: _AlbumCover(
+                          album: album,
+                          notes: notes.valueOrNull ?? const [],
+                        ),
+                      ),
+                      if (selectionMode)
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: _AlbumCornerIcon(
+                            icon: selected
+                                ? Icons.check_circle_rounded
+                                : Icons.radio_button_unchecked_rounded,
+                            color:
+                                selected ? AppColors.coral : AppColors.mutedInk,
+                          ),
+                        )
+                      else ...[
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: StickerButton(
+                              key: Key('library-album-favorite-${album.id}'),
+                              semanticLabel: album.isFavorite
+                                  ? tr('Bỏ yêu thích {0}', [album.name])
+                                  : tr('Yêu thích {0}', [album.name]),
+                              onPressed: busy ? null : onToggleFavorite,
+                              padding: EdgeInsets.zero,
+                              radius: 8,
+                              expand: true,
+                              flat: true,
+                              showShadow: false,
+                              borderColor: Colors.transparent,
+                              surfaceColor: Colors.transparent,
+                              icon: _AlbumCornerIcon(
+                                icon: album.isFavorite
+                                    ? Icons.star_rounded
+                                    : Icons.star_border_rounded,
+                                color: album.isFavorite
+                                    ? AppColors.orangeText
+                                    : AppColors.ink,
                               ),
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                SizedBox.square(
-                                  dimension: 48,
-                                  child: StickerButton(
-                                    key: Key(
-                                      'library-album-favorite-${album.id}',
-                                    ),
-                                    semanticLabel: album.isFavorite
-                                        ? tr('Bỏ yêu thích {0}', [album.name])
-                                        : tr('Yêu thích {0}', [album.name]),
-                                    onPressed: busy ? null : onToggleFavorite,
-                                    padding: EdgeInsets.zero,
-                                    radius: 8,
-                                    expand: true,
-                                    flat: true,
-                                    showShadow: false,
-                                    borderColor: Colors.transparent,
-                                    surfaceColor: Colors.transparent,
-                                    icon: Icon(
-                                      album.isFavorite
-                                          ? Icons.star_rounded
-                                          : Icons.star_border_rounded,
-                                      color: album.isFavorite
-                                          ? const Color(0xFFFFB800)
-                                          : AppColors.ink,
-                                      size: 24,
-                                    ),
-                                  ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: PopupMenuButton<_AlbumAction>(
+                              key: Key('library-album-menu-${album.id}'),
+                              tooltip: tr('Tùy chọn Album {0}', [album.name]),
+                              enabled: !busy,
+                              padding: EdgeInsets.zero,
+                              color: AppColors.softWhite,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: const BorderSide(
+                                  color: AppColors.ink,
+                                  width: 2,
                                 ),
-                                SizedBox.square(
-                                  dimension: 48,
-                                  child: PopupMenuButton<_AlbumAction>(
-                                    key: Key('library-album-menu-${album.id}'),
-                                    tooltip:
-                                        tr('Tùy chọn Album {0}', [album.name]),
-                                    enabled: !busy,
-                                    padding: EdgeInsets.zero,
-                                    icon: const Icon(
-                                      Icons.more_horiz_rounded,
+                              ),
+                              icon: const _AlbumCornerIcon(
+                                icon: Icons.more_horiz_rounded,
+                              ),
+                              onSelected: (_) => onDelete(),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: _AlbumAction.delete,
+                                  child: Text(
+                                    tr('Xóa Album'),
+                                    style: const TextStyle(
                                       color: AppColors.ink,
-                                      size: 20,
+                                      fontWeight: FontWeight.w800,
                                     ),
-                                    onSelected: (_) => onDelete(),
-                                    itemBuilder: (_) => [
-                                      PopupMenuItem(
-                                        value: _AlbumAction.delete,
-                                        child: Text(tr('Xóa Album')),
-                                      ),
-                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                    ),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF7DC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.ink, width: 1.5),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        album.icon,
-                        style: const TextStyle(fontSize: 19),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 1),
-                      child: Text(
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const ColoredBox(
+                  color: AppColors.ink,
+                  child: SizedBox(height: 2.2),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                         album.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.ink,
                           fontWeight: FontWeight.w900,
-                          fontSize: 10.5,
-                          height: 1.15,
+                          fontSize: 15,
+                          height: 1.25,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.photo_camera_outlined,
-                            size: 10,
-                            color: AppColors.mutedInk,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            count == null
-                                ? tr('Đang đếm…')
-                                : tr('{0} ảnh', [count]),
-                            style: const TextStyle(
-                              color: AppColors.mutedInk,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 3),
+                      Text(
+                        count == null
+                            ? tr('Đang đếm…')
+                            : tr('{0} ảnh', [count]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.mutedInk,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Up to three photos of the Album, or its icon while it is empty.
+class _AlbumCover extends StatelessWidget {
+  const _AlbumCover({required this.album, required this.notes});
+
+  static const _colors = [
+    AppColors.paleGold,
+    Color(0xFFBFE6FF),
+    Color(0xFFC9F2E3),
+    Color(0xFFFFD9CF),
+    Color(0xFFE9D5F5),
+  ];
+
+  final Album album;
+  final List<PhotoNote> notes;
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = SizedBox.square(dimension: 2.2);
+    final tiles = [
+      for (final note in notes.take(3))
+        Expanded(child: _AlbumCoverPhoto(note: note)),
+    ];
+    // Stable per Album, and the same on every device.
+    final color =
+        _colors[album.id.codeUnits.fold(0, (a, b) => a + b) % _colors.length];
+    if (tiles.isEmpty) {
+      return ColoredBox(
+        color: color,
+        child: Center(
+          child: Text(
+            album.icon,
+            textScaler: TextScaler.noScaling,
+            style: const TextStyle(fontSize: 46),
+          ),
+        ),
+      );
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(
+          color: AppColors.ink,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              tiles.first,
+              if (tiles.length == 2) ...[gap, tiles[1]],
+              if (tiles.length == 3) ...[
+                gap,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [tiles[1], gap, tiles[2]],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Positioned(
+          left: 8,
+          bottom: 8,
+          child: Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.ink, width: 2),
+            ),
+            child: Text(
+              album.icon,
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(fontSize: 17, height: 1),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AlbumCoverPhoto extends ConsumerWidget {
+  const _AlbumCoverPhoto({required this.note});
+
+  final PhotoNote note;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final media = ref
+        .watch(libraryPhotoNoteSnapshotProvider(note.id))
+        .valueOrNull
+        ?.mediaAsset;
+    if (media == null) return const ColoredBox(color: AppColors.cream);
+    return ColoredBox(
+      color: AppColors.cream,
+      child: _LocalLibraryImage(
+        mediaAsset: media,
+        semanticLabel: '',
+        cacheWidth: 480,
+      ),
+    );
+  }
+}
+
+/// Outlined round badge that stays readable on top of a photo.
+class _AlbumCornerIcon extends StatelessWidget {
+  const _AlbumCornerIcon({required this.icon, this.color = AppColors.ink});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.softWhite,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.ink, width: 2),
+            ),
+            child: Icon(icon, size: 20, color: color),
+          ),
+        ),
+      );
 }
 
 enum _AlbumAction { delete }
@@ -465,7 +571,7 @@ class _AlbumSelectionAction extends StatelessWidget {
               key: const Key('library-view-selected-album-vocabulary'),
               onPressed: busy ? null : onViewVocabulary,
               surfaceColor: const Color(0xFF52B21A),
-              textColor: Colors.white,
+              textColor: AppColors.ink,
               icon: busy
                   ? const SizedBox.square(
                       dimension: 16,
@@ -489,12 +595,12 @@ class _AlbumSelectionAction extends StatelessWidget {
               key: const Key('library-delete-selected-albums'),
               onPressed: busy ? null : onDelete,
               surfaceColor: Colors.white,
-              textColor: AppColors.coral,
+              textColor: AppColors.redText,
               edgeColor: const Color(0xFFE5B5B5),
               icon: const Icon(
                 Icons.delete_outline_rounded,
                 size: 16,
-                color: AppColors.coral,
+                color: AppColors.redText,
               ),
               text: tr('Xóa Album'),
               fontSize: 13,
@@ -521,52 +627,8 @@ class _AlbumEmptyState extends StatelessWidget {
       title: tr('Chưa có Album nào'),
       message: tr('Tạo thư mục đầu tiên để gom các Photo Note theo chủ đề.'),
       actionLabel: tr('Tạo Album đầu tiên'),
+      actionKey: const Key('library-create-album'),
       onAction: onCreate,
-    );
-  }
-}
-
-class _CompactLibraryActionButton extends StatelessWidget {
-  const _CompactLibraryActionButton({
-    required this.actionKey,
-    required this.label,
-    required this.onTap,
-    required this.backgroundColor,
-    required this.foregroundColor,
-    this.prefix,
-  });
-
-  final Key actionKey;
-  final String label;
-  final VoidCallback onTap;
-  final Color backgroundColor;
-  final Color foregroundColor;
-  final String? prefix;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.fromSize(
-      key: actionKey,
-      size: _libraryToolbarButtonSize,
-      child: StickerButton(
-        onPressed: onTap,
-        surfaceColor: backgroundColor,
-        textColor: foregroundColor,
-        icon: prefix != null
-            ? Text(
-                prefix!,
-                style: TextStyle(
-                  color: foregroundColor,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12,
-                ),
-              )
-            : null,
-        text: label,
-        fontSize: 12,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        expand: true,
-      ),
     );
   }
 }
@@ -589,83 +651,76 @@ class _AlbumDetailView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notes = ref.watch(libraryAlbumPhotoNotesProvider(album.id));
+    final largeText = _usesLargeText(context);
+    final back = AppBackButton(
+      key: const Key('library-album-detail-back'),
+      tooltip: tr('Tất cả Album'),
+      onPressed: onBack,
+    );
+    final title = Column(
+      key: const Key('library-album-detail-title'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${album.icon} ${album.name}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.ink,
+            fontFamily: 'Nunito',
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            height: 1.2,
+          ),
+        ),
+        if (notes.valueOrNull case final items?)
+          Text(
+            tr('{0} ảnh', [items.length]),
+            style: const TextStyle(
+              color: AppColors.mutedInk,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+      ],
+    );
+    final addPhotos = _LibraryToolbarButton(
+      child: StickerButton(
+        key: const Key('library-album-add-photos'),
+        onPressed: onAddPhotos,
+        surfaceColor: AppColors.yellow,
+        edgeColor: AppColors.duoOrange,
+        text: tr('+ Thêm ảnh'),
+        fontSize: 13,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        radius: 14,
+        expand: true,
+      ),
+    );
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
-            child: Row(
-              children: [
-                _CompactLibraryActionButton(
-                  actionKey: const Key('library-album-detail-back'),
-                  onTap: onBack,
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.ink,
-                  prefix: '←',
-                  label: tr('Tất cả Album'),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Center(
-                    child: Container(
-                      key: const Key('library-album-detail-title'),
-                      width: double.infinity,
-                      height: 60,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.ink, width: 2.2),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: AppColors.ink,
-                            offset: Offset(0, 3),
-                            blurRadius: 0,
-                          ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              album.icon,
-                              style: const TextStyle(fontSize: 18),
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                album.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.ink,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 15,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 20, 18),
+            // Enlarged text gets the full width under the buttons.
+            child: largeText
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [back, const Spacer(), addPhotos]),
+                      const SizedBox(height: 14),
+                      title,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      back,
+                      const SizedBox(width: 14),
+                      Expanded(child: title),
+                      const SizedBox(width: 10),
+                      addPhotos,
+                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                _CompactLibraryActionButton(
-                  actionKey: const Key('library-album-add-photos'),
-                  onTap: onAddPhotos,
-                  backgroundColor: AppColors.duoOrange,
-                  foregroundColor: Colors.white,
-                  label: tr('+ Thêm ảnh'),
-                ),
-              ],
-            ),
           ),
         ),
         notes.when(
@@ -743,11 +798,14 @@ class _AlbumAssignmentBanner extends StatelessWidget {
     return Container(
       key: const Key('library-album-assignment-banner'),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+      padding: const EdgeInsets.fromLTRB(14, 8, 12, 10),
       decoration: BoxDecoration(
         color: AppColors.yellow,
-        border: Border.all(color: AppColors.ink, width: 2),
-        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.ink, width: 2.2),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(color: AppColors.ink, offset: Offset(0, 3)),
+        ],
       ),
       child: Row(
         children: [
@@ -763,13 +821,20 @@ class _AlbumAssignmentBanner extends StatelessWidget {
               ),
             ),
           ),
-          StickerButton(
-            key: const Key('library-album-assignment-cancel'),
-            onPressed: onCancel,
-            semanticLabel: tr('Hủy thêm ảnh'),
-            icon: const Icon(Icons.close_rounded, size: 18),
-            padding: const EdgeInsets.all(7),
-            radius: 10,
+          const SizedBox(width: 8),
+          SizedBox.square(
+            dimension: 48,
+            child: StickerButton(
+              key: const Key('library-album-assignment-cancel'),
+              onPressed: onCancel,
+              semanticLabel: tr('Hủy thêm ảnh'),
+              icon: const Icon(Icons.close_rounded, size: 22),
+              surfaceColor: AppColors.softWhite,
+              padding: EdgeInsets.zero,
+              radius: 14,
+              flat: true,
+              expand: true,
+            ),
           ),
         ],
       ),
@@ -962,8 +1027,8 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                   tr('Tạo Album mới'),
                   style: const TextStyle(
                     fontFamily: 'Nunito',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
                     color: AppColors.ink,
                   ),
                 ),
@@ -971,7 +1036,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                   tr('Kho sticker sắc màu theo chủ đề'),
                   style: const TextStyle(
                     fontFamily: 'Nunito',
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: AppColors.mutedInk,
                   ),
                 ),
@@ -1084,7 +1149,7 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                           const Icon(
                             Icons.auto_awesome_rounded,
                             size: 14,
-                            color: AppColors.duoOrange,
+                            color: AppColors.orangeText,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -1288,24 +1353,10 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
                                   borderRadius: BorderRadius.circular(8),
                                   onTap: () => setState(
                                       () => _selectedIcon = item.emoji),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(8),
-                                      boxShadow: isSelected
-                                          ? const [
-                                              BoxShadow(
-                                                color: AppColors.ink,
-                                                offset: Offset(1.5, 1.5),
-                                                blurRadius: 0,
-                                              ),
-                                            ]
-                                          : null,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        item.emoji,
-                                        style: const TextStyle(fontSize: 22),
-                                      ),
+                                  child: Center(
+                                    child: Text(
+                                      item.emoji,
+                                      style: const TextStyle(fontSize: 22),
                                     ),
                                   ),
                                 ),
@@ -1324,17 +1375,21 @@ class _CreateAlbumDialogState extends State<_CreateAlbumDialog> {
         StickerButton(
           onPressed: () => Navigator.of(context).pop(),
           text: tr('Hủy'),
-          fontSize: 13,
+          fontSize: 14,
+          minHeight: 48,
+          radius: 14,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         ),
         StickerButton(
           key: const Key('library-create-album-confirm'),
           onPressed: _submit,
-          surfaceColor: AppColors.duoOrange,
-          textColor: Colors.white,
-          icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+          surfaceColor: AppColors.yellow,
+          edgeColor: AppColors.duoOrange,
+          icon: const Icon(Icons.auto_awesome_rounded, size: 18),
           text: tr('Tạo Album'),
-          fontSize: 13,
+          fontSize: 14,
+          minHeight: 48,
+          radius: 14,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         ),
       ],

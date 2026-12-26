@@ -1,4 +1,5 @@
 import 'group_models.dart';
+import 'photo_homework.dart';
 
 abstract interface class GroupsRemoteGateway {
   Stream<GroupRemoteSignal> get signals;
@@ -41,6 +42,37 @@ abstract interface class GroupsRemoteGateway {
   Future<List<LearningGroupStudentOverview>> listLearningOverview(
     String groupId,
   );
+  Future<List<LearningGroupHardWord>> listHardWords(String groupId);
+  Future<void> createReview({
+    required String groupId,
+    required String title,
+    required String language,
+    required List<String> words,
+    required DateTime dueAt,
+    required String requestId,
+  });
+  Future<void> createPhotoTask({
+    required String groupId,
+    required String title,
+    required String topic,
+    required int targetWordCount,
+    required DateTime dueAt,
+    required String requestId,
+  });
+  Future<PhotoHomework> getPhotoTask(String taskId);
+  Future<void> markPhotoWord({
+    required String taskId,
+    required String studentUserId,
+    required String wordKey,
+    required bool counted,
+  });
+
+  /// How many students are still short and got a notice.
+  Future<int> remindPhotoTask(String taskId);
+  Future<void> setTaskDeadline({
+    required String taskId,
+    required DateTime dueAt,
+  });
   Future<List<LearningGroupSharedVocabulary>> listStudentVocabulary({
     required String groupId,
     required String studentUserId,
@@ -63,7 +95,23 @@ abstract interface class GroupsRemoteGateway {
     required String studentUserId,
     required String requestId,
   });
+  Future<void> updateGroup({
+    required String groupId,
+    required String title,
+    required String description,
+    required String requestId,
+  });
+
+  /// Leaves a class, or takes back a request that still waits.
+  Future<void> leaveGroup({
+    required String groupId,
+    required String requestId,
+  });
   Future<void> archiveGroup({
+    required String groupId,
+    required String requestId,
+  });
+  Future<void> restoreGroup({
     required String groupId,
     required String requestId,
   });
@@ -72,6 +120,10 @@ abstract interface class GroupsRemoteGateway {
     required DateTime expiresAt,
     required String requestId,
   });
+
+  /// The code that works now; null when it cannot be read, like the ones older
+  /// app versions made.
+  Future<LearningGroupInviteSecret?> getInvite(String groupId);
   Future<void> revokeInvite({
     required String groupId,
     required String requestId,
@@ -85,6 +137,11 @@ abstract interface class GroupsRemoteGateway {
     required String groupId,
     required String announcementId,
     required bool pinned,
+    required String requestId,
+  });
+  Future<void> deleteAnnouncement({
+    required String groupId,
+    required String announcementId,
     required String requestId,
   });
   Future<String> getGroupConversationId(String groupId);
@@ -134,6 +191,37 @@ abstract interface class GroupsRepository {
   Future<List<LearningGroupStudentOverview>> listLearningOverview(
     String groupId,
   );
+  Future<List<LearningGroupHardWord>> listHardWords(String groupId);
+  Future<void> createReview({
+    required String groupId,
+    required String title,
+    required String language,
+    required List<String> words,
+    required DateTime dueAt,
+    required String requestId,
+  });
+  Future<void> createPhotoTask({
+    required String groupId,
+    required String title,
+    required String topic,
+    required int targetWordCount,
+    required DateTime dueAt,
+    required String requestId,
+  });
+  Future<PhotoHomework> getPhotoTask(String taskId);
+  Future<void> markPhotoWord({
+    required String taskId,
+    required String studentUserId,
+    required String wordKey,
+    required bool counted,
+  });
+
+  /// How many students are still short and got a notice.
+  Future<int> remindPhotoTask(String taskId);
+  Future<void> setTaskDeadline({
+    required String taskId,
+    required DateTime dueAt,
+  });
   Future<List<LearningGroupSharedVocabulary>> listStudentVocabulary({
     required String groupId,
     required String studentUserId,
@@ -156,7 +244,23 @@ abstract interface class GroupsRepository {
     required String studentUserId,
     required String requestId,
   });
+  Future<void> updateGroup({
+    required String groupId,
+    required String title,
+    required String description,
+    required String requestId,
+  });
+
+  /// Leaves a class, or takes back a request that still waits.
+  Future<void> leaveGroup({
+    required String groupId,
+    required String requestId,
+  });
   Future<void> archiveGroup({
+    required String groupId,
+    required String requestId,
+  });
+  Future<void> restoreGroup({
     required String groupId,
     required String requestId,
   });
@@ -165,6 +269,10 @@ abstract interface class GroupsRepository {
     required DateTime expiresAt,
     required String requestId,
   });
+
+  /// The code that works now; null when it cannot be read, like the ones older
+  /// app versions made.
+  Future<LearningGroupInviteSecret?> getInvite(String groupId);
   Future<void> revokeInvite({
     required String groupId,
     required String requestId,
@@ -178,6 +286,11 @@ abstract interface class GroupsRepository {
     required String groupId,
     required String announcementId,
     required bool pinned,
+    required String requestId,
+  });
+  Future<void> deleteAnnouncement({
+    required String groupId,
+    required String announcementId,
     required String requestId,
   });
   Future<String> getGroupConversationId(String groupId);

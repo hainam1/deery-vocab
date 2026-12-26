@@ -12,7 +12,6 @@ import 'package:capy_vocab/features/library/domain/entities/photo_note_snapshot.
 import 'package:capy_vocab/features/library/domain/entities/scan_models.dart';
 import 'package:capy_vocab/features/library/domain/repositories/library_repository.dart';
 import 'package:capy_vocab/features/library/presentation/providers/library_provider.dart';
-import 'package:capy_vocab/core/theme/app_theme.dart';
 import 'package:capy_vocab/features/mini_games/application/lesson_completion_sync_gateway.dart';
 import 'package:capy_vocab/features/mini_games/application/lesson_session_controller.dart';
 import 'package:capy_vocab/features/mini_games/data/local/sqlite_lesson_session_store.dart';
@@ -41,9 +40,8 @@ final _now = DateTime.utc(2026, 9, 29, 2);
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  for (final homeAction in [null, 'lesson-game-one-home', 'lesson-home']) {
-    final returnHome = homeAction != null;
-    testWidgets('lesson preserves game-one choices; homeAction=$homeAction',
+  for (final returnHome in [false, true]) {
+    testWidgets('daily lesson is the fill game only; returnHome=$returnHome',
         (tester) async {
       late Directory tempDirectory;
       late String databasePath;
@@ -106,75 +104,48 @@ void main() {
             lessonSessionStoreProvider.overrideWith((ref) async => store),
           ],
           child: MaterialApp.router(
-            theme: AppTheme.dark,
+            theme: ThemeData.dark(),
             routerConfig: router,
           ),
         ),
       );
-      await _pumpUntilFound(tester, find.text('Game 1/2 · Nối từ'));
+      final fillSubmit = find.byKey(const Key('photo-multi-fill-submit'));
+      await _pumpUntilFound(tester, fillSubmit);
 
-      expect(find.text('Game 1/2 · Nối từ'), findsOneWidget);
+      expect(find.textContaining('Game '), findsNothing);
       expect(find.text('0/2 từ'), findsOneWidget);
       expect(find.text('Home'), findsOneWidget);
       expect(find.byKey(const Key('lesson-abandon')), findsNothing);
       final heading = tester.renderObject<RenderParagraph>(
-        find.text('Game 1/2 · Nối từ'),
+        find.text('Điền từ cho đồ vật'),
       );
       expect(heading.text.style!.color!.computeLuminance(), lessThan(0.5));
-      final apple = find.byKey(Key('photo-order-card-${_uuid(4)}'));
-      final cup = find.byKey(Key('photo-order-card-${_uuid(5)}'));
-      final firstSlot = find.byKey(const Key('photo-order-slot-1'));
-      final secondSlot = find.byKey(const Key('photo-order-slot-2'));
-      await tester.ensureVisible(apple);
-      await tester.tap(apple);
-      await tester.pump();
-      await tester.ensureVisible(firstSlot);
-      await tester.tap(firstSlot);
-      await tester.pump();
-      await tester.ensureVisible(cup);
-      await tester.tap(cup);
-      await tester.pump();
-      await tester.ensureVisible(secondSlot);
-      await tester.tap(secondSlot);
-      await tester.pump();
-      final submit = find.byKey(const Key('photo-order-submit'));
-      await tester.ensureVisible(submit);
-      expect(tester.widget<StickerButton>(submit).onPressed, isNotNull);
-      await tester.tap(submit);
-      await _pumpUntilFound(tester, find.byKey(const Key('lesson-feedback')));
-
-      expect(find.byKey(const Key('lesson-feedback')), findsOneWidget);
-      expect(find.text('2/2 từ đúng'), findsOneWidget);
-      final feedbackRect =
-          tester.getRect(find.byKey(const Key('lesson-feedback')));
-      final bodyRect = tester.getRect(find.byType(BlockSemantics).last);
-      expect(feedbackRect.center.dx, closeTo(bodyRect.center.dx, 1));
-      expect(feedbackRect.center.dy, closeTo(bodyRect.center.dy, 1));
-      final continueButton = find.byKey(const Key('lesson-feedback-continue'));
-      expect(find.text('Tiếp đến game điền từ'), findsOneWidget);
-      final homeButton = find.byKey(const Key('lesson-game-one-home'));
-      expect(homeButton, findsOneWidget);
       if (returnHome) {
-        final exitButton = find.byKey(Key(homeAction));
-        await tester.ensureVisible(exitButton);
-        await tester.tap(exitButton);
+        await tester.enterText(
+            find.byKey(Key('photo-multi-fill-input-${_uuid(4)}')), 'app');
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('lesson-home')));
         await _pumpUntilFound(tester, find.text('Home test'));
         final saved = await tester
             .runAsync(() => store.getDaily(userId: _userId, missionDate: _day));
         expect(saved!.status, LessonSessionStatus.paused);
         expect(saved.currentQuestionJson, contains('photo_multi_fill'));
+        expect(saved.draftJson, contains('"a","p","p"'));
         expect(saved.mastery.completedCount, 0);
         expect(
             await tester.runAsync(() =>
                 store.getCompletion(userId: _userId, sessionId: saved.id)),
             isNull);
         router.go('/lesson');
-      } else {
-        await tester.ensureVisible(continueButton);
-        await tester.tap(continueButton);
+        await _pumpUntilFound(tester, fillSubmit);
+        expect(
+            tester
+                .widget<TextField>(
+                    find.byKey(Key('photo-multi-fill-input-${_uuid(4)}')))
+                .controller!
+                .text,
+            'app');
       }
-      await _pumpUntilFound(
-          tester, find.byKey(const Key('photo-multi-fill-submit')));
       final answers = {_uuid(4): 'apple', _uuid(5): 'cup'};
       for (final answer in answers.entries) {
         final field = find.byKey(Key('photo-multi-fill-input-${answer.key}'));
@@ -182,10 +153,18 @@ void main() {
         await tester.enterText(field, answer.value);
         await tester.pump();
       }
-      final fillSubmit = find.byKey(const Key('photo-multi-fill-submit'));
       await tester.ensureVisible(fillSubmit);
+      expect(tester.widget<StickerButton>(fillSubmit).onPressed, isNotNull);
       await tester.tap(fillSubmit);
+      final continueButton = find.byKey(const Key('lesson-feedback-continue'));
       await _pumpUntilFound(tester, continueButton);
+      expect(find.text('2/2 từ đúng'), findsOneWidget);
+      expect(find.text('Tiếp tục'), findsOneWidget);
+      final feedbackRect =
+          tester.getRect(find.byKey(const Key('lesson-feedback')));
+      final bodyRect = tester.getRect(find.byType(BlockSemantics).last);
+      expect(feedbackRect.center.dx, closeTo(bodyRect.center.dx, 1));
+      expect(feedbackRect.center.dy, closeTo(bodyRect.center.dy, 1));
       await tester.ensureVisible(continueButton);
       await tester.tap(continueButton);
       await _pumpUntilFound(

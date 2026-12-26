@@ -8,6 +8,7 @@ import '../../../../core/services/gemini_vision_service.dart';
 import '../../data/datasources/scan_result_local_datasource.dart';
 import '../../data/services/scan_image_storage.dart';
 import '../../data/services/scan_image_picker.dart';
+import '../../domain/scan_topic.dart';
 import '../providers/scan_provider.dart';
 import '../../../../core/i18n/tr.dart';
 
@@ -42,6 +43,7 @@ class ScanFlowController {
     Uint8List? imageBytes,
     ScanImageSource captureSource = ScanImageSource.gallery,
     String templateId = 'standard',
+    ScanTopic? topic,
   }) async {
     try {
       return await ref.read(scanProvider.notifier).scanImage(
@@ -49,6 +51,7 @@ class ScanFlowController {
             imageBytes: imageBytes,
             captureSource: captureSource,
             templateId: templateId,
+            topic: topic,
           );
     } catch (error, stackTrace) {
       _logError('scan', error, stackTrace);

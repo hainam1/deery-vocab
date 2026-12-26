@@ -1,3 +1,4 @@
+import 'package:capy_vocab/core/constants/app_colors.dart';
 import 'package:capy_vocab/shared/widgets/sticker_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,7 @@ void main() {
     expect(painter.shadowBlurRadius, 0);
     expect(painter.faceColor, const Color(0xFFFFFFFF));
     expect(painter.edgeColor, const Color(0xFFCCCCCC));
-    expect(painter.outlineColor, const Color(0xFF3A2E2B));
+    expect(painter.outlineColor, AppColors.ink);
 
     final label = tester.widget<Text>(find.text('Chọn tất cả'));
     expect(label.style?.fontFamily, contains('Nunito'));
@@ -199,6 +200,29 @@ void main() {
     );
     expect(find.bySemanticsLabel('Khôi phục'), findsOneWidget);
     expect(find.byIcon(Icons.restore_rounded), findsOneWidget);
+  });
+
+  testWidgets('the text of a button can be read on every colour', (
+    tester,
+  ) async {
+    const surfaces = [
+      AppColors.duoGreen, AppColors.duoOrange, AppColors.blue, //
+      AppColors.coral, AppColors.mint, AppColors.yellow, AppColors.lavender,
+      AppColors.softWhite, AppColors.ink, AppColors.darkGreen,
+    ];
+    for (final surface in surfaces) {
+      for (final wanted in [null, Colors.white, AppColors.mutedInk, surface]) {
+        await tester.pumpWidget(_testApp(StickerButton(
+          text: 'Chơi',
+          onPressed: () {},
+          surfaceColor: surface,
+          textColor: wanted,
+        )));
+        final color = tester.widget<Text>(find.text('Chơi')).style!.color!;
+        expect(AppColors.contrast(color, surface), greaterThanOrEqualTo(4.5),
+            reason: '$wanted on $surface');
+      }
+    }
   });
 
   testWidgets('flat variant removes the physical edge and keeps a crisp shadow',

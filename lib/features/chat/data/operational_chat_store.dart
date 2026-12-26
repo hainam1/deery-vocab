@@ -104,9 +104,8 @@ final class OperationalChatStore {
     }
     await database.transaction((tx) async {
       _guard(expectedRevision, isCurrent);
-      for (final message in messages) {
-        if (visibleIds.contains(message.id)) await _merge(tx, message);
-      }
+      await _mergeHistory(tx, conversationId,
+          messages.where((m) => visibleIds.contains(m.id)).toList());
       for (final id in capturedSentIds.difference(visibleIds)) {
         await tx.delete('chat_messages',
             where:
@@ -270,7 +269,36 @@ final class OperationalChatStore {
       owner.scope,
       conversationId,
     ]);
-    _notify();
+    // Not [_notify]: a history that is being read stays valid.
+    if (!_changes.isClosed) _changes.add(null);
+  }
+
+  Future<Map<String, DateTime>> readPositions() async {
+    final rows = await database.query('chat_conversations',
+        columns: ['id', 'last_read_at'],
+        where: 'owner_scope=? AND active=1 AND last_read_at IS NOT NULL',
+        whereArgs: [owner.scope]);
+    return {
+      for (final row in rows) row['id'] as String: _time(row['last_read_at'])!
+    };
+  }
+
+  /// Positions read on any device. A position never moves back.
+  Future<void> applyReadPositions(Map<String, DateTime> positions,
+      {bool Function()? isCurrent}) async {
+    var moved = 0;
+    await database.transaction((tx) async {
+      _guardCurrent(isCurrent);
+      for (final MapEntry(key: id, value: at) in positions.entries) {
+        validateChatUuid(id);
+        final time = at.microsecondsSinceEpoch;
+        moved += await tx.update('chat_conversations', {'last_read_at': time},
+            where: 'owner_scope=? AND id=?'
+                ' AND (last_read_at IS NULL OR last_read_at<?)',
+            whereArgs: [owner.scope, id, time]);
+      }
+    });
+    if (moved > 0 && !_changes.isClosed) _changes.add(null);
   }
 
   Future<List<ChatPeerProfile>> profiles() async {
@@ -903,6 +931,17 @@ final class OperationalChatStore {
     await database.transaction((tx) async {
       _guardCurrent(isCurrent);
       await _member(tx, message, requireOwnerCanSend: true);
+      // A new message waits for earlier ones, so sending again also gives those
+      // a fresh start instead of leaving both behind an old retry deadline.
+      await tx.update(
+          'chat_messages', {'attempt_count': 0, 'next_attempt_at': null},
+          where: 'owner_scope=? AND conversation_id=? AND send_status=?'
+              ' AND attempt_count>0',
+          whereArgs: [
+            owner.scope,
+            message.conversationId,
+            ChatSendStatus.pending.name
+          ]);
       await tx.insert('chat_messages', _row(message));
       _guardCurrent(isCurrent);
     });
@@ -917,6 +956,95 @@ final class OperationalChatStore {
       _guardCurrent(isCurrent);
     });
     _notify();
+  }
+
+  /// Writes only what changed. A long history is mostly known already, and every
+  /// statement keeps a message the owner is sending waiting for the database.
+  Future<void> _mergeHistory(DatabaseExecutor tx, String conversationId,
+      List<OperationalChatMessage> messages) async {
+    const localOnly = 'attachment_local_relative_path';
+    final known = <Object?, Map<String, Object?>>{};
+    final clientIds = <(Object?, Object?)>{};
+    for (final row in await tx.query('chat_messages',
+        where: 'owner_scope=? AND conversation_id=?',
+        whereArgs: [owner.scope, conversationId])) {
+      known[row['id']] = row;
+      clientIds.add((row['sender_id'], row['client_generated_id']));
+    }
+    final fresh = <OperationalChatMessage>[];
+    for (final message in messages) {
+      final row = known[message.id];
+      if (row != null &&
+          _row(message)
+              .entries
+              .every((e) => e.key == localOnly || row[e.key] == e.value)) {
+        continue;
+      }
+      if (row == null &&
+          message.albumImage == null &&
+          message.sendStatus == ChatSendStatus.sent &&
+          !clientIds.contains((message.senderId, message.clientGeneratedId))) {
+        fresh.add(message);
+      } else {
+        await _merge(tx, message);
+      }
+    }
+    if (fresh.isEmpty) return;
+    for (final message in {for (final m in fresh) m.senderId: m}.values) {
+      await _member(tx, message);
+    }
+    final batch = tx.batch();
+    for (final message in fresh) {
+      batch.insert('chat_messages', _row(message));
+    }
+    await batch.commit(noResult: true);
+    await _moveConversation(
+        tx,
+        conversationId,
+        fresh
+            .map((m) => m.sentAt!)
+            .reduce((left, right) => left.isAfter(right) ? left : right));
+  }
+
+  Future<void> _moveConversation(
+      DatabaseExecutor tx, String conversationId, DateTime sentAt) async {
+    final at = sentAt.microsecondsSinceEpoch;
+    await tx.rawUpdate('''UPDATE chat_conversations SET last_message_at=
+      CASE WHEN last_message_at IS NULL OR last_message_at<? THEN ? ELSE last_message_at END
+      WHERE owner_scope=? AND id=?''', [at, at, owner.scope, conversationId]);
+  }
+
+  /// Messages that just arrived. They only add to the cache, so a refresh that is
+  /// running does not have to start again because of them.
+  Future<void> mergeNewMessages(List<OperationalChatMessage> messages,
+      {bool Function()? isCurrent}) async {
+    var added = false;
+    await database.transaction((tx) async {
+      _guardCurrent(isCurrent);
+      for (final message in messages) {
+        final known = await tx.query('chat_messages',
+            columns: ['id'],
+            where: "owner_scope=? AND id=? AND send_status='sent'",
+            whereArgs: [owner.scope, message.id]);
+        if (known.isNotEmpty) continue;
+        await _merge(tx, message);
+        added = true;
+      }
+      _guardCurrent(isCurrent);
+    });
+    if (added && !_changes.isClosed) _changes.add(null);
+  }
+
+  /// The newest message known to the server, for each conversation.
+  Future<Map<String, DateTime>> newestSentAt() async {
+    final rows = await database
+        .rawQuery('''SELECT conversation_id, max(sent_at) AS sent_at
+        FROM chat_messages WHERE owner_scope=? AND send_status='sent'
+        GROUP BY conversation_id''', [owner.scope]);
+    return {
+      for (final row in rows)
+        row['conversation_id'] as String: _time(row['sent_at'])!
+    };
   }
 
   Future<void> _merge(
@@ -976,14 +1104,7 @@ final class OperationalChatStore {
       }
     }
     await tx.insert('chat_messages', _row(message));
-    await tx.rawUpdate('''UPDATE chat_conversations SET last_message_at=
-      CASE WHEN last_message_at IS NULL OR last_message_at<? THEN ? ELSE last_message_at END
-      WHERE owner_scope=? AND id=?''', [
-      message.sentAt!.microsecondsSinceEpoch,
-      message.sentAt!.microsecondsSinceEpoch,
-      owner.scope,
-      message.conversationId
-    ]);
+    await _moveConversation(tx, message.conversationId, message.sentAt!);
   }
 
   /// Complete visible history only. Reconciles held/deleted server rows without
@@ -1064,6 +1185,16 @@ final class OperationalChatStore {
     });
   }
 
+  /// True for a message that must wait: an earlier one in its conversation is
+  /// still in its retry delay, and sending past it would reorder the chat.
+  /// Rows in another native language never send now, so they hold nobody back.
+  static const _heldByEarlier = '''EXISTS (SELECT 1 FROM chat_messages e
+      WHERE e.owner_scope=m.owner_scope AND e.conversation_id=m.conversation_id
+      AND e.send_status='pending' AND e.next_attempt_at>?
+      AND e.source_language_code=m.source_language_code
+      AND (e.client_created_at<m.client_created_at
+        OR (e.client_created_at=m.client_created_at AND e.id<m.id)))''';
+
   Future<List<OperationalChatMessage>> due(DateTime now,
       {String? sourceLanguageCode}) async {
     // ponytail: one bounded 100-row drain; C3B scheduler handles further batches.
@@ -1071,9 +1202,11 @@ final class OperationalChatStore {
       JOIN chat_conversations c ON c.owner_scope=m.owner_scope AND c.id=m.conversation_id
       WHERE m.owner_scope=? AND c.active=1 AND m.send_status='pending'
       AND (m.next_attempt_at IS NULL OR m.next_attempt_at<=?)
+      AND NOT $_heldByEarlier
       ${sourceLanguageCode == null ? '' : 'AND m.source_language_code=?'}
       ORDER BY m.client_created_at,m.id LIMIT 100''', [
       owner.scope,
+      now.microsecondsSinceEpoch,
       now.microsecondsSinceEpoch,
       if (sourceLanguageCode != null) sourceLanguageCode
     ]);
@@ -1082,13 +1215,17 @@ final class OperationalChatStore {
 
   Future<DateTime?> nextPendingAt(DateTime now,
       {required String sourceLanguageCode}) async {
-    final rows = await database.rawQuery(
-        '''SELECT MIN(coalesce(m.next_attempt_at,?)) AS deadline
+    final rows = await database
+        .rawQuery('''SELECT MIN(coalesce(m.next_attempt_at,?)) AS deadline
       FROM chat_messages m JOIN chat_conversations c
       ON c.owner_scope=m.owner_scope AND c.id=m.conversation_id
       WHERE m.owner_scope=? AND c.active=1 AND m.send_status='pending'
-      AND m.source_language_code=?''',
-        [now.microsecondsSinceEpoch, owner.scope, sourceLanguageCode]);
+      AND m.source_language_code=? AND NOT $_heldByEarlier''', [
+      now.microsecondsSinceEpoch,
+      owner.scope,
+      sourceLanguageCode,
+      now.microsecondsSinceEpoch,
+    ]);
     return _time(rows.single['deadline']);
   }
 

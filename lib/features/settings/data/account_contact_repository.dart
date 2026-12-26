@@ -47,7 +47,8 @@ class SupabaseAccountContactRepository implements AccountContactRepository {
   Future<AccountContactSettings> load() async {
     try {
       final authUser = _client.auth.currentUser;
-      if (authUser?.emailConfirmedAt != null) {
+      if (authUser?.emailConfirmedAt != null &&
+          (authUser?.email ?? '').isNotEmpty) {
         await _client.rpc('sync_my_verified_email');
       }
       final response = await _client.rpc('get_my_account_contact_settings');
@@ -62,7 +63,8 @@ class SupabaseAccountContactRepository implements AccountContactRepository {
       return AccountContactSettings(
         email: user.email ?? '',
         phone: null,
-        emailConfirmed: user.emailConfirmedAt != null,
+        emailConfirmed:
+            user.emailConfirmedAt != null && (user.email ?? '').isNotEmpty,
         phoneConfirmed: false,
         showEmailToFriends: false,
         showPhoneToFriends: false,
@@ -82,12 +84,17 @@ class SupabaseAccountContactRepository implements AccountContactRepository {
     if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalized)) {
       throw AccountContactException(tr('Email chưa đúng định dạng.'));
     }
-    if (currentPassword.isEmpty) {
+    // A Facebook account without an email has no password to ask for.
+    final addsFirstEmail = (_client.auth.currentUser?.email ?? '').isEmpty;
+    if (!addsFirstEmail && currentPassword.isEmpty) {
       throw AccountContactException(tr('Vui lòng nhập mật khẩu hiện tại.'));
     }
     try {
       await _client.auth.updateUser(
-        UserAttributes(email: normalized, currentPassword: currentPassword),
+        UserAttributes(
+          email: normalized,
+          currentPassword: addsFirstEmail ? null : currentPassword,
+        ),
         emailRedirectTo: _emailRedirectTo,
       );
     } catch (error) {

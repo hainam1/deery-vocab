@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -12,13 +13,11 @@ final class LessonPhotoMarker {
     required this.box,
     required this.semanticLabel,
     this.number,
-    this.highlighted = false,
   });
 
   final LessonNormalizedBoundingBox box;
   final String semanticLabel;
   final int? number;
-  final bool highlighted;
 }
 
 class LessonPhotoView extends StatefulWidget {
@@ -42,8 +41,6 @@ class LessonPhotoView extends StatefulWidget {
 }
 
 class _LessonPhotoViewState extends State<LessonPhotoView> {
-  static const double _markerBadgeSize = 36;
-
   late Future<Uint8List> _bytes;
 
   @override
@@ -98,6 +95,12 @@ class _LessonPhotoViewState extends State<LessonPhotoView> {
                   aspectRatio: widget.imageWidth / widget.imageHeight,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
+                      final frames = [
+                        for (final marker in widget.markers)
+                          lessonMarkerFrame(marker.box, constraints.biggest),
+                      ];
+                      final badges =
+                          lessonMarkerBadges(frames, constraints.biggest);
                       final pixelRatio = MediaQuery.devicePixelRatioOf(context);
                       final cacheWidth = (constraints.maxWidth * pixelRatio)
                           .ceil()
@@ -120,8 +123,11 @@ class _LessonPhotoViewState extends State<LessonPhotoView> {
                             errorBuilder: (_, __, ___) =>
                                 const _MissingLessonPhoto(),
                           ),
-                          for (final marker in widget.markers)
-                            ..._markerWidgets(marker, constraints),
+                          for (final (index, marker) in widget.markers.indexed)
+                            _frame(marker, frames[index]),
+                          for (final (index, marker) in widget.markers.indexed)
+                            if (marker.number case final number?)
+                              _badge(number, badges[index]),
                         ],
                       );
                     },
@@ -135,64 +141,26 @@ class _LessonPhotoViewState extends State<LessonPhotoView> {
     );
   }
 
-  Iterable<Widget> _markerWidgets(
-    LessonPhotoMarker marker,
-    BoxConstraints constraints,
-  ) sync* {
-    final left = marker.box.x * constraints.maxWidth;
-    final top = marker.box.y * constraints.maxHeight;
-    final width = marker.box.width * constraints.maxWidth;
-    final height = marker.box.height * constraints.maxHeight;
-
-    yield Positioned(
-      left: left,
-      top: top,
-      width: width,
-      height: height,
+  Widget _frame(LessonPhotoMarker marker, Rect frame) {
+    return Positioned.fromRect(
+      rect: frame,
       child: IgnorePointer(
         child: Semantics(
           label: marker.semanticLabel,
-          child: Container(
+          child: CustomPaint(
             key: marker.number == null
                 ? const Key('lesson-photo-highlight-frame')
                 : Key('lesson-photo-marker-frame-${marker.number}'),
-            decoration: BoxDecoration(
-              color: marker.highlighted
-                  ? AppColors.yellow.withValues(alpha: .28)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.yellow, width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.ink,
-                  blurRadius: 0,
-                  spreadRadius: 1.5,
-                ),
-              ],
-            ),
+            painter: const _OutlinePainter(),
           ),
         ),
       ),
     );
+  }
 
-    final number = marker.number;
-    if (number == null) return;
-    final maxBadgeLeft = constraints.maxWidth > _markerBadgeSize
-        ? constraints.maxWidth - _markerBadgeSize
-        : 0.0;
-    final maxBadgeTop = constraints.maxHeight > _markerBadgeSize
-        ? constraints.maxHeight - _markerBadgeSize
-        : 0.0;
-    final badgeLeft =
-        (left - (_markerBadgeSize / 2)).clamp(0.0, maxBadgeLeft).toDouble();
-    final badgeTop =
-        (top - (_markerBadgeSize / 2)).clamp(0.0, maxBadgeTop).toDouble();
-
-    yield Positioned(
-      left: badgeLeft,
-      top: badgeTop,
-      width: _markerBadgeSize,
-      height: _markerBadgeSize,
+  Widget _badge(int number, Rect badge) {
+    return Positioned.fromRect(
+      rect: badge,
       child: IgnorePointer(
         child: ExcludeSemantics(
           child: Container(
@@ -201,20 +169,13 @@ class _LessonPhotoViewState extends State<LessonPhotoView> {
             decoration: BoxDecoration(
               color: AppColors.yellow,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.ink, width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.ink,
-                  offset: Offset(2, 2),
-                  blurRadius: 0,
-                ),
-              ],
+              border: Border.all(color: AppColors.ink, width: 2.5),
             ),
             child: Text(
               '$number',
               style: const TextStyle(
                 color: AppColors.ink,
-                fontSize: 18,
+                fontSize: 16,
                 height: 1,
                 fontWeight: FontWeight.w900,
               ),
@@ -224,6 +185,98 @@ class _LessonPhotoViewState extends State<LessonPhotoView> {
       ),
     );
   }
+}
+
+const double _outlineWidth = 5;
+const double _badgeSize = 30;
+
+/// The outline of [box] on a photo of size [photo]. It goes around the object,
+/// not over it, except where the object touches the edge of the photo.
+@visibleForTesting
+Rect lessonMarkerFrame(LessonNormalizedBoundingBox box, Size photo) =>
+    Rect.fromLTWH(
+      box.x * photo.width,
+      box.y * photo.height,
+      box.width * photo.width,
+      box.height * photo.height,
+    ).inflate(_outlineWidth).intersect(Offset.zero & photo);
+
+/// One badge for each frame, next to it where that covers the least of any
+/// object. Covering part of a small object counts more than of a large one.
+@visibleForTesting
+List<Rect> lessonMarkerBadges(List<Rect> frames, Size photo) {
+  double overlap(Rect a, Rect b) {
+    final shared = a.intersect(b);
+    return shared.width <= 0 || shared.height <= 0
+        ? 0
+        : shared.width * shared.height;
+  }
+
+  final badges = <Rect>[];
+  double covered(Rect badge) => [
+        for (final frame in frames)
+          overlap(badge, frame) / (frame.width * frame.height),
+        for (final other in badges)
+          2 * overlap(badge, other) / (_badgeSize * _badgeSize),
+      ].fold(0, (sum, part) => sum + part);
+
+  for (final frame in frames) {
+    var best = Rect.zero;
+    var least = double.infinity;
+    for (final corner in [
+      Offset(frame.left, frame.top - _badgeSize),
+      Offset(frame.right - _badgeSize, frame.top - _badgeSize),
+      Offset(frame.left - _badgeSize, frame.top),
+      Offset(frame.right, frame.top),
+      Offset(frame.left, frame.bottom),
+      Offset(frame.right - _badgeSize, frame.bottom),
+    ]) {
+      final badge = Rect.fromLTWH(
+        corner.dx.clamp(0, math.max(0, photo.width - _badgeSize)),
+        corner.dy.clamp(0, math.max(0, photo.height - _badgeSize)),
+        _badgeSize,
+        _badgeSize,
+      );
+      final cost = covered(badge);
+      if (cost < least) {
+        best = badge;
+        least = cost;
+      }
+    }
+    badges.add(best);
+  }
+  return badges;
+}
+
+/// Yellow between two dark lines, readable on light and dark photos. Strokes
+/// only: a [BoxShadow] fills its whole rectangle and would hide the object.
+class _OutlinePainter extends CustomPainter {
+  const _OutlinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(_outlineWidth / 2),
+      const Radius.circular(8),
+    );
+    final paint = Paint()..style = PaintingStyle.stroke;
+    canvas
+      ..drawRRect(
+        line,
+        paint
+          ..color = AppColors.ink
+          ..strokeWidth = _outlineWidth,
+      )
+      ..drawRRect(
+        line,
+        paint
+          ..color = AppColors.yellow
+          ..strokeWidth = _outlineWidth - 2,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_OutlinePainter oldDelegate) => false;
 }
 
 class _MissingLessonPhoto extends StatelessWidget {

@@ -1,5 +1,46 @@
 /// English interface text, keyed by the Vietnamese source.
 const enCatalog = <String, String>{
+  'Người tạo lớp là giáo viên của lớp: duyệt học viên, giao bài và xem tiến độ.':
+      'Whoever creates the class is its teacher: approves students, sets tasks and follows progress.',
+  'Xem thêm {0} tin': '{0} more messages',
+  'Mã {0}: {1} xu vàng': 'Code {0}: {1} gold coins',
+  'Mã {0}: {1} ngày Deery Pro': 'Code {0}: {1} days of Deery Pro',
+  'Đến hết ngày {0}': 'Until the end of {0}',
+  'Đã nhận quà': 'Gift received',
+  'Quà đã hết': 'No gifts left',
+  'Tin gửi mọi người': 'Messages to everyone',
+  'Hiện trên Trang chủ và trong mục Thông báo của mọi người':
+      'Shown on everyone\'s Home and in their notifications',
+  'Viết tin': 'Write a message',
+  'Chưa có tin nào. Nhấn Viết tin để bắt đầu.':
+      'No messages yet. Press Write a message to start.',
+  'Tin': 'Message',
+  '{0} người đã nhận': 'Received by {0} people',
+  'Chờ tới ngày': 'Scheduled',
+  'Đang hiện': 'Showing',
+  'Đã dừng tin và mã quà đi kèm.': 'Stopped the message and its gift code.',
+  'Tin hiện trở lại.': 'The message is showing again.',
+  'Dừng tin': 'Stop message',
+  'Hãy viết tiêu đề.': 'Please write a title.',
+  'Viết tin cho mọi người': 'Write to everyone',
+  'Gửi cho mọi người': 'Send to everyone',
+  'Thời gian': 'Time',
+  'Lớp học': 'Classes',
+  'Tiêu đề': 'Title',
+  'Tiêu đề tiếng Anh (không bắt buộc)': 'English title (optional)',
+  'Nội dung tiếng Anh (không bắt buộc)': 'English text (optional)',
+  'Hiện từ {0} đến hết {1}': 'Shown from {0} through {1}',
+  'Nút mở trang': 'Button to a page',
+  'Không có nút': 'No button',
+  'Chỉ có tin': 'Message only',
+  'Kèm mã quà': 'With a gift code',
+  'Mọi người đều nhận được, mỗi người một lần, tới khi tin hết hạn.':
+      'Everyone can receive it once, until the message ends.',
+  'Gửi tin cho mọi người': 'Sent a message to everyone',
+  'Bật hoặc dừng tin': 'Started or stopped a message',
+  'Tin phải kết thúc sau hôm nay và kéo dài tối đa 90 ngày.':
+      'A message must end after today and may run for up to 90 days.',
+  'Tiêu đề hoặc nội dung chưa hợp lệ.': 'The title or text is not valid.',
   'Không tìm thấy nhiệm vụ để bắt đầu.': 'No lesson found to start.',
   'Đổi mật khẩu thành công. Hãy đăng nhập lại.':
       'Password changed. Please sign in again.',
@@ -27,8 +68,6 @@ const enCatalog = <String, String>{
       'You can only challenge people who are your friends.',
   'Hai bạn đang có một trận chưa kết thúc.':
       'The two of you already have an unfinished match.',
-  'Bạn có quá nhiều lời thách đấu đang chờ.':
-      'You have too many challenges waiting.',
   'Không tìm thấy trận đấu này.': 'This match could not be found.',
   'Trận đấu đã bắt đầu nên không thể hủy.':
       'The match has started, so it can\'t be cancelled.',
@@ -136,7 +175,7 @@ const enCatalog = <String, String>{
   'PHIÊN ÂM': 'PHONETICS',
   'DỊCH': 'MEANING',
   'Quét từ vựng qua ảnh': 'Scan words from a photo',
-  'CHỤP ẢNH THÔ': 'TAKE A PHOTO',
+  'CHỤP ẢNH': 'TAKE A PHOTO',
   'TẢI ẢNH LÊN': 'UPLOAD A PHOTO',
   'Kết quả quét': 'Scan result',
   'Không thể mở ảnh đã quét.': 'Couldn\'t open the scanned photo.',
@@ -321,8 +360,6 @@ const enCatalog = <String, String>{
   'Dữ liệu thử nghiệm tách biệt Production · Chat đang bật':
       'Test data is separate from production · Chat is on',
   'HOẶC TIẾP TỤC BẰNG': 'OR CONTINUE WITH',
-  'Đăng nhập Google (Demo)': 'Sign in with Google (Demo)',
-  'Đăng nhập Facebook (Demo)': 'Sign in with Facebook (Demo)',
   'Ghi nhớ tài khoản': 'Remember me',
   'Quên mật khẩu?': 'Forgot password?',
   'Khôi phục mật khẩu': 'Reset password',
@@ -364,8 +401,6 @@ const enCatalog = <String, String>{
   'Tải lại ảnh': 'Reload photo',
   'Phóng to ảnh trong hộp chat': 'Enlarge photo in chat',
   'Đóng ảnh phóng to': 'Close enlarged photo',
-  'Chọn trong tất cả ảnh hoặc lọc theo Album. Mỗi tin nhắn chỉ gửi một ảnh.':
-      'Pick from all photos or filter by album. Each message sends one photo.',
   'Không đọc được Album trên máy.': 'Couldn\'t read the albums on this device.',
   'Không đọc được ảnh trong Album.': 'Couldn\'t read the photos in this album.',
   'Thư viện chưa có ảnh từ vựng để chia sẻ.':
@@ -373,8 +408,6 @@ const enCatalog = <String, String>{
   'Album này chưa có ảnh từ vựng.': 'This album has no vocabulary photos yet.',
   'Chọn một ảnh từ Thư viện': 'Choose a photo from your library',
   'Nguồn ảnh trong Thư viện': 'Photo source in library',
-  '🖼️ Tất cả ảnh': '🖼️ All photos',
-  '🖼️ Tất cả ảnh ({0})': '🖼️ All photos ({0})',
   'Chọn ảnh {0}': 'Choose photo {0}',
   '{0}\nẢnh không có trên máy này.': '{0}\nThis photo isn\'t on this device.',
   'Đã lưu đề xuất trên máy và sẽ tự đồng bộ.':
@@ -460,8 +493,8 @@ const enCatalog = <String, String>{
   'Mở hộp thư chat': 'Open chat inbox',
   'Mở hộp thư chat, {0} tin nhắn chưa đọc':
       'Open chat inbox, {0} unread messages',
-  'Chưa mở được cuộc trò chuyện. Kiểm tra mạng và hồ sơ ngôn ngữ.':
-      'Couldn\'t open the conversation. Check your network and language profile.',
+  'Chưa nhắn được: hai bạn cần đang là bạn bè và bạn ấy đã chọn ngôn ngữ học.':
+      'Can\'t message yet: you two need to be friends, and they need to have chosen a language to learn.',
   'Tạo nhóm chat': 'Create group chat',
   'Tìm nhóm hoặc bạn bè...': 'Find groups or friends...',
   'Xóa tìm kiếm': 'Clear search',
@@ -495,8 +528,7 @@ const enCatalog = <String, String>{
   'Cần cấu hình ngôn ngữ trong Cài đặt trước khi gửi.':
       'Set up your languages in Settings before sending.',
   'Nhóm đã đóng · lịch sử chỉ đọc.': 'Group closed · history is read only.',
-  'Nhóm đã lưu trữ · lịch sử chỉ đọc.':
-      'Group archived · history is read only.',
+  'Lớp đã lưu trữ · lịch sử chỉ đọc.': 'Class archived · history is read only.',
   'Bạn đang bị tắt quyền gửi trong nhóm này.':
       'You\'ve been muted in this group.',
   'Quay lại danh sách': 'Back to list',
@@ -505,7 +537,7 @@ const enCatalog = <String, String>{
   'Thông tin và quản lý nhóm': 'Group info and settings',
   'Bỏ ảnh đã chọn': 'Remove selected photo',
   'Chọn một ảnh từ Album': 'Choose a photo from an album',
-  'Tin nhắn gốc (chưa dịch)...': 'Original message (not translated)...',
+  'Nhập tin nhắn...': 'Type a message...',
   'Nhóm đã đóng · chỉ đọc': 'Group closed · read only',
   'Gửi tin nhắn': 'Send message',
   'Đang gửi...': 'Sending...',
@@ -589,8 +621,6 @@ const enCatalog = <String, String>{
       'Friends isn\'t ready yet. Please try again later.',
   'Không tìm thấy tài khoản phù hợp.': 'No matching account found.',
   'Đã gửi lời mời kết bạn.': 'Friend request sent.',
-  'Username gồm 3–20 ký tự: chữ thường, số hoặc dấu gạch dưới.':
-      'Usernames have 3–20 characters: lowercase letters, numbers or underscores.',
   'Nhập số Việt Nam gồm 10 số hoặc dạng +84.':
       'Enter a 10-digit Vietnamese number or use the +84 format.',
   'Bạn tìm kiếm quá nhanh. Hãy chờ một phút rồi thử lại.':
@@ -606,19 +636,13 @@ const enCatalog = <String, String>{
       'Couldn\'t connect to Friends. Please try again.',
   'Đã chấp nhận lời mời kết bạn.': 'Friend request accepted.',
   'Đã từ chối lời mời kết bạn.': 'Friend request declined.',
-  'Bạn Bè & Xếp Hạng 👥': 'Friends & Ranking 👥',
-  'Mở nhóm học': 'Open study groups',
   'Danh sách Bạn Bè ({0})': 'Friends ({0})',
   'Thêm bạn': 'Add friend',
-  'Bảng xếp hạng đang để trống': 'The leaderboard is empty',
-  'Chưa có dữ liệu xếp hạng vì tính năng xu chưa được tích hợp.':
-      'There\'s no ranking data yet because coins haven\'t been set up.',
   'Chưa có bạn bè nào': 'No friends yet',
   'Nhấn "+ Thêm bạn" để tìm kiếm và kết bạn nhé!':
       'Tap "+ Add friend" to find people and connect!',
   '{0}, username {1}, {2} điểm, streak {3} ngày, cấp {4}':
       '{0}, username {1}, {2} points, {3}-day streak, level {4}',
-  '🔥 {0} ngày streak · ⭐ {1} điểm': '🔥 {0}-day streak · ⭐ {1} points',
   'Bạn bè chưa sẵn sàng': 'Friends isn\'t ready',
   'Tính năng Bạn bè chưa được bật cho môi trường này.':
       'Friends isn\'t turned on in this environment.',
@@ -640,11 +664,22 @@ const enCatalog = <String, String>{
   'Đang tìm…': 'Searching…',
   'Kết Bạn': 'Add friend',
   'Thêm Bạn Mới 👥': 'Add a new friend 👥',
-  'Nhập username của bạn bè để kết nối học chung nhé!':
-      'Enter a friend\'s username to connect and learn together!',
-  'Ví dụ: deer_friend': 'Example: deer_friend',
+  'Nhập tên hoặc username của bạn bè để kết nối học chung nhé!':
+      'Enter a friend\'s name or username to connect and learn together!',
+  'Tên hoặc username': 'Name or username',
+  'Ví dụ: Hải Nam': 'For example: Hai Nam',
+  'Hãy nhập ít nhất 2 chữ hoặc số.': 'Enter at least 2 letters or digits.',
+  'Không tìm thấy ai. Hãy hỏi username của bạn ấy, xem được ở cuối ô Thêm bạn này.':
+      'Nobody found. Ask your friend for their username; it is shown at the bottom of this Add friend box.',
+  'Có {0} người phù hợp. Bạn muốn kết bạn với ai?':
+      '{0} people match. Who do you want to add?',
+  'Chọn người khác': 'Pick somebody else',
+  'Username của bạn: @{0}': 'Your username: @{0}',
+  'Sao chép username': 'Copy username',
+  'Đã sao chép username.': 'Username copied.',
   'Xóa nội dung tìm kiếm': 'Clear search text',
-  'Hãy nhập username bạn muốn tìm.': 'Enter the username you want to find.',
+  'Hãy nhập tên hoặc username bạn muốn tìm.':
+      'Enter the name or username you want to find.',
   'Đang chuẩn bị chức năng Bạn bè…': 'Getting Friends ready…',
   'Sẽ tìm sau khi bạn nhập xong.': 'We\'ll search once you finish typing.',
   'Đang tìm tài khoản…': 'Looking for the account…',
@@ -690,8 +725,6 @@ const enCatalog = <String, String>{
   'Đã gửi · đang chờ phản hồi': 'Sent · waiting for a reply',
   'Tên lớp phải có 1–80 ký tự và mô tả tối đa 500 ký tự.':
       'The class name needs 1–80 characters and the description up to 500.',
-  'Mã mời không hợp lệ hoặc đã hết hạn.':
-      'The invite code is invalid or has expired.',
   'Mã mời không hợp lệ, đã hết hạn hoặc bạn thao tác quá nhanh.':
       'The invite code is invalid or expired, or you\'re going too fast.',
   'Giới hạn nhật ký quản trị phải từ 1–200.':
@@ -704,51 +737,50 @@ const enCatalog = <String, String>{
   'Thông báo phải có 1–2000 ký tự.': 'An announcement needs 1–2000 characters.',
   'Dữ liệu Groups từ server không hợp lệ.':
       'The group data from the server isn\'t valid.',
-  'Chưa kết nối được dịch vụ nhóm học.': 'Couldn\'t connect to study groups.',
-  'Yêu cầu nhóm học không hợp lệ.': 'The study group request isn\'t valid.',
+  'Chưa kết nối được dịch vụ lớp học.': 'Could not reach the class service.',
+  'Yêu cầu với lớp không hợp lệ.': 'Invalid class request.',
   'Hãy đăng nhập lại để tiếp tục.': 'Please sign in again to continue.',
   'Bạn không có quyền thực hiện thao tác này.':
       'You don\'t have permission to do this.',
-  'Không tìm thấy nhóm hoặc mã mời hợp lệ.':
-      'No matching group or invite code was found.',
-  'Dữ liệu nhóm đã thay đổi. Hãy làm mới.':
-      'The group data has changed. Please refresh.',
+  'Không tìm thấy lớp hoặc mã mời hợp lệ.':
+      'No class or valid invite code found.',
+  'Dữ liệu lớp đã thay đổi. Hãy làm mới.':
+      'The class has changed. Please refresh.',
   'Bạn thao tác quá nhanh. Hãy thử lại sau.':
       'You\'re going too fast. Please try again later.',
-  'Nhóm không còn trong danh sách trên máy.':
-      'This group is no longer in the list on this device.',
+  'Lớp không còn trong danh sách trên máy.':
+      'The class is no longer in the list on this device.',
   'Tài khoản đã thay đổi. Hãy thử lại.':
       'The account has changed. Please try again.',
-  'Không đọc được cache nhóm học trên máy.':
-      'Couldn\'t read the study groups saved on this device.',
-  'Chưa thể làm mới nhóm học.': 'Couldn\'t refresh study groups.',
-  'Tài khoản chưa có quyền giáo viên đã xác minh.':
-      'This account doesn\'t have verified teacher access.',
+  'Không đọc được danh sách lớp lưu trên máy.':
+      'Could not read the classes saved on this device.',
+  'Chưa thể làm mới lớp học.': 'Could not refresh the classes.',
+  'Tài khoản này đang bị tạm khóa quyền tạo lớp.':
+      'This account can\'t create classes for now.',
   'Không thể tạo lớp lúc này.': 'Couldn\'t create the class right now.',
   'Không thể gửi yêu cầu tham gia lúc này.':
       'Couldn\'t send the join request right now.',
-  'Quản lý lớp': 'Manage class',
-  'Nhóm của tôi': 'My groups',
+  'Lớp của tôi': 'My classes',
   'Quay lại Bạn bè': 'Back to Friends',
-  'Làm mới nhóm học': 'Refresh study groups',
+  'Làm mới lớp học': 'Refresh classes',
   'Tạo lớp': 'Create class',
   'Nhập mã mời': 'Enter invite code',
-  'Tài khoản giáo viên đang chờ hoặc chưa đạt xác minh. Bạn vẫn có thể tham gia lớp bằng mã mời.':
-      'This teacher account is waiting for or hasn\'t passed verification. You can still join a class with an invite code.',
-  'Chưa có nhóm học.\nTạo lớp hoặc nhập mã mời để bắt đầu.':
-      'No study groups yet.\nCreate a class or enter an invite code to start.',
+  'Tài khoản này đang bị tạm khóa quyền tạo lớp. Bạn vẫn có thể tham gia lớp bằng mã mời.':
+      'This account can\'t create classes for now. You can still join a class with an invite code.',
+  'Chưa có lớp nào.\nTạo lớp hoặc nhập mã mời để bắt đầu.':
+      'No classes yet.\nCreate a class or enter an invite code to start.',
   'Dữ liệu lưu trên máy': 'Saved on this device',
   'Đã cập nhật {0}': 'Updated {0}',
   'Chờ giáo viên duyệt': 'Waiting for teacher approval',
-  '{0}/50 học viên · {1} chờ duyệt': '{0}/50 students · {1} waiting',
+  'Bạn là giáo viên · {0}/50 học viên · {1} chờ duyệt':
+      'You\'re the teacher · {0}/50 students · {1} waiting',
   'Đang tham gia': 'Joined',
-  'Nhóm học chưa sẵn sàng cho tài khoản hoặc môi trường này.':
-      'Study groups aren\'t ready for this account or environment.',
+  'Lớp học chưa sẵn sàng cho tài khoản hoặc môi trường này.':
+      'Classes are not ready for this account or environment.',
   'Tạo lớp học': 'Create a class',
   'Tên lớp': 'Class name',
   'Mô tả (không bắt buộc)': 'Description (optional)',
   'Đã tạo lớp học.': 'Class created.',
-  'Tham gia nhóm học': 'Join a study group',
   'Mã mời': 'Invite code',
   'Gửi yêu cầu': 'Send request',
   'Đã gửi yêu cầu tham gia.': 'Join request sent.',
@@ -756,20 +788,16 @@ const enCatalog = <String, String>{
   'Không tải được danh sách từ vựng.': 'Couldn\'t load the word list.',
   'Không thể cập nhật tiến độ lúc này.': 'Couldn\'t update progress right now.',
   'Chưa tải được bảng quản lý lớp.': 'Couldn\'t load class management.',
-  'Không thể xoay mã mời lúc này.':
-      'Couldn\'t renew the invite code right now.',
-  'Không mở được chat nhóm lúc này.':
-      'Couldn\'t open the group chat right now.',
+  'Không mở được chat của lớp lúc này.':
+      'The class chat cannot be opened right now.',
   'Không thể cập nhật lớp lúc này.': 'Couldn\'t update the class right now.',
-  'Mở chat nhóm': 'Open group chat',
+  'Mở chat của lớp': 'Open class chat',
   'Đóng bảng quản lý': 'Close management panel',
   'Lớp đã lưu trữ. Chat và thao tác quản lý ở chế độ chỉ đọc.':
       'This class is archived. Chat and management are read only.',
   'Đang xem dữ liệu đã lưu trên máy.': 'Showing data saved on this device.',
   'Đang xem dữ liệu đã lưu lúc {0}.': 'Showing data saved at {0}.',
-  'Nhiệm vụ hệ thống': 'System assignments',
   'Giao bài': 'Assign',
-  'Chưa có nhiệm vụ học từ nào.': 'No vocabulary assignments yet.',
   'Tổng quan học tập': 'Learning overview',
   'Chưa có học viên đang hoạt động.': 'No active students yet.',
   'Thành viên': 'Members',
@@ -784,14 +812,44 @@ const enCatalog = <String, String>{
   'Đang học': 'Learning',
   'Chờ duyệt': 'Waiting',
   'Đang tắt chat': 'Muted',
-  'Tạo mã 7 ngày': 'Create 7-day code',
-  'Thu hồi mã': 'Revoke code',
   'Mã mời đang hoạt động': 'Active invite code',
-  'Không có mã mời hoạt động': 'No active invite code',
   'Hết hạn {0} · đã dùng {1} lần': 'Expires {0} · used {1} times',
   'Chia sẻ tiến độ từ vựng': 'Share vocabulary progress',
-  'Giáo viên chỉ thấy từ đã học và tổng tiến độ; không thấy ảnh, vị trí ảnh hoặc dữ liệu Vision.':
-      'Teachers only see learned words and overall progress, never photos, photo locations or vision data.',
+  'Giáo viên thấy từ đã học và tổng tiến độ của bạn. Từ hay sai chỉ tính chung cả lớp, không kèm tên. Giáo viên không thấy ảnh, vị trí ảnh hoặc dữ liệu Vision.':
+      'Teachers see your learned words and overall progress. Mistakes are only counted for the whole class, without names. Teachers never see photos, photo locations or vision data.',
+  'Từ cả lớp hay sai': 'Words the class gets wrong',
+  'Ôn từ cả lớp hay sai': 'Review the words the class gets wrong',
+  'Cần ít nhất 3 học viên bật chia sẻ tiến độ. Hiện có {0}.':
+      'At least 3 students need to share their progress. Now: {0}.',
+  '30 ngày qua chưa có từ nào mà nhiều học viên cùng sai.':
+      'No word was missed by several students in the last 30 days.',
+  '{0} · 30 ngày qua': '{0} · last 30 days',
+  'Trong 30 ngày qua, không kèm tên học viên':
+      'Last 30 days, without student names',
+  '{0}/{1} bạn từng sai': '{0}/{1} students missed it',
+  '{0}/{1} bạn từng sai · chưa có thẻ ôn':
+      '{0}/{1} students missed it · no card yet',
+  'Giao cả lớp ôn {0} từ': 'Give the class {0} words to review',
+  'Đã giao ôn': 'Review given',
+  'Ôn trong bao lâu?': 'How long do they have?',
+  'Đã giao bài ôn và báo cho cả lớp.':
+      'Review given. The whole class was told.',
+  'Lớp đang có 5 bài ôn. Hãy đóng bớt trước khi giao thêm.':
+      'This class has 5 open reviews. Close one before giving another.',
+  'Bạn đã ôn xong.': 'You finished this review.',
+  'Bài ôn đã hết hạn.': 'This review is over.',
+  'Lật hết bộ thẻ là xong.': 'Go through all the cards to finish.',
+  'Ôn ngay': 'Review now',
+  'Ôn lại': 'Review again',
+  'Không mở được bài ôn này. Có thể bạn không còn trong lớp.':
+      'This review could not be opened. You may no longer be in the class.',
+  'Không tìm thấy bài ôn này.': 'This review was not found.',
+  'Về lớp học': 'Back to the class',
+  'Đang báo cho lớp...': 'Telling the class...',
+  'Lớp đã ghi nhận bài ôn của bạn.': 'The class has recorded your review.',
+  'Bài ôn đã hết hạn nên không tính nữa.':
+      'This review is over, so it no longer counts.',
+  'Chưa báo được cho lớp. Thử lại': 'The class was not told. Try again',
   '{0}/{1} học viên hoàn thành': '{0}/{1} students finished',
   'Bật chia sẻ tiến độ để hệ thống tự cập nhật.':
       'Turn on progress sharing so the system updates it automatically.',
@@ -809,20 +867,13 @@ const enCatalog = <String, String>{
   'Tắt chat': 'Turn chat off',
   'Bỏ ghim': 'Unpin',
   'Học từ mới': 'Learn new words',
-  'Giao nhiệm vụ hệ thống': 'Give a system assignment',
-  'Tên nhiệm vụ': 'Assignment name',
   '{0} từ mới': '{0} new words',
   'Thời hạn': 'Deadline',
   '{0} ngày': '{0} days',
-  'Nhập tên nhiệm vụ.': 'Enter an assignment name.',
-  'Giao nhiệm vụ': 'Assign',
   'Từ đã học · {0}': 'Learned words · {0}',
   'Không tải được danh sách từ.': 'Couldn\'t load the word list.',
   'Chưa có từ đã học được chia sẻ.': 'No learned words have been shared yet.',
   'Học gần nhất {0}': 'Last studied {0}',
-  'Mã mời mới': 'New invite code',
-  'Mã chỉ hiển thị lần này. Hãy gửi qua kênh an toàn.':
-      'This code is shown only once. Send it through a safe channel.',
   'Hết hạn: {0}': 'Expires: {0}',
   'Sao chép': 'Copy',
   'Đã thu hồi mã mời đang hoạt động.': 'The active invite code was revoked.',
@@ -833,8 +884,6 @@ const enCatalog = <String, String>{
   '{0} sẽ mất quyền vào lớp và group chat.':
       '{0} will lose access to the class and group chat.',
   'Lưu trữ lớp?': 'Archive class?',
-  'Mã mời sẽ bị thu hồi và group chat chuyển sang chỉ đọc.':
-      'The invite code will be revoked and the group chat becomes read only.',
   'Lưu trữ': 'Archive',
   'Đã tạo lớp': 'Class created',
   'Đã cập nhật lớp': 'Class updated',
@@ -852,8 +901,8 @@ const enCatalog = <String, String>{
   'Đã đăng thông báo': 'Announcement posted',
   'Đã ghim thông báo': 'Announcement pinned',
   'Đã bỏ ghim thông báo': 'Announcement unpinned',
-  'Đã ẩn tin nhắn nhóm': 'Group message hidden',
-  'Đã khôi phục tin nhắn nhóm': 'Group message restored',
+  'Đã ẩn tin nhắn của lớp': 'Hid a class message',
+  'Đã khôi phục tin nhắn của lớp': 'Restored a class message',
   'Tổng': 'Total',
   'Hôm nay': 'Today',
   'Tuần này': 'This week',
@@ -879,6 +928,8 @@ const enCatalog = <String, String>{
   ', đang chờ đồng bộ': ', waiting to sync',
   'ngày học liên tục': 'days in a row',
   'Thay đồ': 'Dress up',
+  'Bật âm thanh': 'Turn sound on',
+  'Tắt âm thanh': 'Turn sound off',
   'Chào {0}!': 'Hi {0}!',
   'bạn': 'friend',
   '— xu vàng': '— gold coins',
@@ -947,7 +998,7 @@ const enCatalog = <String, String>{
   'Hoàn thành': 'Completed',
   'Đã bỏ bài': 'Abandoned',
   'Hết hạn': 'Expired',
-  'Chưa đủ dữ liệu': 'Not enough data',
+  'Chụp thêm ảnh để mở': 'Take more photos to open',
   'Sẵn sàng học': 'Ready to learn',
   'Chờ đồng bộ': 'Waiting to sync',
   'Đồng bộ lỗi': 'Sync failed',
@@ -962,6 +1013,7 @@ const enCatalog = <String, String>{
   '{0}/{1}, {2}, {3}/{4} từ': '{0}/{1}, {2}, {3}/{4} words',
   '{0}/{1}: {2}/{3} từ': '{0}/{1}: {2}/{3} words',
   'Mở bảng xếp hạng bạn bè {0}': 'Open friends leaderboard, {0}',
+  'Bảng Xếp Hạng': 'Leaderboard',
   'Bảng Xếp Hạng Bạn Bè': 'Friends Leaderboard',
   'Chọn thời gian xếp hạng': 'Choose ranking period',
   'Đang offline · chưa có dữ liệu đã lưu': 'Offline · no saved data yet',
@@ -1073,21 +1125,12 @@ const enCatalog = <String, String>{
       'No words were recognized in this scan.',
   'Nguồn nhận diện: {0}': 'Recognized by: {0}',
   'Chọn cách ôn lại': 'Choose how to review',
-  'Trộn cả hai': 'Mix both',
-  'Tự phối hợp ghép từ và điền chữ.': 'Combines matching and spelling.',
-  'Ghép từ': 'Matching',
-  'Ưu tiên ảnh có từ hai đồ vật trở lên.':
-      'Prefers photos with two or more objects.',
   'Điền chữ': 'Spelling',
   'Điền từng từ cho vùng được tô sáng.':
       'Type each word for the highlighted area.',
-  'Ảnh đang có trên Cloud Backup': 'This photo is in Cloud Backup',
   'Không tìm thấy ảnh local': 'Local photo not found',
-  'Tải ảnh từ cloud': 'Download from cloud',
   'Ảnh local không đọc được': 'Local photo can\'t be read',
   'Đã tải ảnh về thiết bị.': 'Photo downloaded to this device.',
-  'Không thể tải ảnh từ Cloud Backup.':
-      'Couldn\'t download the photo from Cloud Backup.',
   'Dữ liệu có thể xem khi không có mạng': 'Available offline',
   'Từ vựng đã lưu trên máy. Đang kiểm tra ảnh local.':
       'Words are saved on this device. Checking the local photo.',
@@ -1095,18 +1138,10 @@ const enCatalog = <String, String>{
       'This photo and its words are read from this device, no network needed.',
   'Từ vựng đã lưu trên máy và vẫn xem offline. Ảnh local đang bị thiếu.':
       'Words are saved on this device and work offline. The local photo is missing.',
-  'Từ vựng đã lưu trên máy. Ảnh vẫn ở Cloud Backup và chỉ tải khi bạn chọn.':
-      'Words are saved on this device. The photo is in Cloud Backup and only downloads when you choose.',
-  'Đã sao lưu': 'Backed up',
-  'Đang sao lưu': 'Backing up',
   'Sẽ thử lại': 'Will retry',
-  'Chưa sao lưu': 'Not backed up',
   'Cần kiểm tra': 'Needs attention',
   'Chỉ trên máy': 'On this device only',
   '{0} lúc {1}:{2}': '{0} at {1}:{2}',
-  '{0} trên cloud': '{0} in the cloud',
-  '{0} bị thiếu': '{0} missing',
-  '{0} trong rác': '{0} in trash',
   'Tất cả ảnh ({0})': 'All photos ({0})',
   'Không có ảnh trong khoảng ngày đã chọn.': 'No photos in the selected dates.',
   'Chọn Ngày Lọc Ảnh': 'Choose dates to filter',
@@ -1125,7 +1160,6 @@ const enCatalog = <String, String>{
   'Chọn Album': 'Select albums',
   'Ảnh': 'Photos',
   'Ảnh đã xóa': 'Deleted photos',
-  '{0}/{1} ảnh trên máy • {2}': '{0}/{1} photos on this device • {2}',
   'Kiểm tra ảnh trên máy': 'Check photos on this device',
   '{0} mục cần xử lý hoặc có thể khôi phục':
       '{0} items need attention or can be restored',
@@ -1226,13 +1260,10 @@ const enCatalog = <String, String>{
   'Bài gốc chưa hoàn thành để mở lượt chơi lại.':
       'Finish the original lesson before replaying it.',
   'Điền từ cho đồ vật': 'Name the object',
-  'Nhập từ tiếng Anh của vùng đang được tô sáng.':
-      'Type the English word for the highlighted area.',
   'Đồ vật cần điền từ': 'Object to name',
   'Từ tiếng Anh': 'English word',
   'Ví dụ: apple': 'Example: apple',
   'Kiểm tra': 'Check',
-  'Game 2/2 · Điền vào chỗ trống': 'Game 2/2 · Fill in the blanks',
   'Nhìn ảnh và nhập từ vào các ô của từng đồ vật được đánh số.':
       'Look at the photo and type the word for each numbered object.',
   'Đồ vật số {0}': 'Object {0}',
@@ -1246,16 +1277,8 @@ const enCatalog = <String, String>{
   'Chưa có nghĩa tiếng Việt.': 'No Vietnamese meaning yet.',
   'Phiên âm: {0}': 'Phonetics: {0}',
   'Chưa có phiên âm.': 'No phonetics yet.',
+  'Số nhiều: {0}': 'Plural: {0}',
   'Từ vựng: {0}': 'Word: {0}',
-  'Game 1/2 · Nối từ': 'Game 1/2 · Match words',
-  'Ghép từ với đồ vật': 'Match words with objects',
-  'Kéo thẻ vào ô số, hoặc chạm thẻ rồi chạm ô.':
-      'Drag a card to a numbered slot, or tap a card and then a slot.',
-  'Thẻ từ {0}': 'Word card {0}',
-  'Ô số {0}, chưa có từ': 'Slot {0}, no word yet',
-  'Ô số {0}, {1}': 'Slot {0}, {1}',
-  'Chọn một thẻ từ': 'Choose a word card',
-  'Đã ghép': 'Matched',
   'Về Library': 'Go to library',
   'Về Home': 'Go home',
   'Phiên đăng nhập không khớp chủ sở hữu bài học.':
@@ -1283,9 +1306,6 @@ const enCatalog = <String, String>{
   'Lỗi không xác định': 'Unknown error',
   '{0}/{1} từ đúng': '{0}/{1} words correct',
   'Đáp án: {0}': 'Answer: {0}',
-  'Đã xong game 1! Bạn muốn về Home hay tiếp tục game 2?':
-      'Game 1 done! Go home or continue to game 2?',
-  'Tiếp đến game điền từ': 'Next up: spelling game',
   'Tiếp tục': 'Continue',
   'Hoàn thành 100%!': '100% complete!',
   'Phiên ôn lại đã được lưu trên máy và không tạo phần thưởng.':
@@ -1360,13 +1380,8 @@ const enCatalog = <String, String>{
   'Số điện thoại đã thay đổi. Vui lòng kiểm tra lại.':
       'The phone number changed. Please check it again.',
   'Số điện thoại đã được sử dụng.': 'This phone number is in use.',
-  'Vui lòng chọn ngôn ngữ giao tiếp.': 'Please choose the language you speak.',
-  'Ngôn ngữ giao tiếp chưa được hỗ trợ.':
-      'That spoken language isn\'t supported yet.',
   'Vui lòng chọn ngôn ngữ bạn muốn học.':
       'Please choose the language you want to learn.',
-  'Ngôn ngữ muốn học chưa được hỗ trợ.':
-      'That learning language isn\'t supported yet.',
   'Ngôn ngữ muốn học phải khác ngôn ngữ giao tiếp.':
       'The language you learn must be different from the one you speak.',
   'Vui lòng chọn trình độ hiện tại.': 'Please choose your current level.',
@@ -1393,8 +1408,8 @@ const enCatalog = <String, String>{
   'Nhập tên thật và biệt danh bạn muốn bạn bè nhìn thấy nhé!':
       'Enter your name and the nickname you want friends to see!',
   'Bạn muốn dùng ngôn ngữ nào? 🌏': 'Which languages do you use? 🌏',
-  'Chọn ngôn ngữ giao tiếp, ngôn ngữ muốn học và trình độ hiện tại!':
-      'Choose the language you speak, the one you want to learn and your level!',
+  'Chọn ngôn ngữ muốn học và trình độ hiện tại!':
+      'Choose the language you want to learn and your level!',
   'Bạn bao nhiêu tuổi? 🎂': 'How old are you? 🎂',
   'Giúp Bé Deer chọn tính năng an toàn và phù hợp với bạn!':
       'Helps Deer pick features that are safe and right for you!',
@@ -1428,9 +1443,7 @@ const enCatalog = <String, String>{
   'Bạn có thể đổi lại tất cả trong Cài đặt.':
       'You can change all of this later in Settings.',
   'Ngôn ngữ giao tiếp': 'Language you speak',
-  'Ngôn ngữ dùng để giải nghĩa từ vựng': 'Used to explain what words mean',
   'Ngôn ngữ muốn học': 'Language to learn',
-  'Ngôn ngữ cho từ vựng và bài luyện tập': 'Used for vocabulary and practice',
   'Trình độ hiện tại': 'Current level',
   '{0}, {1}, {2}. Mở danh sách tìm kiếm': '{0}, {1}, {2}. Open searchable list',
   'Tìm quốc gia hoặc ngôn ngữ...': 'Find a country or language...',
@@ -1482,6 +1495,7 @@ const enCatalog = <String, String>{
   'Chưa mở được cửa hàng': 'Couldn\'t open the shop',
   'Xem trước': 'Preview',
   'Đang thử': 'Trying on',
+  'Có âm thanh': 'Has sound',
   'Đã dùng {0}.': 'Now using {0}.',
   'Đã tháo {0}.': '{0} taken off.',
   'Lịch sử xu': 'Coin history',
@@ -1517,16 +1531,7 @@ const enCatalog = <String, String>{
   'Không thể cập nhật thông tin liên hệ. Vui lòng thử lại.':
       'Couldn\'t update your contact information. Please try again.',
   'Đã cập nhật ngôn ngữ của bạn.': 'Your languages were updated.',
-  'Bật sao lưu đám mây?': 'Turn on cloud backup?',
-  'Ảnh và dữ liệu của các bài quét mới sẽ được tải lên vùng riêng tư trên Supabase. Bản trong máy vẫn dùng được khi mất mạng.\n\nBài đã lưu trước đó chỉ được tải lên khi bạn chọn “Sao lưu bài đã có”. Đồng ý này không cho phép dùng dữ liệu để huấn luyện AI trên thiết bị.':
-      'Photos and data from new scans will be uploaded to your private space on Supabase. The copy on this device still works offline.\n\nEarlier notes are only uploaded when you choose “Back up existing notes”. This doesn\'t allow your data to be used for on-device AI training.',
   'Đồng ý và bật': 'Agree and turn on',
-  'Đã bật sao lưu. Bài cũ chỉ tải lên khi bạn chọn.':
-      'Backup is on. Earlier notes upload only when you choose.',
-  'Đã tắt tải lên. Dữ liệu cloud hiện có chưa bị xóa.':
-      'Uploads are off. Existing cloud data hasn\'t been deleted.',
-  'Không thể cập nhật sao lưu. Vui lòng thử lại.':
-      'Couldn\'t update backup. Please try again.',
   'Sao lưu các bài đã có?': 'Back up existing notes?',
   'Chỉ các bài đang còn trong Thư viện, có đủ ảnh trên máy hoặc dùng ảnh đã nằm trên cloud mới được xếp để sao lưu. Ảnh bị thiếu và bài trong thùng rác sẽ được bỏ qua. Dữ liệu này không được dùng để train AI.':
       'Only notes still in your library with a complete photo on this device or already in the cloud are queued. Notes with missing photos and notes in the trash are skipped. This data isn\'t used to train AI.',
@@ -1540,8 +1545,8 @@ const enCatalog = <String, String>{
   'Không thể xếp bài cũ để sao lưu. Vui lòng thử lại.':
       'Couldn\'t queue earlier notes for backup. Please try again.',
   'Đăng xuất': 'Sign out',
-  'Bạn có chắc chắn muốn đăng xuất khỏi DeerVocab?':
-      'Are you sure you want to sign out of DeerVocab?',
+  'Bạn có chắc chắn muốn đăng xuất khỏi Deery Vocab?':
+      'Are you sure you want to sign out of Deery Vocab?',
   'Không thể đăng xuất. Vui lòng thử lại.':
       'Couldn\'t sign out. Please try again.',
   'Bạn chắc chắn muốn reset onboarding?':
@@ -1556,25 +1561,25 @@ const enCatalog = <String, String>{
   'Giao tiếp: {0} · Muốn học: {1}\n{2}': 'Speak: {0} · Learn: {1}\n{2}',
   'Phiên bản': 'Version',
   'Dữ liệu và quyền riêng tư': 'Data and privacy',
-  'Sao lưu đám mây': 'Cloud backup',
-  'Web đang lưu cục bộ; đồng bộ cloud chưa được bật':
-      'The web version saves locally; cloud sync isn\'t on yet',
-  'Đăng nhập để bật sao lưu': 'Sign in to turn on backup',
   'Không đọc được trạng thái trên máy':
       'Couldn\'t read the status on this device',
-  'Bài mới tự sao lưu; bài cũ chỉ khi bạn chọn':
-      'New notes back up automatically; earlier ones only when you choose',
-  'Chỉ lưu trên thiết bị': 'Saved on this device only',
-  'Sao lưu bài đã có': 'Back up existing notes',
-  'Chỉ sao lưu bài đủ ảnh sau khi bạn xác nhận':
-      'Only notes with complete photos, after you confirm',
   'Thử lại trạng thái sao lưu': 'Retry backup status',
   'Tài khoản': 'Account',
   'Vui lòng chọn đủ hai ngôn ngữ.': 'Please choose both languages.',
-  'Ngôn ngữ giao tiếp được dùng khi nhắn tin và góp ý bản dịch. Ngôn ngữ muốn học được dùng cho bản dịch và bài luyện tập.':
-      'The language you speak is used for messages and translation feedback. The language you learn is used for translations and practice.',
   'Không thể tải thông tin liên hệ.': 'Couldn\'t load contact information.',
   'EMAIL TÀI KHOẢN': 'ACCOUNT EMAIL',
+  'Thêm email': 'Add email',
+  'Thêm email để không mất tài khoản khi mất Facebook.':
+      'Add an email so you keep your account if you lose Facebook.',
+  'Chúng tôi sẽ gửi thư xác nhận tới email này.':
+      'We will send a confirmation to this email.',
+  'Khi quét ảnh, từ vựng hiện bằng ngôn ngữ muốn học kèm nghĩa tiếng Việt.':
+      'Photo scans show words in the language you study, with their Vietnamese meaning.',
+  'Ngôn ngữ của từ vựng khi quét ảnh': 'The language of scanned words',
+  'Nhập từ vựng của vùng đang được tô sáng.':
+      'Type the word for the highlighted area.',
+  'Từ vựng': 'Word',
+  'Đã có {0}/{1}': 'Owned {0}/{1}',
   'Đổi email': 'Change email',
   'Cho phép bạn bè xem email': 'Let friends see my email',
   'Chỉ bạn bè đã chấp nhận mới xem được': 'Only accepted friends can see it',
@@ -1605,11 +1610,8 @@ const enCatalog = <String, String>{
   'Người chơi': 'Player',
   'Rời trận': 'Leave match',
   'Rời trận đấu?': 'Leave the match?',
-  'Đồng hồ của câu hiện tại vẫn chạy. Bạn có thể quay lại chơi tiếp trước khi trận hết hạn.':
-      'The clock for this question keeps running. You can come back and continue until the match expires.',
   'Chơi tiếp': 'Keep playing',
   'Đấu tập với Capy máy': 'Practice with Robo Capy',
-  'Đấu với {0}': 'Match against {0}',
   '{0} câu hỏi, mỗi câu {1} giây. Trả lời càng nhanh càng nhiều điểm.':
       '{0} questions, {1} seconds each. The faster you answer, the more points you get.',
   'Người thắng nhận': 'Winner gets',
@@ -1618,7 +1620,6 @@ const enCatalog = <String, String>{
   '{0} điểm': '{0} pts',
   'Khiên đã đỡ giúp bạn. Chọn lại nhé!': 'Your shield saved you. Pick again!',
   'Từ này nghĩa là gì?': 'What does this word mean?',
-  'Từ tiếng Anh nào đúng?': 'Which English word is right?',
   'Chính xác! +{0}': 'Correct! +{0}',
   'Hết giờ rồi!': 'Time\'s up!',
   'Chưa đúng, cố lên nhé!': 'Not quite, keep going!',
@@ -1632,14 +1633,7 @@ const enCatalog = <String, String>{
   'Xu cược đã được hoàn lại': 'Your bet was returned',
   'Đấu tập lại': 'Practice again',
   'Xem lại từ · đúng {0}/{1}': 'Word review · {0}/{1} correct',
-  'Đã gửi lời thách đấu': 'Challenge sent',
-  'Đang chờ {0} nhận lời.': 'Waiting for {0} to accept.',
   'Lời thách đấu mới': 'New challenge',
-  '{0} đang chờ bạn trả lời ở sảnh đấu.':
-      '{0} is waiting for your answer in the arena.',
-  'Bạn đã hoàn thành!': 'You\'re done!',
-  'Đang chờ {0} chơi xong để công bố kết quả.':
-      'Waiting for {0} to finish before showing the result.',
   'Lời thách đấu bị từ chối': 'Challenge declined',
   'Xu cược đã được hoàn lại.': 'Your bet was returned.',
   'Lời thách đấu đã hủy': 'Challenge cancelled',
@@ -1657,7 +1651,6 @@ const enCatalog = <String, String>{
   'Hai bên ngang tài ngang sức.': 'Perfectly matched.',
   'Bạn chưa kịp trả lời': 'You didn\'t answer in time',
   'Bạn chọn: {0}': 'You chose: {0}',
-  'Đã gửi lời thách đấu tới {0}.': 'Challenge sent to {0}.',
   'Đấu trường từ vựng': 'Word Arena',
   'Đang diễn ra': 'In progress',
   'Thách đấu bạn bè': 'Challenge friends',
@@ -1668,7 +1661,6 @@ const enCatalog = <String, String>{
   'Trận đã đấu': 'Past matches',
   'Muốn thách đấu bạn': 'Wants to challenge you',
   'Đang chờ nhận lời': 'Waiting for an answer',
-  'Đang chờ đối thủ': 'Waiting for opponent',
   'Câu {0}/{1}': 'Question {0}/{1}',
   'Thắng': 'Won',
   'Thua': 'Lost',
@@ -1689,13 +1681,7 @@ const enCatalog = <String, String>{
       'The app isn\'t set up with a valid server.',
   'Thư viện': 'Library',
   'Quét ảnh từ vựng': 'Scan words from a photo',
-  'Theo máy · {0}': 'Device · {0}',
   'Ngôn ngữ giao diện, {0}': 'App language, {0}',
-  'Tìm ngôn ngữ...': 'Find a language...',
-  'Ngôn ngữ của máy chưa có bản dịch, app sẽ dùng English':
-      'Your device language isn\'t available yet, so the app uses English',
-  'Theo ngôn ngữ của máy': 'Same as your device',
-  'Không tìm thấy ngôn ngữ phù hợp.': 'No matching language found.',
   'Chưa có ảnh đại diện': 'No profile photo',
   'Ảnh đại diện người dùng': 'Profile photo',
   'Chuột lang nước điềm tĩnh, bạn đồng hành đầu tiên của bạn.':
@@ -1782,7 +1768,6 @@ const enCatalog = <String, String>{
   'Xanh navy': 'Navy',
   'Kem': 'Cream',
   'Cam': 'Orange',
-  'Tiếng Trung giản thể': 'Chinese (Simplified)',
   'Tiếng Nhật': 'Japanese',
   'Tiếng Hàn': 'Korean',
   'Tiếng Tây Ban Nha': 'Spanish',
@@ -1798,14 +1783,8 @@ const enCatalog = <String, String>{
   'Việt Nam': 'Vietnam',
   'Hoa Kỳ': 'United States',
   'Vương quốc Anh': 'United Kingdom',
-  'Antigua và Barbuda': 'Antigua and Barbuda',
   'Úc': 'Australia',
-  'Saint Kitts và Nevis': 'Saint Kitts and Nevis',
-  'Saint Vincent và Grenadines': 'Saint Vincent and the Grenadines',
-  'Quần đảo Solomon': 'Solomon Islands',
   'Nam Phi': 'South Africa',
-  'Nam Sudan': 'South Sudan',
-  'Trinidad và Tobago': 'Trinidad and Tobago',
   'Thư mục': 'Folder',
   'Mì ramen': 'Ramen',
   'Cây thông': 'Pine tree',
@@ -2032,4 +2011,2217 @@ const enCatalog = <String, String>{
   'Không tìm thấy trang này.': 'This page doesn\'t exist.',
   'Về Trang chủ': 'Go to Home',
   'Đấu trường': 'Arena',
+  'Còn {0} giờ {1} phút': '{0} h {1} min left',
+  'Chưa mở được bộ sưu tập': 'Couldn\'t open the collections',
+  'Nhận từ hành trình': 'Earn it on the journey',
+  'Quà hành trình': 'Journey gift',
+  'Ưu đãi hôm nay': 'Today\'s deals',
+  'Vừa túi xu của bạn': 'Within your budget',
+  'Quà từ hành trình': 'Gifts from the journey',
+  'Trọn bộ': 'Set complete',
+  'Thưởng': 'Bonus',
+  'Nhận thưởng': 'Collect reward',
+  'Đang thử cả bộ': 'Trying the full set',
+  'Thử cả bộ': 'Try the full set',
+  'Nhiệm vụ': 'Quests',
+  'Chưa mở được nhiệm vụ': 'Couldn\'t open your quests',
+  'Còn {0} ngày {1} giờ': '{0} d {1} h left',
+  'Sắp đổi mới': 'New ones soon',
+  'Mở rương': 'Open chest',
+  'Đã mở. Hẹn bạn lần sau!': 'Opened. See you next time!',
+  '{0} phần thưởng đang chờ bạn': 'Rewards waiting for you: {0}',
+  'Hôm nay bạn đã xong hết rồi!': 'You\'ve finished everything today!',
+  'Bạn đồng hành đã sẵn sàng. Hãy bước những bước đầu tiên.':
+      'Your companion is ready. Take the first steps together.',
+  'Mỗi từ bạn nhớ là một chiếc lá mới trong khu rừng.':
+      'Every word you remember grows a new leaf in the forest.',
+  'Tiếng trống vang lên. Hòn đảo đang chờ người thử thách.':
+      'The drums are beating. The island awaits a challenger.',
+  'Mỗi bức ảnh bạn quét thắp sáng thêm một ngọn đèn.':
+      'Every photo you scan lights another lamp.',
+  'Đường lên đỉnh dài, nhưng ngày nào cũng gần thêm một chút.':
+      'The climb is long, but each day brings you closer.',
+  'Chỉ người bền bỉ nhất mới gặp được Capy Vàng.':
+      'Only the most persistent get to meet Golden Capy.',
+  'Chương {0}: {1}': 'Chapter {0}: {1}',
+  'Quà cuối chương': 'Chapter gift',
+  'Mở quà': 'Open gift',
+  'Đã nhận': 'Collected',
+  'Nhận': 'Collect',
+  '{0} trên {1}': '{0} of {1}',
+  'Bạn nhận được {0} xu vàng!': 'You got {0} gold coins!',
+  'Quà của bạn đây!': 'Here\'s your gift!',
+  'Tuyệt vời': 'Great',
+  'Dùng ngay': 'Use now',
+  'Bạn nhỏ': 'Buddies',
+  'Hiệu ứng': 'Effects',
+  'Nổi bật': 'Featured',
+  'Bộ sưu tập': 'Collections',
+  'Đội đầu': 'Head',
+  'Trên mặt': 'Face',
+  'Quanh cổ': 'Neck',
+  'Sau lưng': 'Back',
+  'Cầm tay': 'In hand',
+  'Hành trình': 'Journey',
+  'Thành tựu': 'Achievements',
+  'Nhiệm vụ này chưa hoàn thành.': 'This quest isn\'t finished yet.',
+  'Hãy hoàn thành chương trước để mở nhiệm vụ này.':
+      'Finish the previous chapter to unlock this quest.',
+  'Nhiệm vụ này đã hết hạn. Danh sách mới đã sẵn sàng.':
+      'This quest has expired. A new list is ready.',
+  'Ộp': 'Ribbit',
+  'Ếch xanh lạc quan, trời mưa càng thích học.':
+      'A cheerful green frog who studies even harder in the rain.',
+  'Bông': 'Cotton',
+  'Thỏ trắng tai dài, nghe một lần là nhớ.':
+      'A long-eared white bunny who remembers after one listen.',
+  'Gấu túi mê ngủ nhưng chưa bao giờ quên ôn bài.':
+      'A sleepy koala who has never missed a review.',
+  'Nghé': 'Nghe',
+  'Nghé con chăm chỉ của đồng quê Việt Nam.':
+      'A hardworking buffalo calf from the Vietnamese countryside.',
+  'Cáo lém lỉnh, đoán nghĩa từ rất nhanh.':
+      'A clever fox who guesses meanings in a flash.',
+  'Gấu trúc tròn xoe, vừa ăn tre vừa học từ.':
+      'A round panda who munches bamboo while learning words.',
+  'Cú Mèo': 'Hoot',
+  'Cú thông thái trông coi thư viện.':
+      'The wise owl who looks after the library.',
+  'Kỳ giông hồng lúc nào cũng mỉm cười.':
+      'A pink axolotl who never stops smiling.',
+  'Kỳ lân nhỏ có chiếc bờm bảy sắc.': 'A little unicorn with a rainbow mane.',
+  'Phượng': 'Phoenix',
+  'Chim lửa bừng sáng sau mỗi lần trả lời sai.':
+      'A firebird that glows brighter after every wrong answer.',
+  'Capy Vàng': 'Golden Capy',
+  'Chú Capy huyền thoại chỉ dành cho người đi hết hành trình.':
+      'The legendary Capy, only for those who finish the whole journey.',
+  'Mầm non': 'Sprout',
+  'Mỗi từ mới là một chiếc lá.': 'Every new word is a leaf.',
+  'Mũ len': 'Beanie',
+  'Mũ len có quả bông tròn, ấm cả mùa đông.':
+      'A wool hat with a round pompom, warm all winter.',
+  'Mũ đầu bếp': 'Chef\'s hat',
+  'Nấu từ vựng chín kỹ, nhớ thật lâu.':
+      'Cook your words well and they\'ll stick.',
+  'Tai nghe': 'Headphones',
+  'Luyện nghe mọi lúc mọi nơi.': 'Practise listening anytime, anywhere.',
+  'Mũ hải tặc': 'Pirate hat',
+  'Giong buồm đi tìm kho báu từ vựng.': 'Set sail for the treasure of words.',
+  'Mũ phù thủy': 'Wizard hat',
+  'Đọc đúng thần chú là nhớ ngay.':
+      'Say the spell right and you\'ll remember it.',
+  'Vòng hào quang': 'Halo',
+  'Ánh sáng của người đã lên tới Đỉnh mây.':
+      'The light of those who reached the Cloud Peak.',
+  'Kính trái tim': 'Heart glasses',
+  'Nhìn đâu cũng thấy yêu.': 'Love everywhere you look.',
+  'Kính lặn': 'Diving goggles',
+  'Lặn sâu xuống biển từ vựng.': 'Dive deep into the sea of words.',
+  'Mặt nạ siêu nhân': 'Hero mask',
+  'Danh tính bí mật của người học giỏi.':
+      'The secret identity of a star learner.',
+  'Kính một mắt': 'Monocle',
+  'Soi kỹ từng chữ cái.': 'Inspect every single letter.',
+  'Chuông vàng': 'Golden bell',
+  'Leng keng mỗi khi bạn nhớ thêm một từ.':
+      'Jingles each time you remember another word.',
+  'Vòng hoa biển': 'Beach lei',
+  'Mang cả mùa hè trên cổ.': 'Wear the whole summer around your neck.',
+  'Ba lô': 'Backpack',
+  'Đựng vừa cả một cuốn từ điển.': 'Just big enough for a whole dictionary.',
+  'Ván lướt sóng': 'Surfboard',
+  'Lướt qua mọi câu hỏi khó.': 'Ride over every tough question.',
+  'Áo choàng': 'Cape',
+  'Bay phấp phới như một nhà vô địch.': 'Flutters like a true champion\'s.',
+  'Cánh bướm': 'Butterfly wings',
+  'Đôi cánh mỏng khẽ rung theo nhịp thở.':
+      'Delicate wings that quiver with every breath.',
+  'Cánh thiên thần': 'Angel wings',
+  'Lông vũ trắng nâng bạn lên cao.': 'White feathers that lift you up high.',
+  'Phần thưởng mát lạnh sau giờ học.': 'A cool treat after study time.',
+  'Giữ chặt kẻo bay mất nhé.': 'Hold tight or it\'ll float away.',
+  'Sách phép': 'Spellbook',
+  'Mở trang nào cũng có từ mới.': 'There\'s a new word on every page.',
+  'Thêm trân châu, thêm năng lượng.': 'Extra pearls, extra energy.',
+  'Đèn ông sao': 'Star lantern',
+  'Rước đèn dưới trăng Trung thu.': 'Carry it under the Mid-Autumn moon.',
+  'Đũa thần': 'Magic wand',
+  'Vẫy một cái, từ khó hóa dễ.': 'One wave and hard words turn easy.',
+  'La bàn': 'Compass',
+  'Luôn chỉ về phía bài học tiếp theo.': 'Always points to your next lesson.',
+  'Chiến lợi phẩm từ Đảo tranh tài.': 'A trophy won on Contest Island.',
+  'Bướm xanh': 'Blue butterfly',
+  'Bay lượn quanh thú cưng của bạn.': 'Flutters around your pet.',
+  'Chăm chỉ từng bông hoa, từng từ mới.':
+      'Busy with every flower and every new word.',
+  'Lon ton theo bạn khắp nơi.': 'Toddles after you everywhere.',
+  'Ma nhỏ': 'Little ghost',
+  'Hay cười và chẳng dọa được ai.': 'Giggles a lot and can\'t scare anyone.',
+  'Rô bốt Bíp': 'Beep the robot',
+  'Trợ lý nhỏ biết nháy đèn khi vui.':
+      'A tiny helper whose lights blink when it\'s happy.',
+  'Sao nhỏ': 'Little star',
+  'Ngôi sao rơi xuống để làm bạn với bạn.':
+      'A star that fell from the sky to be your friend.',
+  'Đốm lửa': 'Spark',
+  'Ngọn lửa nhỏ thắp lên từ chuỗi ngày học.':
+      'A small flame lit by your study streak.',
+  'Bong bóng': 'Bubbles',
+  'Bong bóng xà phòng bay lên nhẹ nhàng.':
+      'Soap bubbles drifting gently upwards.',
+  'Tuyết rơi': 'Snowfall',
+  'Bông tuyết nhỏ rơi quanh thú cưng.':
+      'Tiny snowflakes falling around your pet.',
+  'Mưa trái tim': 'Heart shower',
+  'Yêu thương bay khắp màn hình.': 'Love floating all over the screen.',
+  'Giai điệu vui theo từng câu trả lời.': 'A happy tune for every answer.',
+  'Đom đóm': 'Fireflies',
+  'Đốm sáng lập lòe của đêm hè.':
+      'Specks of light twinkling on a summer night.',
+  'Vòng phép': 'Magic ring',
+  'Những vì sao xoay quanh thú cưng.': 'Stars circling around your pet.',
+  'Rừng thu': 'Autumn forest',
+  'Lá vàng rơi trên lối đi quen.': 'Golden leaves falling on a familiar path.',
+  'Ruộng bậc thang': 'Rice terraces',
+  'Mùa lúa chín trên triền núi.': 'Ripe rice on the mountainside.',
+  'Thư viện cổ': 'Old library',
+  'Hàng nghìn cuốn sách chờ bạn mở ra.':
+      'Thousands of books waiting for you to open them.',
+  'Làng tuyết': 'Snowy village',
+  'Ô cửa sáng đèn giữa trời tuyết.': 'Lit windows under a snowy sky.',
+  'Xứ kẹo ngọt': 'Candy land',
+  'Kẹo mút, bánh quy và những ngọn đồi kem.':
+      'Lollipops, cookies and hills of ice cream.',
+  'Đáy đại dương': 'Ocean floor',
+  'Cá bơi qua rặng san hô rực rỡ.': 'Fish gliding past a bright coral reef.',
+  'Phố đèn lồng': 'Lantern street',
+  'Phố cổ lung linh bên dòng sông.': 'An old town glowing beside the river.',
+  'Lâu đài trên mây': 'Castle in the clouds',
+  'Tòa tháp nổi giữa biển mây.': 'A tower floating in a sea of clouds.',
+  'Cực quang': 'Aurora',
+  'Dải sáng phương Bắc dành cho người kiên trì.':
+      'Northern lights for those who keep going.',
+  'Thêm một vòng nữa': 'One more round',
+  'Nhớ lâu hơn': 'Make it stick',
+  'Chuỗi lửa': 'On fire',
+  'Mưa đáp án': 'Answer shower',
+  'Nhanh như chớp': 'Quick as lightning',
+  'Khởi động đôi': 'Double warm-up',
+  'Chiến thắng trong ngày': 'Win of the day',
+  'Gần như hoàn hảo': 'Nearly perfect',
+  'Thợ săn từ vựng': 'Word hunter',
+  'Thế giới quanh bạn': 'The world around you',
+  'Phá kỷ lục': 'Record breaker',
+  'Rương hằng ngày': 'Daily chest',
+  'Tuần chăm chỉ': 'A hardworking week',
+  'Kho từ của tuần': 'Words of the week',
+  'Nhà thám hiểm': 'Explorer',
+  'Không thể cản phá': 'Unstoppable',
+  'Bậc thầy đáp án': 'Answer master',
+  'Vượt vũ môn': 'Leap of the carp',
+  'Đại chiến cuối tuần': 'Weekend showdown',
+  'Rương tuần': 'Weekly chest',
+  'Bước chân đầu tiên': 'First steps',
+  'Mở mắt nhìn quanh': 'Look around',
+  'Bước vào đấu trường': 'Enter the arena',
+  'Món đồ đầu tiên': 'Your first item',
+  'Khởi hành': 'Setting out',
+  'Hoàn thành mọi chặng của chương.': 'Finish every stop in this chapter.',
+  'Gieo năm mươi hạt': 'Plant fifty seeds',
+  'Nhóm lửa': 'Light the fire',
+  'Mở lối trong rừng': 'A path through the woods',
+  'Rừng từ vựng': 'Word Forest',
+  'Năm lần chiến thắng': 'Five victories',
+  'Cơn sóng lớn': 'The big wave',
+  'Đỉnh hải đăng': 'Top of the lighthouse',
+  'Đảo tranh tài': 'Contest Island',
+  'Người kể chuyện bằng ảnh': 'Stories in pictures',
+  'Đèn sáng khắp phố': 'Lights all over town',
+  'Hai trăm ngọn đèn': 'Two hundred lamps',
+  'Thành phố ánh sáng': 'City of Light',
+  'Hai tuần leo núi': 'Two weeks uphill',
+  'Ba trăm bậc đá': 'Three hundred steps',
+  'Hành lý đầy đủ': 'Fully packed',
+  'Đỉnh mây': 'Cloud Peak',
+  'Một tháng không nghỉ': 'A month without a break',
+  'Người giữ kho chữ': 'Keeper of words',
+  'Nhà vô địch': 'Champion',
+  'Miền huyền thoại': 'Land of Legends',
+  'Chim sớm': 'Early bird',
+  'Hoàn thành bài học trong khoảng 4 đến 8 giờ sáng.':
+      'Finish a lesson between 4 and 8 in the morning.',
+  'Cuối tuần không nghỉ': 'No weekends off',
+  'Học đúng ngày cả thứ Bảy lẫn Chủ nhật.':
+      'Do the day\'s lesson on both Saturday and Sunday.',
+  'Mười điểm tròn': 'A perfect ten',
+  'Học đi học lại': 'Over and over',
+  'Chiến binh bền bỉ': 'Tireless warrior',
+  'Bạn của muôn loài': 'Friend to all animals',
+  'Nhà sưu tầm': 'Collector',
+  'Từ điển sống': 'Walking dictionary',
+  'Trăm ngày đèn sách': 'A hundred days of study',
+  'Đêm tiệc vui': 'Party night',
+  'Mùa hè rực rỡ': 'Bright summer',
+  'Học giả uyên bác': 'Learned scholar',
+  'Khu rừng cổ tích': 'Fairy-tale forest',
+  'Việt Nam mến yêu': 'Beloved Vietnam',
+  'Mùa đông ấm áp': 'Cozy winter',
+  'Học viện phép thuật': 'Academy of magic',
+  'Hoàng gia': 'Royalty',
+  'Hoàn thành {0} bài học.': 'Complete {0} lessons.',
+  'Chơi lại {0} bài học.': 'Replay {0} lessons.',
+  'Ôn {0} từ trong bài học.': 'Review {0} words in lessons.',
+  'Trả lời đúng {0} câu liên tiếp trong một trận.':
+      'Get {0} correct in a row in one match.',
+  'Trả lời đúng {0} câu trong đấu trường.':
+      'Answer {0} questions correctly in the arena.',
+  'Trả lời đúng {0} câu, mỗi câu trong 6 giây.':
+      'Get {0} correct, each within 6 seconds.',
+  'Chơi xong {0} trận đấu.': 'Finish {0} matches.',
+  'Thắng {0} trận đấu.': 'Win {0} matches.',
+  'Trả lời đúng {0} câu trong một trận.': 'Get {0} correct in one match.',
+  'Quét {0} bức ảnh.': 'Scan {0} photos.',
+  'Tìm ra {0} từ từ ảnh quét.': 'Find {0} words in scanned photos.',
+  'Đạt {0} điểm trong một trận.': 'Score {0} points in one match.',
+  'Nhận thưởng đủ {0} nhiệm vụ trong ngày.':
+      'Collect the rewards of {0} quests today.',
+  'Học đúng ngày {0} ngày.': 'Do the day\'s lesson on {0} days.',
+  'Nhận thưởng đủ {0} nhiệm vụ trong tuần.':
+      'Collect the rewards of {0} quests this week.',
+  'Sở hữu {0} vật phẩm từ cửa hàng.': 'Own {0} items from the shop.',
+  'Giữ chuỗi bài học {0} ngày.': 'Keep a {0}-day lesson streak.',
+  'Có {0} thú cưng.': 'Have {0} pets.',
+  'Sở hữu đủ {0} món trong bộ.': 'Own all {0} pieces of the set.',
+  'Nhiệm vụ: {0}': 'Quest: {0}',
+  'Hoàn thành 1 bài học.': 'Complete 1 lesson.',
+  'Chơi lại 1 bài học.': 'Replay 1 lesson.',
+  'Chơi xong 1 trận đấu.': 'Finish 1 match.',
+  'Thắng 1 trận đấu.': 'Win 1 match.',
+  'Quét 1 bức ảnh.': 'Scan 1 photo.',
+  'Sở hữu 1 vật phẩm từ cửa hàng.': 'Own 1 item from the shop.',
+  'Đổi bản đồ': 'Change map theme',
+  'Thêm {0} xu để vào top 3': '{0} more coins to reach the top 3',
+  'Chạm vào một bản đồ để xem trước. Bản đồ bạn chọn sẽ là đường học tập ở Trang chủ.':
+      'Tap a map to preview it. The one you choose becomes the learning path on Home.',
+  'Bản đồ': 'Maps',
+  'Rừng xanh': 'Green Forest',
+  'Sa mạc cổ đại': 'Ancient Desert',
+  'Quần đảo kho báu': 'Treasure Islands',
+  'Thung lũng tuyết': 'Snowy Valley',
+  'Quê hương Việt Nam': 'Vietnam Homeland',
+  'Vương quốc kẹo': 'Candy Kingdom',
+  'Xứ sở khủng long': 'Dinosaur Land',
+  'Lòng biển sâu': 'Deep Sea',
+  'Đêm hội hoa đăng': 'Lantern Night',
+  'Du hành vũ trụ': 'Space Voyage',
+  'Công viên kỳ diệu': 'Wonder Park',
+  'Vương quốc trên mây': 'Kingdom in the Clouds',
+  'Lối mòn qua rừng thông, bên hồ vịt bơi.':
+      'A path through the pines, past the duck pond.',
+  'Kim tự tháp, lạc đà và ốc đảo giữa cát vàng.':
+      'Pyramids, camels and an oasis in golden sand.',
+  'Giong buồm qua từng hòn đảo, cá voi phun nước chào bạn.':
+      'Sail from island to island while a whale spouts hello.',
+  'Người tuyết, lều băng và ngôi nhà ấm ánh đèn.':
+      'A snowman, an igloo and a house with warm lights.',
+  'Ruộng bậc thang, đầm sen, thuyền nan và cánh diều.':
+      'Rice terraces, a lotus pond, a sampan and kites.',
+  'Đường sô cô la chạy giữa rừng kẹo mút.':
+      'A chocolate road through a lollipop forest.',
+  'Núi lửa khói nghi ngút, khủng long cổ dài gật gù.':
+      'A smoking volcano and a nodding long-necked dinosaur.',
+  'Tàu ngầm, sứa phát sáng và rặng san hô.':
+      'A submarine, glowing jellyfish and coral reefs.',
+  'Đèn trời bay lên trên dòng sông hoa đăng.':
+      'Sky lanterns rise above a river of lights.',
+  'Tên lửa, đĩa bay và những hành tinh có vành đai.':
+      'A rocket, a flying saucer and ringed planets.',
+  'Vòng quay khổng lồ dành cho người thắng nhiều trận đấu.':
+      'A giant Ferris wheel for those who win many matches.',
+  'Khinh khí cầu và lâu đài mây cho người học bền bỉ.':
+      'Hot-air balloons and a cloud castle for steady learners.',
+  'Vé vào công viên': 'Park Ticket',
+  'Ba mươi ngày du hành': 'Thirty Days of Travel',
+  'Truy tìm kho báu': 'Treasure Hunt',
+  'Thám hiểm đại dương': 'Ocean Explorer',
+  'Phi hành gia nhí': 'Little Astronaut',
+  'Đố nghĩa': 'Meaning Quiz',
+  'Nối từ': 'Word Chain',
+  'Ghép cặp': 'Match Pairs',
+  'Xếp chữ': 'Unscramble',
+  'Chữ còn thiếu': 'Missing Letter',
+  'Nghe chọn từ': 'Listen and Pick',
+  'Chọn nghĩa đúng của từ.': 'Pick the right meaning of the word.',
+  'Chọn từ bắt đầu bằng chữ cuối của từ trước.':
+      'Pick the word that starts with the last letter of the previous one.',
+  'Ghép bốn từ với nghĩa của chúng.': 'Match four words with their meanings.',
+  'Tìm chữ cái bị thiếu trong từ.': 'Find the letter missing from the word.',
+  'Nghe đọc rồi chọn nghĩa đúng.': 'Listen, then pick the right meaning.',
+  'Chọn trò chơi': 'Choose a game',
+  'Từ nào bắt đầu bằng chữ “{0}”?': 'Which word starts with “{0}”?',
+  'Ghép mỗi từ với nghĩa của nó': 'Match each word with its meaning',
+  'Chữ nào còn thiếu?': 'Which letter is missing?',
+  'Bạn vừa nghe từ nào?': 'Which word did you hear?',
+  'Nghe lại': 'Listen again',
+  'Trả lời': 'Answer',
+  'Chơi': 'Play',
+  'Đấu với máy': 'Play the bot',
+  'Đấu với bạn': 'Play a friend',
+  'Chọn bạn để đấu': 'Choose a friend to play',
+  'Trận đấu đã dừng': 'Match stopped',
+  'Bạn đã bắt đầu một trận tập khác.': 'You started another practice match.',
+  'Bạn đã hủy đăng nhập.': 'You cancelled the sign-in.',
+  'Chưa đăng nhập được. Vui lòng thử lại.':
+      'Could not sign you in. Please try again.',
+  'Tài khoản này chưa chia sẻ email. Hãy cho phép email hoặc đăng nhập bằng cách khác.':
+      'This account did not share an email. Allow email access or sign in another way.',
+  'Cách đăng nhập này chưa được bật. Hãy đăng nhập bằng email.':
+      'This sign-in method is not enabled yet. Please sign in with email.',
+  'Ảnh đang ở trên máy chủ': 'This photo is on the server',
+  'Tải ảnh': 'Download photo',
+  'Chưa tải được ảnh. Hãy kiểm tra mạng.':
+      'The photo could not be downloaded. Check your connection.',
+  'Từ vựng đã lưu trên máy. Ảnh sẽ hiện khi có mạng.':
+      'The words are saved on this device. The photo appears when you are online.',
+  'Đã bật đồng bộ ảnh.': 'Photo sync is on.',
+  'Chưa đổi được đồng bộ ảnh. Vui lòng thử lại.':
+      'Photo sync could not be changed. Please try again.',
+  'Xem ảnh trên cả điện thoại và web':
+      'See your photos on your phone and the web',
+  'Bật đồng bộ': 'Turn on sync',
+  'Bật đồng bộ ảnh?': 'Turn on photo sync?',
+  'Đã tắt đồng bộ trên thiết bị này. Ảnh đã tải lên chưa bị xóa.':
+      'Sync is off on this device. Uploaded photos were not deleted.',
+  'Đồng bộ ảnh': 'Photo sync',
+  'Bản này chỉ lưu ảnh trên thiết bị':
+      'This version keeps photos on the device only',
+  'Đăng nhập để đồng bộ ảnh': 'Sign in to sync photos',
+  'Ảnh hiện trên mọi thiết bị bạn đăng nhập':
+      'Photos appear on every device you sign in to',
+  'Ảnh chỉ lưu trên thiết bị này': 'Photos stay on this device only',
+  'Đồng bộ lại ảnh cũ': 'Sync older photos again',
+  'Dùng khi thiết bị khác còn thiếu ảnh':
+      'Use this when another device is missing photos',
+  'Mọi ảnh, từ vựng và album của bạn, cả cũ lẫn mới, được lưu ở vùng riêng tư trên máy chủ và hiện trên mọi thiết bị bạn đăng nhập. Người dùng khác không xem được. Dữ liệu này không dùng để huấn luyện AI.':
+      'All your photos, words and albums, old and new, are kept in a private area on the server and appear on every device you sign in to. Other users cannot see them. This data is not used to train AI.',
+  'Đang đồng bộ': 'Syncing',
+  'Chưa đồng bộ': 'Not synced',
+  'Ảnh mới sẽ gửi lên khi có mạng': 'New photos are sent when you are online',
+  'Dọn ảnh trên máy?': 'Free up photo space?',
+  'Chỉ xóa bản trên máy của những ảnh đã có trên máy chủ. Album và từ vựng giữ nguyên, ảnh tự tải lại khi bạn mở xem lúc có mạng. Ảnh chưa đồng bộ không bị đụng đến.':
+      'Only removes device copies of photos that are already on the server. Albums and words stay, and photos download again when you open them online. Photos that are not synced are left alone.',
+  'Dọn ảnh': 'Free up space',
+  'Đã giải phóng {0} từ {1} ảnh.': 'Freed {0} from {1} photos.',
+  'Giữ lại {0} ảnh chưa đồng bộ.': 'Kept {0} photos that are not synced.',
+  'Không có ảnh nào cần dọn.': 'There are no photos to remove.',
+  'Chưa dọn được ảnh. Hãy kiểm tra mạng rồi thử lại.':
+      'Could not free up space. Check your connection and try again.',
+  'Ảnh trên máy': 'Photos on this device',
+  '{0} ảnh, {1}. {2} ảnh khác tải khi mở xem':
+      '{0} photos, {1}. {2} more download when opened',
+  '{0} ảnh, {1}': '{0} photos, {1}',
+  'Nhắc học mỗi ngày': 'Daily study reminder',
+  'Deery đang đợi bạn. Học vài từ rồi thắp lửa nhé!':
+      'Deery is waiting. Learn a few words and light your flame!',
+  'Chụp một món đồ quanh bạn, Deery kể tên nó cho bạn.':
+      'Snap something near you and Deery will name it.',
+  'Năm phút ôn từ hôm nay giúp bạn nhớ lâu hơn.':
+      'Five minutes of review today helps you remember longer.',
+  'Đừng để chuỗi lửa tắt, vào học một chút nào!':
+      'Keep your streak alive with a little study!',
+  'Đến giờ học rồi! 🦌': 'Time to study! 🦌',
+  'Chưa lưu được. Hãy kiểm tra mạng rồi thử lại.':
+      'Could not save. Check your connection and try again.',
+  'Chọn giờ nhắc học': 'Choose a reminder time',
+  'Deery sẽ nhắc bạn lúc {0} mỗi ngày.':
+      'Deery will remind you at {0} every day.',
+  'Thông báo trên máy': 'Phone notifications',
+  'Đang bật': 'On',
+  'Đang tắt': 'Off',
+  'Điện thoại đang chặn thông báo của app. Hãy cho phép trong Cài đặt của máy.':
+      'Your phone blocks notifications from this app. Allow them in the phone settings.',
+  'Lúc {0}. Chạm để đổi giờ': 'At {0}. Tap to change',
+  'Cho phép nhắc đúng giờ': 'Allow on-time reminders',
+  'Khi chưa cho phép, điện thoại có thể báo trễ tới 1 giờ':
+      'Without this the phone may remind you up to an hour late',
+
+  // Cửa hàng: kệ hàng xu hướng.
+  'Tí Lém': 'Quick Rat',
+  'Sửu Chăm': 'Hardy Ox',
+  'Dần Oai': 'Brave Tiger',
+  'Mão Mướt': 'Silky Cat',
+  'Thìn Vàng': 'Golden Dragon',
+  'Tỵ Xinh': 'Sweet Snake',
+  'Ngọ Phi': 'Swift Horse',
+  'Mùi Mềm': 'Fluffy Goat',
+  'Thân Nghịch': 'Cheeky Monkey',
+  'Dậu Sớm': 'Early Rooster',
+  'Tuất Trung': 'Loyal Dog',
+  'Hợi Tròn': 'Round Pig',
+  'Bông Quậy': 'Fuzzy Rascal',
+  'Hồng Hạt Dẻ': 'Chestnut Red Panda',
+  'Gấu Mèo Lém': 'Sly Raccoon',
+  'Rái Cá Ôm': 'Cuddly Otter',
+  'Hà Mã Mọng': 'Dewy Hippo',
+  'Hải Cẩu Bông': 'Snowy Seal',
+  'Hamster Má Phính': 'Chubby Hamster',
+  'Ngỗng Bướng': 'Stubborn Goose',
+  'Zíp Ngoài Hành Tinh': 'Zip the Alien',
+  'Nấm Lùn': 'Tiny Toadstool',
+  'Dâu Tây Bé Bự': 'Big Little Berry',
+  'Mập Nhí': 'Shy Little Shark',
+  'Mũ bucket hoa cúc': 'Daisy bucket hat',
+  'Mũ nồi họa sĩ': 'Artist beret',
+  'Băng đô tai mèo': 'Cat ear headband',
+  'Băng đô tai thỏ': 'Bunny ear headband',
+  'Mũ ếch xanh': 'Froggy hat',
+  'Vịt vàng đội đầu': 'Duck on the head',
+  'Mũ cao bồi': 'Cowboy hat',
+  'Mũ chong chóng': 'Propeller cap',
+  'Mũ ông già Noel': 'Santa hat',
+  'Mũ bánh kem': 'Cake hat',
+  'Nơ hồng khổng lồ': 'Giant pink bow',
+  'Nón quai thao': 'Quai thao hat',
+  'Kính pixel siêu ngầu': 'Pixel shades',
+  'Kính ngôi sao': 'Star glasses',
+  'Kính 3D rạp phim': '3D cinema glasses',
+  'Dưa leo đắp mắt': 'Cucumber eyes',
+  'Sticker dán má': 'Cheek stickers',
+  'Vòng ngọc trai': 'Pearl necklace',
+  'Khăn bandana': 'Bandana',
+  'Máy ảnh đeo cổ': 'Neck camera',
+  'Gối cổ đám mây': 'Cloud neck pillow',
+  'Vòng hoa đào': 'Peach blossom garland',
+  'Guitar sau lưng': 'Guitar on the back',
+  'Ba lô phản lực': 'Jetpack',
+  'Cánh rồng tím': 'Violet dragon wings',
+  'Ba lô gấu bông': 'Teddy backpack',
+  'Cầu vồng sau lưng': 'Rainbow behind you',
+  'Lightstick cổ vũ': 'Cheering lightstick',
+  'Điện thoại selfie': 'Selfie phone',
+  'Bánh mì Việt Nam': 'Vietnamese banh mi',
+  'Kẹo mút xoắn': 'Swirly lollipop',
+  'Bó hoa tươi': 'Fresh bouquet',
+  'Micro ngôi sao': 'Star microphone',
+  'Matcha đá': 'Iced green tea latte',
+  'Bánh dẻo xiên que': 'Sweet dumpling skewer',
+  'Vịt con': 'Duckling',
+  'Mèo con đeo chuông': 'Kitten with a bell',
+  'Rùa xanh': 'Green turtle',
+  'Nhím nâu': 'Brown hedgehog',
+  'Ốc sên hồng': 'Pink snail',
+  'Xương rồng nở hoa': 'Blooming cactus',
+  'Bơ béo': 'Avocado',
+  'Bánh mì bơ': 'Buttered toast',
+  'Cơm nắm': 'Rice ball',
+  'Trà sữa biết cười': 'Smiling boba',
+  'Bánh bao nóng': 'Steamed bun',
+  'Mây mưa nhỏ': 'Little rain cloud',
+  'Trăng ngủ gật': 'Sleepy moon',
+  'Sứa tím': 'Purple jellyfish',
+  'Hành tinh có vành': 'Ringed planet',
+  'Đĩa bay': 'Flying saucer',
+  'Cá voi phun nước': 'Spouting whale',
+  'Dơi tím': 'Purple bat',
+  'Chuồn chuồn ớt': 'Red dragonfly',
+  'Rồng con': 'Baby dragon',
+  'Sao băng ngũ sắc': 'Rainbow stars',
+  'Cánh hoa đào': 'Peach petals',
+  'Lá thu rơi': 'Autumn leaves',
+  'Đàn bướm': 'Butterflies',
+  'Mưa xu vàng': 'Gold coin rain',
+  'Dấu chân mèo': 'Paw prints',
+  'Khối chữ ABC': 'ABC blocks',
+  'Pháo giấy': 'Confetti',
+  'Lông vũ': 'Feathers',
+  'Mưa kẹo': 'Candy rain',
+  'Hệ hành tinh': 'Planet system',
+  'Mây bông': 'Fluffy clouds',
+  'Mưa rào': 'Shower',
+  'Trái tim pixel': 'Pixel hearts',
+  'Đèn trời': 'Sky lanterns',
+  'Donut bay': 'Flying donuts',
+  'Vòng lửa': 'Ring of fire',
+  'Cỏ bốn lá': 'Four-leaf clovers',
+  'Đàn cá màu': 'Colourful fish',
+  'Mưa hoa hồng': 'Rose rain',
+  'Quán cà phê mưa': 'Rainy café',
+  'Tiệm trà sữa': 'Bubble tea shop',
+  'Phố neon': 'Neon city',
+  'Góc học lo-fi': 'Lo-fi study corner',
+  'Sân thượng hoàng hôn': 'Sunset rooftop',
+  'Hoàng hôn retro': 'Retro sunset',
+  'Phòng game thùng': 'Arcade room',
+  'Đêm nhạc hội': 'Concert night',
+  'Cánh đồng tulip': 'Tulip field',
+  'Đồi oải hương': 'Lavender hills',
+  'Trời khinh khí cầu': 'Balloon sky',
+  'Vịnh Hạ Long': 'Ha Long Bay',
+  'Tết sum vầy': 'Tet at home',
+  'Phố đường tàu': 'Train street',
+  'Rừng nấm': 'Mushroom wood',
+  'Dã ngoại cuối tuần': 'Weekend picnic',
+  'Đêm Halloween': 'Halloween night',
+  'Giáng sinh ấm': 'Cosy Christmas',
+  'Tiệc hồ bơi': 'Pool party',
+  'Sân trường': 'School yard',
+  'Trạm mặt trăng': 'Moon base',
+  'Phố trà sữa': 'Boba street',
+  'Công viên hoa đào': 'Blossom park',
+  'Thành phố neon': 'Neon metropolis',
+  'Phòng lo-fi': 'Lo-fi room',
+  'Thế giới game thùng': 'Arcade world',
+  'Tour nhạc hội': 'Concert tour',
+  'Đồi dã ngoại': 'Picnic hill',
+  'Xứ sở cối xay gió': 'Windmill country',
+  'Vịnh đảo đá': 'Bay of islands',
+  'Đường hoa ngày Tết': 'Tet flower street',
+  'Đà Lạt mộng mơ': 'Dreamy Da Lat',
+  'Làng nấm': 'Mushroom village',
+  'Tiệm bánh ngọt': 'Sweet bakery',
+  'Phố ẩm thực': 'Street food lane',
+  'Đêm hội bí ngô': 'Pumpkin night',
+  'Làng Giáng sinh': 'Christmas village',
+  'Công viên nước': 'Water park',
+  'Trang vở học trò': 'School notebook',
+  'Thám hiểm mặt trăng': 'Moon expedition',
+  'Cuộc đua mười hai con giáp': 'Great zodiac race',
+  'Giấc mơ retro': 'Retro dream',
+  'Chuột nhanh trí, về đích đầu tiên trong mười hai con giáp.':
+      'A quick-witted rat, first of the twelve zodiac animals.',
+  'Trâu bền bỉ, mỗi ngày cày xong một trang từ mới.':
+      'A steady ox that ploughs one page of words a day.',
+  'Hổ con gầm thật to mỗi khi bạn trả lời đúng.':
+      'A tiger cub that roars at every right answer.',
+  'Mèo xám trắng, con giáp chỉ có ở Việt Nam.':
+      'A grey and white cat, a zodiac animal only Vietnam has.',
+  'Rồng vàng râu dài, mang may mắn đến từng bài học.':
+      'A long-whiskered golden dragon that brings luck to every lesson.',
+  'Rắn nhỏ cuộn tròn nghe bạn đọc từ mới.':
+      'A little snake that curls up to hear you read.',
+  'Ngựa bờm bay, chạy qua bài khó như gió.':
+      'A flowing mane that gallops through hard lessons.',
+  'Dê bông xù, dịu dàng và rất kiên nhẫn.':
+      'A fluffy goat, gentle and very patient.',
+  'Khỉ con nghịch ngợm nhưng nhớ từ siêu nhanh.':
+      'A cheeky monkey that learns words in no time.',
+  'Gà trống gọi bạn dậy học mỗi sáng.': 'A rooster that wakes you up to study.',
+  'Cún đốm trung thành, không bỏ lỡ ngày học nào.':
+      'A loyal spotted dog that never misses a day.',
+  'Heo hồng tròn trịa, ăn no rồi học bài.':
+      'A round pink pig: snack first, study after.',
+  'Yêu tinh lông xù cười nhe răng, quậy mà đáng yêu.':
+      'A fuzzy grinning goblin, naughty but adorable.',
+  'Gấu trúc đỏ đuôi vằn, học xong là ngủ trưa.':
+      'A ring-tailed red panda that naps after class.',
+  'Gấu mèo đeo mặt nạ, chuyên săn từ vựng ban đêm.':
+      'A masked raccoon that hunts words at night.',
+  'Rái cá ôm chặt vỏ sò, sống chậm mà vui.':
+      'An otter hugging its shell, slow and happy.',
+  'Hà mã lùn bóng bẩy, lúc nào cũng đòi thêm từ mới.':
+      'A shiny pygmy hippo that always wants more words.',
+  'Hải cẩu trắng tròn như viên mochi.': 'A white seal as round as mochi.',
+  'Hai má phồng căng vì cất đầy từ vựng.': 'Cheeks stuffed full of vocabulary.',
+  'Ngỗng trắng khó tính, bắt bạn học xong mới cho đi.':
+      'A bossy white goose that makes you finish first.',
+  'Bạn từ hành tinh khác, đang học tiếng Trái Đất.':
+      'A friend from another planet learning Earth languages.',
+  'Cây nấm biết đi, che mưa cho cả nhóm.':
+      'A walking mushroom that keeps everyone dry.',
+  'Bé dâu đội mũ lá, ngọt từ đầu đến chân.':
+      'A strawberry kid in a leafy cap, sweet all over.',
+  'Cá mập con mặc đồ bông, răng nhọn mà nhát.':
+      'A plushy baby shark, sharp teeth and shy heart.',
+  'Vành rộng, hoa cúc xinh, ra phố là chất.':
+      'Wide brim, little daisies, pure street style.',
+  'Đội lên là thấy mình rất nghệ.': 'Put it on and feel like an artist.',
+  'Hai tai hồng vểnh lên nghe bài.': 'Two pink ears perked up to listen.',
+  'Hai tai dài dựng đứng, đính thêm chiếc nơ đỏ.':
+      'Two tall ears with a little red bow.',
+  'Đôi mắt ếch trên đầu canh chừng từ khó.':
+      'Frog eyes on top, watching for hard words.',
+  'Chú vịt vàng quá giang mọi bài học.':
+      'A yellow duck that rides along to every lesson.',
+  'Phi ngựa qua miền viễn tây từ vựng.': 'Ride across the wild west of words.',
+  'Cánh quay tít, sắp bay tới nơi rồi.':
+      'Spinning so fast it is about to take off.',
+  'Đội vào là nghe tiếng chuông leng keng.':
+      'Put it on and hear the jingle bells.',
+  'Bánh kem dâu cắm nến, sinh nhật mỗi ngày.':
+      'Strawberry cream and a candle: a birthday every day.',
+  'Chiếc nơ to nhất tiệm, điệu hết phần người khác.':
+      'The biggest bow in the shop.',
+  'Nón ba tầm Kinh Bắc, tua rua đung đưa theo nhịp hát.':
+      'A wide northern folk hat with swaying tassels.',
+  'Trả lời đúng rồi, đeo kính vào thôi.': 'Nailed the answer? Shades on.',
+  'Nhìn đâu cũng thấy sân khấu.': 'Everything looks like a stage.',
+  'Một bên xanh, một bên đỏ, từ vựng nổi hẳn lên.':
+      'One blue, one red, and the words pop out.',
+  'Học xong rồi, thư giãn da mặt chút.': 'Done studying, time for a spa break.',
+  'Sao và tim lấp lánh trên hai má.':
+      'Sparkly stars and hearts on both cheeks.',
+  'Sang trọng nhẹ nhàng, hợp với mọi bộ đồ.':
+      'Softly elegant, goes with everything.',
+  'Quấn khăn caro, sẵn sàng phiêu lưu.':
+      'Checked bandana on, ready for adventure.',
+  'Thấy gì hay là chụp ngay thành từ mới.': 'See it, snap it, learn it.',
+  'Êm như mây, đọc sách cả chuyến bay.':
+      'Soft as a cloud for reading on the plane.',
+  'Kết từ hoa đào hoa mai đầu xuân.':
+      'Strung from the first pink and yellow blossoms of spring.',
+  'Đi đâu cũng có nhạc đệm cho bài học.': 'Background music for every lesson.',
+  'Lửa phụt hai bên, bay thẳng lên hạng cao.':
+      'Twin flames, straight up the ranking.',
+  'Đôi cánh oai phong của rồng cổ đại.':
+      'The mighty wings of an ancient dragon.',
+  'Gấu bông ôm lưng, đi học không cô đơn.':
+      'A teddy hugging your back, never alone.',
+  'Sau cơn mưa điểm thấp là cầu vồng điểm mười.':
+      'After a low score comes the rainbow.',
+  'Vẫy đèn cổ vũ cho chính mình.': 'Wave it and cheer for yourself.',
+  'Chụp một tấm khoe chuỗi ngày học.': 'Snap a photo of your streak.',
+  'Giòn rụm, đủ thịt, đủ rau, đủ năng lượng.':
+      'Crispy, fully loaded, full of energy.',
+  'Vị ngọt bảy màu cho giờ giải lao.': 'A rainbow-sweet break.',
+  'Tặng bạn vì hôm nay đã cố gắng.': 'For you, for trying hard today.',
+  'Đọc to từ mới như đang hát solo.': 'Say new words like a solo singer.',
+  'Vào Đấu trường là phải có tay cầm xịn.':
+      'No arena without a proper controller.',
+  'Xanh mát, tỉnh táo cả buổi chiều.': 'Cool, green and wide awake.',
+  'Ba viên dẻo thơm vị dâu, sữa và trà xanh.':
+      'Three chewy dumplings: strawberry, milk and green tea.',
+  'Lạch bạch theo sau, quạc quạc nhắc bài.':
+      'Waddles behind you and quacks reminders.',
+  'Đeo chuông vàng, ngồi canh bạn học.':
+      'A tiny golden bell keeps you company.',
+  'Chậm mà chắc, từng từ một.': 'Slow and steady, one word at a time.',
+  'Gai nhọn bên ngoài, mềm lòng bên trong.': 'Prickly outside, soft inside.',
+  'Mang cả ngôi nhà đi học cùng bạn.': 'Brings its whole house to class.',
+  'Ít nước, nhiều nắng, đầy kiên trì.':
+      'Little water, much sun, endless patience.',
+  'Chín đỏ vì vừa được khen.': 'Blushing after a compliment.',
+  'Béo ngậy năng lượng tốt.': 'Full of the good kind of fat.',
+  'Nóng giòn, thơm bơ buổi sáng.': 'Hot, crisp and buttery.',
+  'Cuộn rong biển, mang theo ăn trưa.': 'Wrapped in seaweed, ready for lunch.',
+  'Trân châu nhảy tưng tưng trong cốc.': 'Pearls bouncing in the cup.',
+  'Vừa ra lò, khói bay nghi ngút.': 'Fresh from the steamer.',
+  'Một mặt chín, một mặt vui.': 'Sunny side always up.',
+  'Tưới mát vốn từ của bạn.': 'Waters your vocabulary.',
+  'Thức cùng bạn đến từ cuối cùng.': 'Stays up with you to the last word.',
+  'Lơ lửng như đang bơi trong không khí.': 'Floats as if the air were water.',
+  'Một hành tinh nhỏ quay quanh bạn.': 'A tiny planet in your orbit.',
+  'Phi hành đoàn một người, tò mò cả thế giới.':
+      'A crew of one, curious about everything.',
+  'Bơi giữa trời, phun nước chào bạn.':
+      'Swims through the sky and waves with a spout.',
+  'Thích học bài buổi tối.': 'Prefers studying at night.',
+  'Bay thấp thì mưa, bay cao thì nắng.': 'Flies low for rain, high for sun.',
+  'Vừa nở từ trứng, đã muốn học bay.':
+      'Just hatched and already learning to fly.',
+  'Những ngôi sao nhiều màu rơi quanh bạn.':
+      'Colourful stars falling around you.',
+  'Cánh hồng bay như ngày đầu xuân.':
+      'Pink petals like the first day of spring.',
+  'Lá cam lá vàng chao trong gió.': 'Orange and yellow leaves on the wind.',
+  'Bướm nhiều màu lượn quanh.': 'Butterflies of every colour around you.',
+  'Xu xoay lấp lánh, nhìn thôi đã vui.': 'Spinning coins, a joy to look at.',
+  'Những dấu chân nhỏ bước lên trời.': 'Little paws walking up the sky.',
+  'Chữ cái bay lên, từ mới ghép lại.': 'Letters float up and turn into words.',
+  'Năng lượng tràn trề, chớp nháy liên tục.': 'Bursting, crackling energy.',
+  'Ăn mừng dù chỉ đúng một câu.': 'Celebrate even a single right answer.',
+  'Nhẹ như không, chao xuống thật chậm.': 'Light as air, drifting slowly down.',
+  'Kẹo gói giấy đủ vị rơi khắp nơi.': 'Wrapped sweets of every flavour.',
+  'Bạn là mặt trời của cả hệ.': 'You are the sun of this system.',
+  'Mây trắng mây hồng bồng bềnh.': 'White and pink clouds floating by.',
+  'Giọt nước mát rượi ngày hè.': 'Cool drops on a summer day.',
+  'Tỏa sáng mọi lúc, mọi góc nhìn.': 'Shine from every angle.',
+  'Thêm mạng như trong game điện tử.':
+      'Extra lives, just like in a video game.',
+  'Thả điều ước bay lên cao.': 'Let a wish rise into the night.',
+  'Vòng bánh ngọt xoay quanh bạn.': 'Sweet rings spinning around you.',
+  'Ngọn lửa chuỗi ngày cháy quanh chân.':
+      'Your streak flame burning at your feet.',
+  'Rải may mắn trước giờ thi.': 'A sprinkle of luck before the test.',
+  'Cá bơi trong không trung như thủy cung.': 'Fish swimming through the air.',
+  'Từng bông hồng dành tặng bạn.': 'Every rose is for you.',
+  'Cửa sổ mưa rơi, đèn dây ấm và bánh ngọt.':
+      'Rain on the window, warm lights and cake.',
+  'Hồng từ tường tới gạch, trân châu chờ sẵn.':
+      'Pink from wall to tile, pearls ready.',
+  'Nhà cao tầng sáng đèn dưới cơn mưa đêm.':
+      'Towers glowing under the night rain.',
+  'Đĩa than quay, mèo ngồi, ngoài trời mưa.':
+      'A record spinning, a cat, and rain outside.',
+  'Ngắm thành phố đổi màu lúc tan học.':
+      'Watch the city change colour after class.',
+  'Mặt trời sọc ngang và lưới sáng vô tận.':
+      'A striped sun over an endless glowing grid.',
+  'Máy game nhấp nháy xếp hàng dài.': 'Rows of blinking arcade machines.',
+  'Đèn sân khấu quét, cả biển lightstick vẫy theo.':
+      'Stage lights and a sea of lightsticks.',
+  'Cối xay gió quay giữa rừng hoa.': 'Windmills turning over the flowers.',
+  'Tím ngút mắt trong nắng chiều.': 'Purple as far as you can see.',
+  'Khinh khí cầu rực rỡ lơ lửng trên đồi.':
+      'Bright balloons drifting over the hills.',
+  'Thuyền buồm nâu giữa ngàn đảo đá.': 'Brown sails among a thousand islands.',
+  'Cây đào, bánh chưng và lân múa đầu xuân.':
+      'Peach blossom, banh chung and a lion dance.',
+  'Đoàn tàu sắc màu chạy sát hàng quán.':
+      'A colourful train right past the shops.',
+  'Nhà nấm đốm trắng dưới tán thông.':
+      'Spotted mushroom houses under the pines.',
+  'Khăn caro, dưa hấu và diều giấy.':
+      'A checked blanket, watermelon and a kite.',
+  'Lâu đài ma, bí ngô cười và bạn ma nhỏ.':
+      'A haunted house, pumpkins and a tiny ghost.',
+  'Cây thông sáng đèn bên đống quà.': 'A glowing tree beside the presents.',
+  'Phao hồng hạc, cầu trượt và nắng hè.':
+      'Flamingo floats, a slide and summer sun.',
+  'Xe buýt vàng vừa tới, trống sắp điểm.':
+      'The yellow bus is here, the bell is next.',
+  'Vẫy tay chào Trái Đất từ mặt trăng.': 'Wave at Earth from the Moon.',
+  'Đường trân châu nối các tiệm trà sữa.':
+      'A pearl road between bubble tea shops.',
+  'Cánh hoa rơi kín lối đi bên hồ.': 'Petals cover the path by the lake.',
+  'Xe bay lướt qua những tòa nhà rực sáng.':
+      'Flying cars pass the glowing towers.',
+  'Học chậm giữa đĩa than, sách và mưa.':
+      'Slow study among records, books and rain.',
+  'Nhặt xu, né bạn pixel, qua từng màn.':
+      'Grab coins, dodge pixel pals, clear levels.',
+  'Mỗi chặng là một sân khấu, pháo giấy bay.':
+      'A stage at every stop, confetti everywhere.',
+  'Khăn caro, bánh ngọt và bướm lượn.':
+      'Checked blankets, cakes and butterflies.',
+  'Đường làng chạy giữa luống tulip sọc màu.':
+      'A lane between striped tulip beds.',
+  'Chèo thuyền buồm nâu giữa đảo đá xanh.':
+      'Sail between green limestone islands.',
+  'Đào nở, pháo treo, lân múa dọc đường.':
+      'Blossoms, firecrackers and lion dances.',
+  'Đồi thông, oải hương, biệt thự trong sương.':
+      'Pine hills, lavender and villas in the mist.',
+  'Đom đóm dẫn lối qua những ngôi nhà nấm.':
+      'Fireflies light the way past mushroom homes.',
+  'Đi qua bánh sừng bò, bánh kem tới bánh sinh nhật.':
+      'From croissants to cream cake to birthday cake.',
+  'Phở nóng, bánh mì xe đẩy và lồng đèn.': 'Hot pho, food carts and lanterns.',
+  'Cho kẹo hay bị ghẹo suốt bảy chặng.': 'Trick or treat for seven stops.',
+  'Tuyết rơi trên cây thông, kẹo gậy và quà.':
+      'Snow on fir trees, candy canes and gifts.',
+  'Nhảy phao từ hồng hạc tới bánh vòng.': 'Hop from flamingo to ring to ring.',
+  'Vẽ trên giấy ô ly, có trường và xe buýt.':
+      'Drawn on squared paper, bus and school included.',
+  'Nhảy qua hố thiên thạch, cắm cờ ở đích.':
+      'Hop over craters and plant your flag.',
+  'Mười hai con vật đua nhau về đích.':
+      'Twelve animals race to the finish line.',
+  'Mặt trời sọc, cột đá trắng và cá heo.':
+      'A striped sun, white columns and dolphins.',
+  '12 con giáp: khởi hành': 'Zodiac: the start',
+  '12 con giáp: giữa đường': 'Zodiac: halfway',
+  '12 con giáp: về đích': 'Zodiac: the finish',
+  'Hội mê trà sữa': 'Bubble tea club',
+  'Chiều lo-fi': 'Lo-fi afternoon',
+  'Dân chơi phố đêm': 'City at night',
+  'Game thủ chính hiệu': 'True gamer',
+  'Ngày ra mắt': 'Debut day',
+  'Tết đoàn viên': 'Tet reunion',
+  'Cho kẹo hay bị ghẹo': 'Trick or treat',
+  'Giáng sinh an lành': 'Merry Christmas',
+  'Cuối tuần ngoài trời': 'Weekend outdoors',
+  'Thợ bánh ngọt': 'Pastry chef',
+  'Ăn sập vỉa hè': 'Street food tour',
+  'Mùa hè mát lạnh': 'Cool summer',
+  'Ngày tựu trường': 'Back to school',
+  'Đổ bộ mặt trăng': 'Moon landing',
+  'Hoài niệm retro': 'Retro nostalgia',
+  'Người làm vườn': 'The gardener',
+  'Cư dân rừng nấm': 'Mushroom folk',
+  'Truyền thuyết rồng': 'Dragon legend',
+  'Tiệc má hồng': 'Blushing tea party',
+  'Việt Nam muôn nẻo': 'Across Vietnam',
+
+  // Study zodiac quiz and sharing
+  'Chưa chia sẻ được ảnh. Hãy thử lại.':
+      'Could not share the picture. Please try again.',
+  'Đã chép link. Dán vào Zalo hay Messenger nhé!':
+      'Link copied. Paste it into any chat!',
+  'Đang tạo ảnh…': 'Making the picture…',
+  'Chia sẻ ảnh': 'Share picture',
+  'Chép link': 'Copy link',
+  'Tớ là con giáp học kiểu gì?': 'Which study animal am I?',
+  'Bạn là con giáp học kiểu gì?': 'Which study animal are you?',
+  'Chăm học': 'Diligent',
+  'Bền bỉ': 'Steady',
+  'Buồn ngủ': 'Sleepy',
+  'Còn cậu là con gì?': 'Which one are you?',
+  'Bạn của cậu là {0}: “{1}” Còn cậu thì sao?':
+      'Your friend is {0}: “{1}” How about you?',
+  '6 câu hỏi, 1 phút, bóc phốt nhẹ': '6 questions, 1 minute, a light roast',
+  'Trả lời thật lòng nhé. Không cần đăng ký.':
+      'Answer honestly. No account needed.',
+  'Xem tớ là con gì': 'Show me my animal',
+  'Tớ là {0}: “{1}” Còn cậu là con giáp học kiểu gì?':
+      'I am {0}: “{1}” Which study animal are you?',
+  'Điểm mạnh': 'Strength',
+  'Mẹo cho cậu': 'A tip for you',
+  'Hợp cạ': 'Best match',
+  'Khắc tinh': 'Nemesis',
+  'Gặp {0} ở cửa hàng': 'Meet {0} in the shop',
+  'Tạo tài khoản, nuôi thú cưng miễn phí':
+      'Create an account, raise a pet for free',
+  'Làm lại': 'Try again',
+  'Góc vui': 'Fun corner',
+  'Con giáp học kiểu gì?': 'Your study animal',
+  'Thử vui: bạn là con giáp học kiểu gì?':
+      'Just for fun: which study animal are you?',
+  'Chuông nhắc học bài vừa reo. Cậu…': 'Your study reminder just rang. You…',
+  'Bật dậy học liền, chuỗi ngày là mạng sống!':
+      'Jump up and study. The streak is life!',
+  'Ngủ thêm năm phút. Tỉnh dậy đã sáng hôm sau.':
+      'Nap five more minutes. Wake up the next morning.',
+  'Mở điện thoại để học, một tiếng sau vẫn lướt video.':
+      'Pick up the phone to study, still scrolling videos an hour later.',
+  'Rủ bạn học chung, rồi cả hai ngồi tám chuyện.':
+      'Invite a friend to study, then chat the whole time.',
+  'Gặp một từ khó nhằn, cậu…': 'You meet a tough word. You…',
+  'Chép ra giấy tới khi thuộc thì thôi.': 'Write it out until it sticks.',
+  'Bịa một câu vần thật buồn cười để nhớ.':
+      'Make up a silly rhyme to remember it.',
+  'Tức quá! Phải hạ gục nó bằng được.': 'Get annoyed. This word is going down.',
+  'Bỏ qua. Có duyên sẽ gặp lại.': 'Skip it. We will meet again if it is fate.',
+  'Mai kiểm tra rồi. Tối nay cậu…': 'The test is tomorrow. Tonight you…',
+  'Nhồi một đêm bằng cả tháng cộng lại.': 'Cram a whole month into one night.',
+  'Lập kế hoạch ôn thật đẹp, tô đủ năm màu.':
+      'Make a gorgeous study plan in five colours.',
+  'Bảo cả lớp “tớ chưa học gì” nhưng thuộc hết rồi.':
+      "Tell the class “I haven't studied” while knowing it all.",
+  'Ăn một bữa thật ngon lấy sức đã.': 'Have a really good meal first.',
+  'Vừa thua bạn thân trong đấu trường, cậu…':
+      'You just lost to your best friend in the arena. You…',
+  'Đấu lại! Đấu tới khi thắng mới thôi.':
+      'Rematch! Again and again until you win.',
+  'Khen bạn giỏi rồi rủ đi trà sữa.': 'Say well played and go for bubble tea.',
+  'Im lặng. Tuần sau bạn ấy sẽ biết tay.':
+      'Stay silent. Next week they will see.',
+  'Đổ tại mạng lag.': 'Blame the lag.',
+  'Trong nhóm chat lớp, cậu là người…':
+      'In the class group chat, you are the one who…',
+  'Khoe chuỗi ngày học lúc 5 giờ sáng.': 'Shows off a streak at 5 a.m.',
+  'Đọc hết tin nhắn nhưng chẳng bao giờ trả lời.':
+      'Reads everything and never replies.',
+  'Gửi mẹo lạ kèm ảnh chế.': 'Sends odd tips with memes.',
+  'Lập hẳn nhóm mới tên “Quyết tâm 9.0”.':
+      "Starts a new group called “Straight A's this time”.",
+  'Học xong một bài, cậu tự thưởng…': 'After one lesson you treat yourself to…',
+  'Thêm một bài nữa.': 'One more lesson.',
+  'Một ly trà sữa, thêm trân châu.': 'A bubble tea with extra pearls.',
+  'Bộ đồ mới cho thú cưng.': 'A new outfit for the pet.',
+  'Nghỉ xả hơi… một tháng.': 'A little break… of one month.',
+  'Học ít, mẹo nhiều': 'Few hours, many tricks',
+  'Dành 2 tiếng tìm mẹo để khỏi phải học 20 phút.':
+      'Spends 2 hours finding tricks to avoid 20 minutes of study.',
+  'Nhớ dai nhờ những câu vần không ai hiểu nổi.':
+      'Never forgets, thanks to rhymes nobody else understands.',
+  'Chụp đồ vật quanh bàn học, gắn mẹo của cậu vào từng từ.':
+      'Take photos of things on your desk and tie a trick to each word.',
+  'Máy cày từ vựng': 'The vocabulary tractor',
+  'Người ta nghỉ lễ, cậu nghỉ giữa hai bài học.':
+      'Others take holidays. You rest between two lessons.',
+  'Chậm mà chắc, từ nào vào đầu là ở lại luôn.':
+      'Slow but sure. Every word that enters stays.',
+  'Thỉnh thoảng đấu một trận cho vui, đừng cày mãi một mình.':
+      'Play a match now and then instead of grinding alone.',
+  'Học vì cay cú': 'Studies out of spite',
+  'Không ai thách thì không học. Thua một câu, thức cả đêm.':
+      'No dare, no study. One lost question, up all night.',
+  'Càng áp lực càng bùng nổ, không ngán đối thủ nào.':
+      'The more pressure the better. Fears no opponent.',
+  'Gửi link thách đấu cho người cậu muốn thắng nhất.':
+      'Send a challenge link to the person you most want to beat.',
+  'Vào app để ngắm thú cưng': 'Only here to admire the pet',
+  'Tủ đồ thú cưng 50 món, vốn từ 5 từ.': '50 pet outfits, 5 words learnt.',
+  'Mắt thẩm mỹ mười điểm, album lúc nào cũng xinh.':
+      'Perfect taste. The album always looks lovely.',
+  'Chúa tể kế hoạch': 'Lord of the study plan',
+  'Kế hoạch 10 trang, học được đúng trang bìa.':
+      'A 10-page plan, and only the cover got studied.',
+  'Mục tiêu to, rủ được cả hội cùng học.':
+      'Big goals that pull the whole group along.',
+  'Hôm nay chỉ cần 5 từ. Kế hoạch để mai viết tiếp.':
+      'Just 5 words today. The plan can wait until tomorrow.',
+  'Âm thầm học, âm thầm top 1': 'Studies quietly, tops the class quietly',
+  'Câu nói dối hay dùng nhất: “Tớ chưa học gì đâu”.':
+      "Favourite lie: “I haven't studied at all”.",
+  'Tập trung đáng sợ, không cần ai nhắc.':
+      'Frighteningly focused. Needs no reminders.',
+  'Khoe một lần đi, bạn bè cũng cần động lực mà.':
+      'Show off once. Your friends need the push.',
+  'Phi nước đại rồi mất hút': 'Gallops off, then vanishes',
+  'Học 3 ngày, nghỉ 30 ngày.': 'Studies 3 days, rests 30.',
+  'Lúc có hứng thì không ai đuổi kịp.': 'Impossible to catch when in the mood.',
+  'Nuôi chung thú cưng với một người bạn để khỏi bỏ cuộc.':
+      'Raise a pet with a friend so you do not give up.',
+  'Mở sách ra là buồn ngủ': 'Sleepy as soon as the book opens',
+  'Đếm từ vựng thay đếm cừu. Tới từ thứ 3 đã ngủ.':
+      'Counts words instead of sheep. Asleep by the third.',
+  'Bình tĩnh tuyệt đối, đi thi không run bao giờ.':
+      'Perfectly calm. Never nervous in a test.',
+  'Học lúc vừa thức dậy, đừng học trên giường.':
+      'Study right after waking up, not in bed.',
+  'Đa nhiệm nhưng không nhiệm nào xong': 'Many tasks, none finished',
+  'Mở 20 thẻ trình duyệt, thẻ học nằm cuối cùng.':
+      '20 browser tabs open, the lesson is the last one.',
+  'Bắt chước phát âm siêu nhanh, học qua video cực đỉnh.':
+      'Copies accents in a flash and learns brilliantly from videos.',
+  'Chơi đấu trường 60 giây: vừa đủ trước khi cậu chán.':
+      'Play the 60-second challenge: it ends before you get bored.',
+  'Chuỗi ngày học là danh dự': 'The streak is a matter of honour',
+  '5 giờ sáng học, 5 giờ 1 phút khoe.': 'Studies at 5:00 a.m., brags at 5:01.',
+  'Đều như đồng hồ, chưa từng để tắt lửa.':
+      'Regular as a clock. The flame has never gone out.',
+  'Kéo thêm một người bạn dậy sớm cùng cậu.':
+      'Get a friend to rise early with you.',
+  'Bạn đâu tớ đó': 'Wherever friends go',
+  'Bạn học thì học. Bạn nghỉ thì nghỉ trước cả bạn.':
+      'Studies when friends study. Quits before they do.',
+  'Học nhóm vui nhất hội, chẳng bỏ ai lại phía sau.':
+      'The best study buddy. Leaves nobody behind.',
+  'Rủ cả lớp vào đại chiến, cậu sẽ học hăng gấp đôi.':
+      'Bring your class into the class battle and you will study twice as hard.',
+  'Học 5 phút, ăn mừng 5 tiếng': 'Studies 5 minutes, celebrates 5 hours',
+  'Thuộc 5 từ, tự thưởng 2 ly trà sữa.':
+      '5 words learnt, 2 bubble teas earned.',
+  'Vui vẻ bền bỉ, học kiểu gì cũng thấy đáng yêu.':
+      'Always cheerful. Makes any lesson adorable.',
+  'Săn ảnh đồ ăn: món nào chụp được là từ đó thuộc luôn.':
+      'Hunt for food photos: every dish you snap is a word you keep.',
+
+  // Challenge by link
+  '{0} giấu tên': 'Anonymous {0}',
+  'Gấu Trúc': 'Panda',
+  'Cánh Cụt': 'Penguin',
+  'Sóc Nâu': 'Squirrel',
+  'Cá Heo': 'Dolphin',
+  'Đà Điểu': 'Ostrich',
+  'Nhím Con': 'Hedgehog',
+  'Lười Ơi': 'Sloth',
+  'Hươu Cao Cổ': 'Giraffe',
+  'Bạch Tuộc': 'Octopus',
+  'Tê Giác': 'Rhino',
+  'Vẹt Xanh': 'Parrot',
+  'Tớ được': 'I scored',
+  'Cậu dám không?': 'Do you dare?',
+  'mở link là chơi luôn': 'open the link and play',
+  'Đã giữ điểm thách đấu cho tài khoản của bạn.':
+      'Your challenge score is now on your account.',
+  'Chào bạn mới! Điểm đã được giữ, Hamster Má Phính đang đợi trong tủ thú cưng.':
+      'Welcome! Your score is saved, and Chubby Hamster is waiting in your pet wardrobe.',
+  'Thách đấu 60 giây': '60-second challenge',
+  'Chơi trước để lấy điểm khoe nào!': 'Play first to set a score to beat!',
+  '{0} chưa chơi xong. Quay lại sau một chút nhé!':
+      '{0} has not finished playing. Come back in a moment!',
+  '{0} được {1} điểm. Cậu dám không?': '{0} scored {1} points. Do you dare?',
+  'Link này đã hết hạn sau 7 ngày.': 'This link expired after 7 days.',
+  'Đang chuẩn bị…': 'Getting ready…',
+  'Bắt đầu 60 giây': 'Start the 60 seconds',
+  'Không cần đăng ký. Bạn sẽ hiện với một cái tên ngẫu nhiên.':
+      'No account needed. You appear under a random name.',
+  'Điểm của bạn đã sẵn sàng. Gửi link cho bạn bè đi!':
+      'Your score is set. Send the link to your friends!',
+  'Cậu vượt {0} {1} điểm!': 'You beat {0} by {1} points!',
+  'Bằng điểm {0} luôn!': 'A tie with {0}!',
+  'Còn kém {0} {1} điểm.': '{1} points behind {0}.',
+  'Đúng {0}/{1} câu': '{0}/{1} correct',
+  'Đăng ký miễn phí để giữ điểm này và nhận bé Hamster Má Phính về nuôi.':
+      'Sign up for free to keep this score and adopt Chubby Hamster.',
+  'Giữ điểm và nhận thú cưng': 'Keep my score and get the pet',
+  'Kết bạn với {0}': 'Add {0} as a friend',
+  'Tạo link của tớ': 'Make my own link',
+  'Tớ được {0} điểm, cậu dám không? 60 giây, mở link là chơi luôn.':
+      'I scored {0} points. Do you dare? 60 seconds, open the link and play.',
+  'Bảng điểm của link này': 'Scores on this link',
+  '{0} (bạn)': '{0} (you)',
+  'Bạn đang đứng thứ {0}.': 'You are number {0}.',
+  'Xem kết quả': 'See the result',
+  'Thách đấu bằng link': 'Challenge by link',
+  'Chơi 60 giây, gửi link qua Zalo hay Messenger. Bạn bè mở link là chơi luôn, không cần tài khoản.':
+      'Play for 60 seconds and send the link in any chat. Friends open it and play right away, no account needed.',
+  'Mỗi bạn mới đăng ký từ link của bạn: bạn nhận 50 xu, bạn ấy nhận một thú cưng. Ai có link cũng thấy tên hiển thị và thú cưng của bạn.':
+      'For each new person who signs up from your link you get 50 coins and they get a pet. Anyone with the link sees your display name and your pet.',
+  'Tạo thử thách mới': 'Make a new challenge',
+  'Link gần đây': 'Recent links',
+  'Bạn chưa chơi link này': 'You have not played this link yet',
+  '{0} lượt chơi · đã hết hạn': '{0} plays · expired',
+  '{0} lượt chơi': '{0} plays',
+  'Không tìm thấy thử thách này.': 'This challenge does not exist.',
+  'Chủ link chưa chơi xong. Quay lại sau nhé!':
+      'The owner has not finished playing. Come back later!',
+  'Link này đã đủ 300 lượt chơi.': 'This link has reached 300 plays.',
+  'Mỗi ngày tạo tối đa 10 link. Mai quay lại nhé!':
+      'You can make 10 links a day. Come back tomorrow!',
+  'Tài khoản này đã có điểm ở link này.':
+      'This account already has a score on this link.',
+  'Đã có {0} lượt chơi link của bạn. Xem ai điểm cao hơn nhé!':
+      'Your link has been played {0} times. See who scored higher!',
+  'Có người nhận lời thách đấu!': 'Someone took your challenge!',
+  'Mời được một bạn mới': 'Invited a new friend',
+
+  // Word cards
+  'từ ảnh tớ chụp': 'from my own photo',
+  'Thẻ ảnh': 'Photo card',
+  'Biến ảnh bạn chụp thành thẻ dán xinh: có từ, phiên âm, nghĩa và thú cưng của bạn đứng cạnh.':
+      'Turn a photo you took into a cute sticker card with the word, its sound, its meaning and your pet beside it.',
+  'Chọn ảnh trong album': 'Choose a photo from the album',
+  'Chụp ảnh mới': 'Take a new photo',
+  'Ảnh này chưa mở được hoặc chưa có từ nào.':
+      'This photo cannot be opened or has no words yet.',
+  'Chọn ảnh khác': 'Choose another photo',
+  'Ảnh chỉ rời máy khi bạn bấm chia sẻ.':
+      'The photo leaves this device only when you press share.',
+  'Chọn từ': 'Choose a word',
+  'Màu thẻ': 'Card colour',
+  'Màu {0}': 'Colour {0}',
+  'Hiện cả ảnh': 'Show the whole photo',
+  'Cắt sát món đồ': 'Crop to the object',
+  'Làm thẻ khoe bạn bè': 'Make a card to share',
+
+  // Shared pet
+  'Trứng': 'Egg',
+  'Sơ sinh': 'Newborn',
+  'Nhí': 'Little one',
+  'Choai choai': 'Teen',
+  'Trưởng thành': 'Grown-up',
+  'Hứ, dỗi rồi!': 'Hmph, sulking!',
+  '{0} & {1} nuôi chung': '{0} & {1} are raising',
+  'Đang dỗi vì thiếu một người!': 'Sulking because one of us is missing!',
+  '{0} ngày cùng học': '{0} days of studying together',
+  'nuôi chung không?': 'want to raise one too?',
+  'Nuôi chung thú cưng': 'Shared pet',
+  '{0} ngày cùng học. Bé đã trưởng thành!': '{0} days together. All grown up!',
+  'Cùng học thêm {0} ngày nữa là trứng nở.':
+      'Study together {0} more days and the egg hatches.',
+  'Cùng học thêm {0} ngày nữa để thành {1}.':
+      '{0} more days together until it becomes: {1}.',
+  'Hôm nay bé no rồi. Mai gặp lại!': 'Fully fed today. See you tomorrow!',
+  '{0} đang dỗi. Hai bạn cùng học hôm nay là bé vui lại.':
+      '{0} is sulking. Study together today to cheer it up.',
+  'Bé chỉ lớn khi cả hai cùng học trong ngày.':
+      'It only grows on days when you both study.',
+  'Vào học một bài': 'Study a lesson',
+  'Gọi {0} vào học': 'Call {0} to study',
+  'Đã nhắn bạn ấy.': 'Message sent.',
+  'Quà mỗi lần bé lớn': 'Rewards for growing up',
+  'Tụi tớ đang nuôi chung {0} trên Deery Vocab!':
+      'We are raising {0} together on Deery Vocab!',
+  'Khoe bé': 'Show it off',
+  'Ngừng nuôi chung': 'Stop raising together',
+  'Ngừng nuôi {0}?': 'Stop raising {0}?',
+  'Bé sẽ rời đi với cả hai bạn và không quay lại được. Xu đã nhận vẫn giữ nguyên.':
+      'The pet leaves you both and cannot come back. Coins you received stay yours.',
+  'Ngừng nuôi': 'Stop',
+  'Đã học': 'Studied',
+  'Chưa học': 'Not yet',
+  '{0}: {1} ngày': '{0}: {1} days',
+  'Nhận {0}': 'Get {0}',
+  'Bạn nhận {0} xu vàng.': 'You received {0} coins.',
+  '{0} rủ bạn cùng nuôi “{1}”.': '{0} invites you to raise “{1}” together.',
+  'Nuôi luôn': "Let's do it",
+  'Đang chờ {0} nhận lời nuôi “{1}”.': 'Waiting for {0} to say yes to “{1}”.',
+  'Rút lời mời': 'Take back the invitation',
+  'Bạn cần kết bạn trước đã.': 'You need a friend first.',
+  '1. Chọn bạn thân': '1. Choose a friend',
+  'Ví dụ: Bơ, Mochi, Trà Sữa': 'For example: Mochi, Peanut, Coco',
+  'Tên chỉ gồm chữ và số, tối đa 16 ký tự.':
+      'Names use letters and digits, 16 at most.',
+  'Mỗi người chỉ nuôi chung một bé cùng lúc.':
+      'One shared pet per person at a time.',
+  'Bạn ấy đang nuôi chung với người khác rồi.':
+      'Your friend already shares a pet with someone.',
+  'Lời mời này không còn nữa.': 'This invitation is gone.',
+  'Hôm nay bạn đã gọi bạn ấy rồi.': 'You already called your friend today.',
+  'Phần quà này chưa sẵn sàng.': 'This reward is not ready yet.',
+  '{0} đang dỗi rồi!': '{0} is sulking!',
+  '{0} rủ bạn cùng nuôi một quả trứng.':
+      '{0} invites you to raise an egg together.',
+  '{0} đã nhận lời. Cùng học để trứng nở nhé.':
+      '{0} said yes. Study together to hatch the egg.',
+  '{0} đang đợi bạn': '{0} is waiting for you',
+  '{0} nhắn: vào học một bài cho bé lớn nào!':
+      '{0} says: come and study so our pet can grow!',
+  'Thú cưng chung đạt {0} ngày': 'Shared pet reached {0} days',
+  '{0} mới ăn một nửa': '{0} is only half fed',
+  '{0} đã học hôm nay. Còn bạn nữa là bé lớn thêm một ngày.':
+      '{0} studied today. Your turn, and our pet grows by a day.',
+  'Hôm qua hai bạn chưa cùng học. Học một bài để dỗ bé nhé.':
+      'You two did not study together yesterday. One lesson will cheer it up.',
+  'Lời mời nuôi chung thú cưng': 'Invitation to raise a pet',
+  'Hai bạn đã có thú cưng chung!': 'You two have a shared pet!',
+
+  // Shared pet
+  '2. Đặt tên cho bé': '2. Give it a name',
+  'Rủ một người bạn thân ấp chung quả trứng. Cùng học đủ 3 ngày thì hai bạn cùng đập, bên trong là bé nào chỉ trứng mới biết. Một người bỏ thì bé dỗi cả hai.':
+      'Invite a close friend to look after an egg with you. After 3 days of studying together you both crack it open, and only the egg knows who is inside. If one of you skips, it sulks at both.',
+  'Rắc... rắc...': 'Crack... crack...',
+  '{0} là {1}!': '{0} is a {1}!',
+  'Đón bé về': 'Welcome it home',
+  'Trứng rung rinh rồi, cả hai cùng đập nhé!':
+      'The egg is wobbling. Both of you, crack it!',
+  'Ai đang ở trong trứng?': 'Who is inside the egg?',
+  'Đủ {0} ngày cùng học thì hai bạn cùng đập trứng.':
+      'After {0} days of studying together you both crack the egg.',
+  'Bạn đã đập. Chờ {0} đập nữa là nở! Quá một ngày thì bạn tự đập tiếp được.':
+      'You hit it. It opens when {0} hits it too! After a day you can finish it alone.',
+  '{0} đã đập rồi, còn bạn thôi!': '{0} already hit it. Your turn!',
+  'Đập tiếp': 'Hit again',
+  'Đập trứng': 'Crack the egg',
+  'Hôm nay bé đẻ vàng!': 'It laid gold today!',
+  'Hôm nay bé chưa đẻ vàng. Mai thử lại nhé!':
+      'No gold today. Try again tomorrow!',
+  'Hôm nay cùng học, bé có {0}% đẻ vàng.':
+      'Study together today for a {0}% chance of gold.',
+  'Mỗi lần đẻ, mỗi bạn được {0} xu. Bé càng hiếm và càng lớn thì càng hay đẻ.':
+      'Each time, you both get {0} coins. Rarer and bigger pets lay more often.',
+  'Nhặt {0} xu vàng': 'Pick up {0} coins',
+  'Trứng chưa nở được. Cùng học thêm nhé.':
+      'The egg is not ready. Study together a bit more.',
+  'Trứng nở rồi!': 'The egg hatched!',
+  '{0} đang đợi bạn vào xem mặt.': '{0} is waiting to meet you.',
+  '{0} đã đập trứng': '{0} hit the egg',
+  'Đến lượt bạn đập để trứng nở.': 'Your turn to hit it so it opens.',
+  'Vàng của thú cưng chung': 'Gold from the shared pet',
+
+  // Daily hunt
+  'Mê': 'Love it',
+  'Cười xỉu': 'So funny',
+  'Ghê thật': 'Wow',
+  'Đỉnh': 'Cool',
+  'Săn từ mỗi ngày': 'Daily word hunt',
+  'Hôm nay hãy chụp': 'Today, photograph',
+  'Hôm qua cả nhà chụp': 'Yesterday everybody looked for',
+  'Đã đăng cho bạn bè xem. Bạn nhận 5 xu vàng.':
+      'Your friends can see it now. You received 5 coins.',
+  'Gỡ ảnh này?': 'Remove this photo?',
+  'Ảnh bị xóa khỏi máy chủ ngay. Ảnh của bạn bè cũng đóng lại đến khi bạn đăng ảnh khác.':
+      "The photo is deleted from the server right away. Your friends' photos close again until you post another one.",
+  'Gỡ ảnh': 'Remove photo',
+  'Báo cáo ảnh này?': 'Report this photo?',
+  'Bạn sẽ không thấy ảnh này nữa. Nếu nhiều người báo cáo, ảnh bị ẩn với tất cả. {0} không biết ai đã báo cáo.':
+      'You will not see this photo again. If several people report it, it is hidden for everybody. {0} will not know who reported it.',
+  'Báo cáo': 'Report',
+  'Hôm qua bạn chưa đăng nên không xem được ảnh bạn bè.':
+      "You did not post yesterday, so your friends' photos stay closed.",
+  'Chưa có bạn nào đăng. Rủ bạn bè săn cùng nhé!':
+      'No friend has posted yet. Invite them to hunt with you!',
+  'Bạn bè săn được gì?': 'What did your friends find?',
+  'Chụp ảnh': 'Take a photo',
+  'Chọn từ album': 'Choose from album',
+  'Từ cho ảnh này': 'Word for this photo',
+  'Nghĩa (không bắt buộc)': 'Meaning (optional)',
+  'Chỉ bạn bè đã đăng ảnh hôm nay mới xem được, trong 2 ngày. Nhớ đừng để lộ mặt người khác hay địa chỉ nhé.':
+      "Only friends who also posted today can see it, for 2 days. Avoid showing other people's faces or an address.",
+  'Đang đăng...': 'Posting...',
+  'Đăng cho bạn bè': 'Post for my friends',
+  'Chưa bạn nào đăng. Bạn mở hàng nhé!': 'Nobody has posted yet. Be the first!',
+  '{0} bạn đã đăng. Đăng ảnh của bạn để mở khóa!':
+      '{0} friends have posted. Post yours to unlock them!',
+  'Ảnh của bạn': 'Your photo',
+  'Từ này không dùng được. Hãy viết ngắn gọn, không ký tự lạ.':
+      'This word cannot be used. Keep it short, without unusual characters.',
+  'Ảnh chưa tải lên xong. Vui lòng thử lại.':
+      'The photo has not finished uploading. Please try again.',
+  'Hôm nay bạn đã đăng ảnh rồi.': 'You already posted a photo today.',
+  'Ảnh này không còn nữa.': 'This photo is gone.',
+  'Ảnh của bạn có người thích!': 'Somebody likes your photo!',
+  '{0} vừa dán sticker lên ảnh săn từ của bạn.':
+      '{0} put a sticker on your hunt photo.',
+  'Săn từ hôm nay': 'Word hunt of the day',
+
+  // Class battle
+  'Chọn một ảnh trong tất cả ảnh hoặc lọc theo Album.':
+      'Choose one photo from all photos or filter by album.',
+  'Đại chiến lớp': 'Class battle',
+  'Vô địch tuần trước': "Last week's champion",
+  'Đang tập hợp đội hình': 'Gathering the team',
+  'Đang hạng {0}': 'Currently ranked {0}',
+  'Mã vào lớp: {0}': 'Class code: {0}',
+  'lớp cậu dám đua không?': 'does your class dare to race?',
+  'Vào lớp {0}?': 'Join class {0}?',
+  'Vào lớp': 'Join',
+  'Rời lớp {0}?': 'Leave class {0}?',
+  'Rời lớp': 'Leave the class',
+  'Báo cáo tên lớp {0}?': 'Report the class name {0}?',
+  'Dùng khi tên lớp hoặc tên trường thô tục, giả mạo. Nhiều người báo cáo thì lớp bị ẩn khỏi bảng.':
+      'Use this for rude or fake class and school names. When several people report it, the class disappears from the board.',
+  'Cảm ơn bạn đã báo cáo.': 'Thank you for reporting.',
+  'Rủ cả lớp vào học. Mỗi từ học được đều cộng điểm cho lớp, tối đa 30 từ một ngày mỗi bạn. Chủ nhật chốt sổ, lớp vô địch có khung vàng và nền riêng.':
+      'Bring your whole class. Every word studied scores for the class, 30 a day per person at most. The week ends on Sunday, and the winners get a golden frame and their own background.',
+  'Tìm lớp': 'Find the class',
+  'Tạo lớp mới': 'Create a class',
+  'Tên trường': 'School name',
+  'Hạng': 'Rank',
+  'Điểm': 'Points',
+  'Ngày còn lại': 'Days left',
+  'Cần thêm {0} bạn nữa để lớp được xếp hạng.':
+      '{0} more members needed to be ranked.',
+  'Điểm là trung bình của cả lớp nên ai học cũng quý.':
+      'The score is the class average, so everybody counts.',
+  'Rủ cả lớp vào': 'Invite my class',
+  'Vào lớp {0} đua điểm trên Deery Vocab với tớ! Mã lớp: {1}':
+      'Join class {0} on Deery Vocab with me! Class code: {1}',
+  'Thành viên ({0})': 'Members ({0})',
+  'Học để ghi điểm': 'Study to score',
+  'Bục vinh quang tuần trước': "Last week's podium",
+  'Bảng xếp hạng tuần này': "This week's ranking",
+  'Chưa lớp nào ghi điểm. Lớp bạn mở màn nhé!':
+      'No class has scored yet. Be the first!',
+  'Tên lớp hoặc tên trường không hợp lệ.':
+      'This class or school name cannot be used.',
+  'Bạn đang ở trong một lớp rồi.': 'You are already in a class.',
+  'Không tìm thấy lớp với mã này.': 'No class has this code.',
+  'Lớp này đã đủ 60 người.': 'This class already has 60 people.',
+  'Lớp {0} đứng hạng {1}!': 'Class {0} finished in place {1}!',
+  'Quà tuần đã vào tài khoản của bạn.': 'Your weekly prize is in your account.',
+  'Giải Đại chiến lớp': 'Class battle prize',
+  'Quà lớp vô địch': 'Champion class prize',
+  'Nhận từ Đại chiến lớp': 'Win it in the class battle',
+  'Sân vô địch': 'Champion stage',
+  'Chỉ dành cho lớp thắng Đại chiến lớp.':
+      'Only for the class that wins the class battle.',
+
+  // Monthly recap
+  'tháng của cậu thế nào?': 'how was your month?',
+  'Tớ đã học': 'I learned',
+  '{0} bài học': '{0} lessons',
+  'Đỉnh nhất là ngày {0}/{1}: {2} từ!': 'Best day: {0}/{1} with {2} words!',
+  'Chăm chỉ được': 'Days I showed up',
+  'Siêu nhân có thật, và đang học từ vựng.':
+      'Superheroes exist, and they study vocabulary.',
+  'Đều như vắt chanh, chỉ thiếu chút đường.':
+      'Steady as a clock, with a few naps.',
+  'Ít nhưng chất. Tháng sau tính tiếp!': 'Few but mighty. More next month!',
+  'Thứ tớ chụp nhiều nhất': 'What I photographed most',
+  'có mặt trong {0} trên {1} ảnh': 'in {0} of {1} photos',
+  'Đối thủ tớ hay thua nhất': 'The rival who beats me most',
+  'Thua {0} trận, chưa gỡ được trận nào. Đợi đấy!':
+      'Lost {0}, won none. Just wait!',
+  'Thua {0}, thắng {1}. Tháng sau đòi lại hết!':
+      'Lost {0}, won {1}. Next month is mine!',
+  'Đấu với bạn bè': 'Against friends',
+  '{0} trận thắng': '{0} wins',
+  'Chưa thua ai lần nào. Ai dám?': 'Still unbeaten. Who dares?',
+  'Cả tháng gói lại': 'The whole month',
+  '{0} xu': '{0} coins',
+  'Từ đã học': 'Words learned',
+  'Bài học': 'Lessons',
+  'Ngày học': 'Study days',
+  'Đấu bạn bè': 'Friend matches',
+  '{0} thắng, {1} thua': '{0} won, {1} lost',
+  'Lần săn từ': 'Word hunts',
+  'Xu là quà học tập, tự tay kiếm hết đấy.':
+      'Coins from studying, all earned by me.',
+  'Tổng kết tháng': 'Monthly recap',
+  'Tháng trước': 'Previous month',
+  'Tháng sau': 'Next month',
+  'Tháng này còn trống. Học một bài để có chuyện kể nhé!':
+      'This month is still empty. Study a lesson to start the story!',
+  'Hình trước': 'Previous picture',
+  'Hình sau': 'Next picture',
+  'Tháng {0} của tớ trên Deery Vocab': 'My month {0} on Deery Vocab',
+  'Chỉ xem được 12 tháng gần đây.': 'Only the last 12 months are available.',
+
+  // Profile picture
+  'Ảnh đại diện': 'Profile picture',
+  'Đổi ảnh đại diện': 'Change profile picture',
+  'Đã đổi ảnh đại diện.': 'Profile picture changed.',
+  'Ảnh mặc định': 'Default picture',
+  'Ảnh từ tài khoản của bạn': 'Picture of your account',
+  'Về ảnh mặc định': 'Back to the default picture',
+  'Dùng ảnh Google / Facebook': 'Use my Google / Facebook picture',
+  'Chọn bé bạn thích': 'Choose the one you like',
+
+  // Profile picture
+  'Có sẵn cho mọi người': 'Free for everybody',
+  'Mua ở Cửa hàng': 'Buy it in the shop',
+  'Nhận trong Hành trình': 'Earn it in the journey',
+  'Quà của Đại chiến lớp': 'Class battle prize',
+  'Quà khi vào từ link thách đấu': 'Gift for joining through a challenge link',
+  'Đến Cửa hàng': 'Go to the shop',
+  'Xem Hành trình': 'See the journey',
+  'Đi lấy ngay': 'Go and get it',
+  'Của bạn': 'Yours',
+  'Độc quyền trong Hành trình': 'Only in the journey',
+  'Chưa sở hữu': 'Not owned yet',
+  '{0}, chưa sở hữu': '{0}, not owned yet',
+
+  // Longer journey with avatars
+  'Capy Mầm Non': 'Sprout Capy',
+  'Chiếc lá đầu tiên của hành trình.': 'The first leaf of the journey.',
+  'Miu Đầu Bếp': 'Chef Miu',
+  'Món ngon là món được nấu lại nhiều lần.':
+      'Good dishes are cooked many times over.',
+  'Ếch Áo Mưa': 'Raincoat Frog',
+  'Mưa hay nắng cũng không nghỉ học.': 'Rain or shine, never a day off.',
+  'Cáo Thám Tử': 'Detective Fox',
+  'Không từ nào trốn được chiếc kính lúp này.':
+      'No word can hide from this magnifying glass.',
+  'Shibo Hải Tặc': 'Pirate Shibo',
+  'Kho báu thuộc về người nhanh tay.': 'Treasure belongs to the quick.',
+  'Gấu Trúc Ninja': 'Ninja Panda',
+  'Mười câu, mười lần trúng đích.': 'Ten questions, ten hits.',
+  'Cú Phù Thủy': 'Wizard Owl',
+  'Sáu mươi ngày luyện một câu thần chú.': 'Sixty days to master one spell.',
+  'Thỏ Idol': 'Idol Bunny',
+  'Ngôi sao của sân khấu ngàn sao.': 'The star of the thousand-star stage.',
+  'Cánh Cụt Phi Hành Gia': 'Astronaut Penguin',
+  'Trả lời nhanh như ánh sáng.': 'Answers at the speed of light.',
+  'Kỳ Lân Thiên Thần': 'Angel Unicorn',
+  'Chỉ hạ cánh ở trạm không gian xa nhất.':
+      'Lands only at the farthest space station.',
+  'Rồng Con Đế Vương': 'Little Dragon King',
+  'Thức dậy khi ngọn lửa cháy đủ trăm ngày.':
+      'Wakes when the flame has burned a hundred days.',
+  'Deery Cầu Vồng': 'Rainbow Deery',
+  'Phần thưởng cuối cùng của cả hành trình.':
+      'The last reward of the whole journey.',
+  'Nấu lại món ngon': 'Cook it again',
+  'Mưa nắng vẫn học': 'Rain or shine',
+  'Nhanh tay đoạt báu': 'Quick hands, full chest',
+  'Vụ án bốn mươi bức ảnh': 'The case of forty photos',
+  'Mười nhát không trượt': 'Ten strikes, no miss',
+  'Sáu mươi trang bùa chú': 'Sixty pages of spells',
+  'Tập đi tập lại': 'Rehearse, repeat',
+  'Tám trăm tràng pháo tay': 'Eight hundred cheers',
+  'Lịch diễn kín chỗ': 'Fully booked',
+  'Sân khấu ngàn sao': 'Stage of a thousand stars',
+  'Nhiên liệu từ vựng': 'Word fuel',
+  'Vượt mưa sao băng': 'Through the meteor shower',
+  'Bản đồ các vì sao': 'Map of the stars',
+  'Tốc độ ánh sáng': 'Speed of light',
+  'Trạm không gian': 'Space station',
+  'Hai trăm bậc cầu vồng': 'Two hundred rainbow steps',
+  'Kho báu năm nghìn từ': 'Treasure of five thousand words',
+  'Ba nghìn viên ngọc': 'Three thousand gems',
+  'Lửa rồng trăm ngày': 'Hundred-day dragon fire',
+  'Cung điện cầu vồng': 'Rainbow palace',
+  'Đèn sân khấu đã bật. Luyện nhiều rồi, giờ là lúc tỏa sáng.':
+      'The stage lights are on. After all that practice, it is time to shine.',
+  'Mỗi từ mới là một giọt nhiên liệu bay tới các vì sao.':
+      'Every new word is a drop of fuel on the way to the stars.',
+  'Cuối cầu vồng là phần thưởng quý nhất của cả hành trình.':
+      'At the end of the rainbow waits the rarest reward of the journey.',
+  'Nhận thưởng {0} chặng bất kỳ trong chương.':
+      'Collect the rewards of any {0} stops in the chapter.',
+  'Dễ': 'Easy',
+  'Vừa sức': 'Medium',
+  'Khó': 'Hard',
+  'Rất khó': 'Very hard',
+  'Tặng avatar {0}': 'Gives the {0} avatar',
+  'Kèm theo: {0}': 'Comes with: {0}',
+  'Dùng làm avatar': 'Use as avatar',
+  'Tuần này bạn đã nhận rất nhiều xu thưởng thêm, nên nhiệm vụ còn {0}% xu tới thứ Hai. Xu từ bài học và quà trong rương vẫn đủ.':
+      'You collected a lot of extra coins this week, so quests pay {0}% of their coins until Monday. Lesson coins and chest items stay in full.',
+  'Bạn chưa có avatar này.': 'You do not have this avatar yet.',
+  'Hai bạn đã cược 3 trận trong 7 ngày. Vẫn có thể đấu vui không cược.':
+      'You two have staked 3 matches in 7 days. You can still play for fun.',
+
+  // Scan limit
+  'Bạn đã dùng hết lượt quét hôm nay. Mai quét tiếp nhé!':
+      'You have used all your scans for today. Come back tomorrow!',
+
+  // Feedback to the publisher
+  'Góp ý và báo lỗi': 'Feedback and bug reports',
+  'Đăng nhập để gửi cho nhà phát hành': 'Sign in to write to the publisher',
+  'Gửi thẳng tới nhà phát hành': 'Goes straight to the publisher',
+  'Đã gửi tới nhà phát hành. Cảm ơn bạn nhiều nhé!':
+      'Sent to the publisher. Thank you so much!',
+  'Báo lỗi': 'Report a bug',
+  'Góp ý': 'Share an idea',
+  'Gửi': 'Send',
+  'Hãy viết ít nhất {0} ký tự.': 'Please write at least {0} characters.',
+  'Bạn đang làm gì thì gặp lỗi? Màn hình hiện ra sao?':
+      'What were you doing? What did the screen show?',
+  'Bạn muốn app có thêm hoặc đổi điều gì?': 'What should we add or change?',
+  'Gửi kèm tên người dùng, email tài khoản và phiên bản app để nhà phát hành trả lời bạn.':
+      'Your username, account email and app version are sent along so the publisher can reply.',
+  'Hôm nay bạn đã gửi đủ 5 góp ý. Hẹn bạn ngày mai nhé!':
+      'You have sent 5 reports today. See you tomorrow!',
+  'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại rồi gửi nhé.':
+      'Your session has ended. Please sign in again, then send it.',
+  'Chưa gửi được góp ý. Hãy kiểm tra mạng rồi thử lại.':
+      'Could not send it. Check your connection and try again.',
+
+  // Daily scan quota
+  'Bạn đã dùng hết {0} lượt quét hôm nay. Mai quét tiếp nhé!':
+      'You have used all {0} scans for today. Come back tomorrow!',
+  'Còn {0}/{1} lượt quét hôm nay': '{0}/{1} scans left today',
+
+  // Pro plan preview
+  'Sắp ra mắt': 'Coming soon',
+  'Món quà trước đã được gửi rồi. Hãy đóng ô này và xem lại Nhật ký trước khi tặng thêm.':
+      'The previous gift was already sent. Close this box and check History before giving more.',
+  'Gói Deery Pro theo tháng': 'Deery Pro monthly plan',
+  'Nhiều lượt quét ảnh hơn mỗi ngày': 'More photo scans every day',
+  'Tự thiết kế nhãn từ vựng và lưu mẫu riêng':
+      'Design your own word labels and save them',
+  'Mua gói tháng': 'Get the monthly plan',
+  'Tự thiết kế sắp ra mắt': 'Custom design is coming soon',
+  'Tự thiết kế nhãn sẽ có trong gói Pro sắp tới. Mẫu Mặc định và Tối giản vẫn miễn phí.':
+      'Designing your own labels will be part of the upcoming Pro plan. The Default and Minimal styles stay free.',
+  'Mẫu {0}, sắp ra mắt': '{0} style, coming soon',
+
+  // Camera screen
+  'Đổi camera': 'Switch camera',
+  'Đưa đồ vật vào giữa khung nhé!': 'Put the object in the middle!',
+
+  // Gift codes
+  'Chưa kiểm tra được mã. Hãy xem lại mạng rồi thử lại.':
+      "We couldn't check the code. Check your connection and try again.",
+  'Mã này không đúng. Hãy kiểm tra lại từng ký tự.':
+      "That code isn't right. Check each character again.",
+  'Bạn đã dùng mã này rồi.': "You've already used this code.",
+  'Mã này đã hết hạn.': 'This code has expired.',
+  'Mã này đã hết lượt nhận.': 'This code has been fully claimed.',
+  'Hãy thêm và xác nhận email cho tài khoản trước khi nhận quà.':
+      'Add and confirm an email for your account before claiming gifts.',
+  'Bạn nhập sai nhiều lần quá. Hãy thử lại sau 1 giờ.':
+      'Too many wrong tries. Try again in 1 hour.',
+  'Hãy nhập mã quà của bạn.': 'Enter your gift code.',
+  'Nhập mã quà': 'Enter a gift code',
+  'Mã quà': 'Gift code',
+  'Nhận quà': 'Claim gift',
+  '+{0} xu vàng': '+{0} gold coins',
+  '{0} ngày Deery Pro': '{0} days of Deery Pro',
+  'Dùng tới hết ngày {0}': 'Active through {0}',
+  'Đăng nhập để nhận quà': 'Sign in to claim gifts',
+  'Nhận xu hoặc Deery Pro từ mã của bạn':
+      'Get coins or Deery Pro with your code',
+  'Deery Pro đang mở': 'Deery Pro is active',
+
+  // Admin pages
+  'Tài khoản này không có quyền quản trị.': 'This account has no admin access.',
+  'Không tìm thấy người dùng này.': 'This person was not found.',
+  'Mã này đã có rồi. Hãy chọn mã khác.':
+      'That code already exists. Choose another one.',
+  'Mã dài 4–24 ký tự, chỉ gồm chữ không dấu và số.':
+      'Codes have 4–24 characters: plain letters and digits only.',
+  'Mỗi lần tạo từ 1 đến 200 mã.': 'Create 1 to 200 codes at a time.',
+  'Ngày hết hạn phải ở phía sau hôm nay.':
+      'The end date must be in the future.',
+  'Phần quà không hợp lệ: tối đa 100.000 xu hoặc 366 ngày.':
+      "That gift isn't valid: at most 100,000 coins or 366 days.",
+  'Xu ban đầu': 'Starting coins',
+  'Thưởng bài học': 'Lesson rewards',
+  'Mốc chuỗi ngày': 'Streak milestones',
+  'Mua ở cửa hàng': 'Shop purchases',
+  'Đặt cược đấu trường': 'Arena stakes',
+  'Hoàn cược đấu trường': 'Arena refunds',
+  'Thắng cược đấu trường': 'Arena winnings',
+  'Điều chỉnh': 'Adjustments',
+  'Thưởng nhiệm vụ': 'Quest rewards',
+  'Thưởng chơi cùng bạn': 'Rewards with friends',
+  'Quà tặng': 'Gifts',
+  'Quét ảnh': 'Photo scan',
+  'Trò chuyện': 'Chat',
+  'Link thách đấu': 'Challenge links',
+  'Nuôi chung': 'Shared pet',
+  'Xong phần làm quen': 'Finished the introduction',
+  'Quét được ảnh đầu tiên': 'Scanned a first photo',
+  'Xong bài học đầu tiên': 'Finished a first lesson',
+  'Quay lại vào ngày khác': 'Came back on another day',
+  'Tạo mã quà': 'Create gift codes',
+  'Bật hoặc dừng mã quà': 'Start or stop a gift code',
+  'Tặng quà người dùng': 'Give a person a gift',
+  'Ẩn hoặc hiện nội dung': 'Hide or show content',
+  'Xử lý góp ý': 'Handle feedback',
+  'Đánh dấu lỗi ứng dụng': 'Mark an app error',
+  'Tổng quan': 'Overview',
+  'Người dùng': 'People',
+  'Quét ảnh AI': 'AI photo scans',
+  'Xu và cửa hàng': 'Coins and shop',
+  'Học tập và quay lại': 'Learning and return',
+  'Nội dung bị báo cáo': 'Reported content',
+  'Ứng dụng và lỗi': 'App and errors',
+  'Máy chủ': 'Server',
+  'Nhật ký': 'History',
+  'Trang này chỉ dành cho quản trị viên.': 'This page is for admins only.',
+  'Mở danh mục': 'Open the menu',
+  'Tải số liệu mới': 'Load new numbers',
+  'Số liệu': 'Numbers',
+  'Việc cần làm': 'To do',
+  'Kỹ thuật': 'Technical',
+  'Quản trị': 'Admin',
+  'Về ứng dụng': 'Back to the app',
+  'Không có việc chờ': 'Nothing waiting',
+  'Tổng người dùng': 'All people',
+  '{0} đang dùng Pro': '{0} on Pro',
+  'Hoạt động hôm nay': 'Active today',
+  '{0} tổng người dùng': '{0} of all people',
+  'Người dùng mới': 'New people',
+  'Người dùng hoạt động': 'Active people',
+  'Lượt quét ảnh': 'Photo scans',
+  'Bài học xong': 'Lessons finished',
+  'Góp ý chưa xử lý': 'Open feedback',
+  'Lỗi ứng dụng còn mở': 'Open app errors',
+  'Ví xu bị lệch': "Wallets that don't add up",
+  'Người dùng hoạt động mỗi ngày': 'Active people per day',
+  'Mở app hoặc có học, quét, nhắn, đấu':
+      'Opened the app, or learned, scanned, chatted or played',
+  'Người dùng mới mỗi ngày': 'New people per day',
+  'Tính theo giờ Việt Nam': 'Days in Vietnam time',
+  'Quét ảnh và học bài mỗi ngày': 'Scans and lessons per day',
+  'Người dùng theo nền tảng': 'People by platform',
+  'Một người dùng cả web và app được tính ở cả hai':
+      'Someone using both web and app counts in both',
+  '{0} người đã quét': '{0} people scanned',
+  'Quét thành công': 'Successful scans',
+  '{0} lượt lỗi': '{0} failed',
+  'Thời gian chờ': 'Typical wait',
+  '5% chậm nhất: trên {0}': 'Slowest 5%: over {0}',
+  'Từ tìm được mỗi ảnh': 'Words found per photo',
+  'Token đã dùng': 'Tokens used',
+  '{0} vào · {1} ra': '{0} in · {1} out',
+  'Hết lượt hôm nay': 'Out of scans today',
+  'Mỗi người {0} lượt một ngày, Pro {1}':
+      '{0} scans a day per person, {1} with Pro',
+  'Lượt quét mỗi ngày': 'Scans per day',
+  'Thành công': 'Succeeded',
+  'Lỗi': 'Errors',
+  'Từ được quét nhiều nhất': 'Most scanned words',
+  'Số người quét ra từ này': 'How many people scanned the word',
+  'Lý do lỗi': 'Why scans failed',
+  'Không có lượt quét lỗi nào.': 'No failed scans.',
+  'Mô hình AI đã trả lời': 'AI models that answered',
+  'Tình trạng mô hình AI': 'AI model health',
+  'Tính từ lúc mô hình được dùng lần đầu':
+      'Counted since each model was first used',
+  'Mô hình': 'Model',
+  'Tình trạng': 'Status',
+  'Lỗi hệ thống': 'System errors',
+  'Hết hạn mức': 'Quota errors',
+  'Lần cuối tốt': 'Last success',
+  'Hoạt động tốt': 'Working well',
+  'Đang tạm ngắt': 'Paused',
+  'Đang thử lại': 'Trying again',
+  '{0} lần': '{0} times',
+  'Xu mọi người đang giữ': 'Coins people hold',
+  'Một nửa số ví có tối đa {0} xu':
+      'Half of the wallets have at most {0} coins',
+  'Xu phát ra': 'Coins given out',
+  'Xu tiêu đi': 'Coins spent',
+  '{0} số xu phát ra': '{0} of the coins given out',
+  'Mọi ví khớp với lịch sử': 'Every wallet matches its history',
+  'Số dư khác với lịch sử xu': 'Balance differs from the coin history',
+  'Xu phát ra và tiêu đi mỗi ngày': 'Coins given out and spent per day',
+  'Phát ra nhiều hơn hẳn tiêu đi trong thời gian dài là dấu hiệu lạm phát':
+      'Far more given out than spent for a long time is a sign of inflation',
+  'Phát ra': 'Given out',
+  'Tiêu đi': 'Spent',
+  'Xu đến từ đâu': 'Where coins come from',
+  'Xu đi đâu': 'Where coins go',
+  'Món bán chạy': 'Best sellers',
+  'Nhiều xu nhất': 'Most coins',
+  'Chạm vào một người để xem chi tiết': 'Tap a person for details',
+  'Xu': 'Coins',
+  'Người mới đi được tới đâu': 'How far new people get',
+  'Những người đăng ký trong kỳ này': 'People who signed up in this period',
+  'Chưa có ai đăng ký trong kỳ này.': 'Nobody signed up in this period.',
+  'Tính năng được dùng': 'Features used',
+  'Số người dùng mỗi tính năng trong kỳ này':
+      'People using each feature in this period',
+  'Tỉ lệ quay lại': 'Return rate',
+  'Người đăng ký mỗi tuần có mở app đúng ngày thứ 1, 7 và 30 sau đó không':
+      'Whether people who joined each week were active exactly 1, 7 and 30 days later',
+  'Tuần đăng ký': 'Week joined',
+  'Người mới': 'New people',
+  'Sau 1 ngày': 'After 1 day',
+  'Sau 7 ngày': 'After 7 days',
+  'Sau 30 ngày': 'After 30 days',
+  'Ngôn ngữ đang học': 'Languages being learned',
+  'Mọi người dùng đã chọn ngôn ngữ': 'Everyone who chose a language',
+  'Trò chơi trong đấu trường': 'Arena games',
+  'Số trận trong kỳ này': 'Matches in this period',
+  'Nền tảng và tốc độ mở app': 'Platforms and start-up speed',
+  'Từ lúc bắt đầu tới khi thấy màn hình đầu tiên':
+      'From the start until the first screen appears',
+  'Chưa có dữ liệu trong kỳ này.': 'No data in this period yet.',
+  'Nền tảng': 'Platform',
+  'Lần mở': 'Openings',
+  'Mở app thường gặp': 'Typical start',
+  '5% chậm nhất': 'Slowest 5%',
+  'Lỗi ứng dụng mỗi ngày': 'App errors per day',
+  'Số lần lỗi được máy người dùng tự gửi về':
+      "Errors reported automatically by people's devices",
+  'Phiên bản đang dùng': 'Versions in use',
+  'Số người dùng mỗi bản': 'People on each version',
+  'Danh sách lỗi': 'Errors',
+  'Cùng một lỗi được gộp lại. Lỗi đã sửa sẽ hiện lại nếu còn xảy ra.':
+      'The same error is grouped. A fixed error comes back if it happens again.',
+  'Không có lỗi nào trong kỳ này.': 'No errors in this period.',
+  'Đã sửa': 'Fixed',
+  'Còn mở': 'Open',
+  'bản {0}': 'version {0}',
+  'Không có vị trí lỗi.': 'No location for this error.',
+  'Mở lại': 'Reopen',
+  'Đánh dấu đã sửa': 'Mark as fixed',
+  'Đã mở lại lỗi.': 'Error reopened.',
+  'Đã đánh dấu lỗi được sửa.': 'Error marked as fixed.',
+  'Dung lượng dữ liệu': 'Database size',
+  'Dung lượng ảnh': 'Photo storage',
+  '{0} tệp': '{0} files',
+  'Kết nối đang mở': 'Open connections',
+  'Tối đa {0}': 'At most {0}',
+  'Đọc từ bộ nhớ nhanh': 'Reads from fast memory',
+  'Nên trên 95%': 'Should be above 95%',
+  'Bản cập nhật dữ liệu': 'Database updates',
+  'Mới nhất {0}': 'Latest {0}',
+  'Yêu cầu tốn thời gian nhất': 'Requests that take the most time',
+  'Tính từ lần đặt lại thống kê gần nhất':
+      'Since the statistics were last reset',
+  'Yêu cầu': 'Request',
+  'Số lần': 'Calls',
+  'Trung bình': 'Average',
+  'Chậm nhất': 'Slowest',
+  'Bảng dữ liệu lớn nhất': 'Largest tables',
+  '{0} dòng': '{0} rows',
+  'Kho ảnh': 'Photo stores',
+  'Việc chạy tự động': 'Scheduled jobs',
+  'Tên': 'Name',
+  'Kết quả': 'Result',
+  'Lần cuối': 'Last run',
+  'Đã tắt': 'Off',
+  'Tốt': 'Good',
+  'Chưa chạy': 'Not run yet',
+  'Đang chạy': 'Running',
+  'Mọi thay đổi làm từ trang này, không xóa được':
+      "Every change made here; it can't be deleted",
+  'Chưa có thay đổi nào.': 'No changes yet.',
+  'Việc đã làm': 'Action',
+  'Với': 'On',
+  'Chi tiết': 'Details',
+  'Người làm': 'By',
+  'Lúc': 'When',
+  'Dừng mã': 'Stop code',
+  'Đã ẩn': 'Hidden',
+  'Cho hiện': 'Shown',
+  'Đã xử lý': 'Handled',
+  'Tìm theo tên, tên đăng nhập hoặc email': 'Search by name, username or email',
+  'Mới 7 ngày': 'New, 7 days',
+  'Hoạt động 7 ngày': 'Active, 7 days',
+  'Vắng 30 ngày': 'Away 30 days',
+  'Mới nhất': 'Newest',
+  'Vừa vào app': 'Last seen',
+  'Nhiều xu': 'Most coins',
+  'Quét nhiều': 'Most scans',
+  'Không có người dùng nào khớp.': 'Nobody matches.',
+  'Gói': 'Plan',
+  'Lượt quét': 'Scans',
+  'Chuỗi': 'Streak',
+  'Vào app': 'Seen',
+  'Miễn phí': 'Free',
+  'Pro tới {0}': 'Pro until {0}',
+  'Chi tiết người dùng': 'Person details',
+  'Tên đăng nhập': 'Username',
+  '{0} (chưa xác nhận)': '{0} (not confirmed)',
+  'Đăng nhập bằng': 'Signs in with',
+  'Đăng nhập gần nhất': 'Last sign-in',
+  'Thiết bị': 'Devices',
+  'Mã người dùng': 'Person ID',
+  'Gói miễn phí': 'Free plan',
+  'Tặng quà': 'Give a gift',
+  'Chuỗi ngày': 'Day streak',
+  'Hôm nay {0}': 'Today {0}',
+  'Ảnh đã lưu': 'Saved photos',
+  '{0} trận đấu': '{0} matches',
+  '20 lần đổi xu gần nhất': 'Last 20 coin changes',
+  'Chưa có lịch sử xu.': 'No coin history yet.',
+  'Lý do': 'Reason',
+  'Thay đổi': 'Change',
+  'Số dư': 'Balance',
+  'Hãy nhập một số lớn hơn 0.': 'Enter a number above 0.',
+  'Tặng quà cho {0}': 'Gift for {0}',
+  'Lý do (chỉ quản trị viên thấy)': 'Reason (only admins see it)',
+  'Xu vàng': 'Gold coins',
+  'Ngày Deery Pro': 'Days of Deery Pro',
+  'Số xu': 'Coins',
+  'Số ngày': 'Days',
+  'Chưa xử lý': 'Open',
+  'Không có góp ý nào ở đây.': 'No feedback here.',
+  'Ý tưởng': 'Idea',
+  'Đã xử lý xong': 'Mark as handled',
+  'Đã mở lại góp ý.': 'Feedback reopened.',
+  'Đã đánh dấu xử lý xong.': 'Marked as handled.',
+  'Xem {0}': 'View {0}',
+  'Chưa có ảnh hay lớp nào bị báo cáo.': 'No photo or class has been reported.',
+  'Ảnh bị báo cáo': 'Reported photo',
+  'Ảnh săn từ: {0}': 'Word hunt photo: {0}',
+  'Lớp: {0}': 'Class: {0}',
+  '{0} lượt báo cáo': '{0} reports',
+  'Đang ẩn với mọi người': 'Hidden from everyone',
+  'Đang hiện với mọi người': 'Visible to others',
+  'Ẩn nội dung': 'Hide it',
+  'Hiện lại và xóa báo cáo': 'Show again and clear reports',
+  'Giữ lại và xóa báo cáo': 'Keep and clear reports',
+  'Xem người đăng': 'View the author',
+  'Đã ẩn nội dung.': 'Content hidden.',
+  'Đã xóa các báo cáo.': 'Reports cleared.',
+  'Người dùng nhập mã trong Cài đặt, mỗi người một lần mỗi mã':
+      'People enter codes in Settings, once per code each',
+  'Tạo mã': 'Create codes',
+  'Tìm mã hoặc ghi chú rồi nhấn Enter':
+      'Search a code or note, then press Enter',
+  'Chưa có mã nào. Nhấn Tạo mã để bắt đầu.':
+      'No codes yet. Press Create codes to start.',
+  'Mã': 'Code',
+  'Quà': 'Gift',
+  'Không hết hạn': 'No end date',
+  'Đã dừng': 'Stopped',
+  'Hết lượt': 'All used',
+  'Đang phát': 'Active',
+  'Đã dừng mã.': 'Code stopped.',
+  'Mã dùng được trở lại.': 'The code works again.',
+  'Hãy đặt tên cho mã.': 'Give the code a name.',
+  'Hãy nhập phần quà lớn hơn 0.': 'Enter a gift above 0.',
+  'Số người dùng phải lớn hơn 0, hoặc để trống.':
+      'The number of people must be above 0, or left empty.',
+  'Đang tạo...': 'Creating...',
+  'Một mã tự đặt tên': 'One code with a name',
+  'Nhiều mã ngẫu nhiên': 'Many random codes',
+  'Số mã cần tạo (tối đa 200)': 'How many codes (up to 200)',
+  'Tên mã': 'Code name',
+  'Số người dùng được mỗi mã': 'People who can use each code',
+  'Để trống: không giới hạn': 'Empty: no limit',
+  'Bỏ ngày hết hạn': 'Remove the end date',
+  'Chọn ngày': 'Choose a day',
+  'Ghi chú (chỉ quản trị viên thấy)': 'Note (only admins see it)',
+  'Đã tạo {0} mã': '{0} codes created',
+  'Sao chép tất cả': 'Copy all',
+  'Đã sao chép.': 'Copied.',
+  'Xem biểu đồ': 'Show the chart',
+  'Xem dạng bảng': 'Show as a table',
+  'Ngày': 'Day',
+  'Chưa đủ ngày để tính': 'Not enough days yet',
+  '{0} trong {1} người': '{0} of {1} people',
+  '{0} giây': '{0} s',
+  'Chưa có': 'Not yet',
+  'Kỳ trước chưa có': 'None in the period before',
+  'Bằng kỳ trước': 'Same as the period before',
+  'Tăng {0}% so với kỳ trước': 'Up {0}% on the period before',
+  'Giảm {0}% so với kỳ trước': 'Down {0}% on the period before',
+  '{0}–{1} trong {2}': '{0}–{1} of {2}',
+  'Trang trước': 'Previous page',
+  'Trang sau': 'Next page',
+  'Trang quản trị': 'Admin pages',
+  'Số liệu, người dùng, mã quà': 'Numbers, people, gift codes',
+  'Bạn có quà từ Deery!': 'You have a gift from Deery!',
+  'Quà từ Deery': 'Gift from Deery',
+  'Mã quà tặng': 'Gift code',
+  'Từ {0} nào đúng?': 'Which {0} word is right?',
+  'Xếp các chữ cái thành từ.': 'Put the letters in order to spell a word.',
+  'Xếp chữ thành từ {0}': 'Spell the {0} word',
+  'Mỗi món đồ mới, học luôn tên của nó.': 'Learn the name of every new item.',
+  '{0} câu {1} trong {2} giây': '{0} {1} questions in {2} seconds',
+  '{0} câu {1}, mức {2}, trong {3} giây. Trả lời càng nhanh điểm càng cao, tối đa 150 điểm một câu.':
+      '{0} {1} questions, level: {2}, in {3} seconds. Faster answers score more, up to 150 points each.',
+  'Ngôn ngữ thi đấu': 'Language of the match',
+  'Mức độ': 'Level',
+  'Cực khó': 'Very hard',
+  'Trộn': 'Mixed',
+  'Từ thông dụng nhất, trình độ A1.': 'The most common words, level A1.',
+  'Từ hay gặp hằng ngày, trình độ A2.': 'Everyday words, level A2.',
+  'Từ rộng hơn, trình độ B1.': 'A wider range of words, level B1.',
+  'Từ ít gặp, trình độ B2.': 'Less common words, level B2.',
+  'Khó dần: câu 1–3 dễ, 4–6 trung bình, 7–8 khó, 9–10 cực khó.':
+      'Gets harder: questions 1–3 easy, 4–6 medium, 7–8 hard, 9–10 very hard.',
+  'Trò này cần bảng chữ cái nên chưa có cho ngôn ngữ đã chọn.':
+      'This game needs an alphabet, so it is not available for this language yet.',
+  'Nghe từ {0}': 'Listen to {0}',
+  'Chưa đọc được từ này. Hãy kiểm tra mạng rồi thử lại.':
+      'This word cannot be read yet. Check your connection and try again.',
+  'Từ vựng đấu trường': 'Arena words',
+  'Nguồn: Wiktionary, CEFR-J Wordlist và FrequencyWords.':
+      'Sources: Wiktionary, CEFR-J Wordlist and FrequencyWords.',
+  'Flashcard': 'Flashcards',
+  'Lật thẻ, nghe phát âm và xem câu ví dụ.':
+      'Flip cards, hear the word and see example sentences.',
+  'Đã thắp hôm nay': 'Lit today',
+  'Đúng hay Sai': 'True or False',
+  'Từ và nghĩa có khớp nhau không? Trả lời thật nhanh!':
+      'Do the word and the meaning match? Answer fast!',
+  'Kỹ năng này không dùng được ở trò này.':
+      'This skill cannot be used in this game.',
+  'Bạn chưa chơi xong trận trước với bạn này. Chơi nốt trận đó rồi mời lại nhé.':
+      'You have not finished your last match with this friend. Finish it, then invite them again.',
+  'Lời mời trước của bạn vẫn đang chờ trả lời. Đợi bạn ấy nhận lời, hoặc hủy lời mời đó ở sảnh đấu rồi mời lại.':
+      'Your last invitation is still waiting for an answer. Wait for your friend to accept, or cancel it in the arena lobby and invite again.',
+  'Bạn ấy đã mời bạn trước rồi. Vào sảnh đấu và bấm Nhận lời để chơi.':
+      'Your friend has already invited you. Open the arena lobby and tap Accept to play.',
+  'Đúng': 'True',
+  'Sai': 'False',
+  'Từ này có nghĩa như bên dưới không?':
+      'Does this word mean what is shown below?',
+  'Trả lời nhầm bị trừ {0} điểm, bỏ qua thì không mất điểm. Khiên chặn một lần bị trừ.':
+      'A wrong answer costs {0} points, skipping costs nothing. A Shield blocks one penalty.',
+  'Chưa đúng, trừ {0} điểm': 'Not quite, minus {0} points',
+  'Chưa đúng, nhưng Khiên đã chặn điểm trừ':
+      'Not quite, but your Shield blocked the penalty',
+  'Câu hỏi: “{0}”': 'Asked: “{0}”',
+  'Bạn đã rời trận': 'You left the match',
+  'Xếp chữ và Chữ còn thiếu chưa có cho {0}.':
+      'Unscramble and Missing Letter are not available for {0} yet.',
+  'Danh từ': 'Noun',
+  'Động từ': 'Verb',
+  'Tính từ': 'Adjective',
+  'Trạng từ': 'Adverb',
+  'Từ này chưa có nghĩa.': 'This word has no meaning yet.',
+  'Ví dụ': 'Examples',
+  'Câu ví dụ và bản dịch: Tatoeba.org, giấy phép CC BY 2.0 FR.':
+      'Example sentences and translations: Tatoeba.org, licence CC BY 2.0 FR.',
+  'Đang tìm câu ví dụ…': 'Looking for examples…',
+  'Cần có mạng để xem câu ví dụ.': 'You need to be online to see examples.',
+  'Tắt tự đọc từ': 'Turn off reading aloud',
+  'Bật tự đọc từ': 'Turn on reading aloud',
+  'Đang chuẩn bị thẻ': 'Preparing the cards',
+  'Chưa mở được từ trong album của bạn.':
+      'Could not open the words in your album.',
+  'Không tìm thấy ảnh này trong album của bạn.':
+      'This photo is not in your album.',
+  'Ảnh này chưa có từ nào.': 'This photo has no words yet.',
+  'Bạn chưa có từ nào trong album.': 'You have no words in your album yet.',
+  'Chụp một bức ảnh, từ trong ảnh sẽ thành thẻ ở đây.':
+      'Take a photo and its words become cards here.',
+  'Chọn bộ thẻ khác': 'Choose other cards',
+  'Từ của tôi': 'My words',
+  'Từ trong những bức ảnh bạn đã chụp, có cả hình.':
+      'Words from the photos you took, with their pictures.',
+  'Ôn từ của tôi': 'Review my words',
+  'Kho từ điển': 'Dictionary',
+  'Từ {0} theo mức độ bạn chọn.': '{0} words at the level you choose.',
+  'Kho từ điển chưa có {0}, nên thẻ bằng tiếng Anh.':
+      'The dictionary has no {0} yet, so the cards are in English.',
+  'Học {0} từ': 'Learn {0} words',
+  'Đã nhớ {0} trên {1} từ': '{0} of {1} words remembered',
+  'Lật thẻ': 'Flip the card',
+  'Phím cách: lật thẻ. Mũi tên trái: chưa nhớ, phải: đã nhớ, lên: nghe lại.':
+      'Space: flip the card. Left arrow: not yet, right: got it, up: listen again.',
+  'Chưa nhớ': 'Not yet',
+  'Đã nhớ': 'Got it',
+  'Bạn nhớ hết cả {0} từ!': 'You remembered all {0} words!',
+  'Bạn nhớ ngay {0} trên {1} từ.': 'You knew {0} of {1} words right away.',
+  'Từ cần xem lại': 'Words to look at again',
+  'Ôn từ chưa nhớ': 'Review missed words',
+  'Học lại từ đầu': 'Start again',
+  'Vòng mới': 'New round',
+  'Nhà bếp': 'Kitchen',
+  'Đồ ăn, đồ uống': 'Food and drinks',
+  'Rau củ, trái cây': 'Fruit and vegetables',
+  'Đồ dùng học tập': 'School supplies',
+  'Phòng khách': 'Living room',
+  'Phòng ngủ': 'Bedroom',
+  'Phòng tắm': 'Bathroom',
+  'Quần áo, phụ kiện': 'Clothes and accessories',
+  'Đồ điện tử': 'Electronics',
+  'Đường phố, xe cộ': 'Streets and vehicles',
+  'Con vật': 'Animals',
+  'Cây cối, thiên nhiên': 'Plants and nature',
+  'Thể thao, đồ chơi': 'Sports and toys',
+  'Dụng cụ, dọn dẹp': 'Tools and cleaning',
+  'Cơ thể': 'Body',
+  'Tự do, từ nào cũng tính': 'Free, every word counts',
+  'Đã nhắc {0} bạn gửi thêm ảnh.': 'Reminded {0} students to send more photos.',
+  'Bài tập chụp ảnh': 'Photo homework',
+  'Tải lại': 'Reload',
+  'Mục tiêu {0} từ · đã kết thúc': 'Goal {0} words · finished',
+  'App tự đếm từ trong ảnh các bạn gửi vào chat lớp. Bấm vào tên để xem từ, bấm vào một từ để tính thêm hoặc bỏ ra.':
+      'The app counts the words in the photos students send to the class chat. Tap a name to see the words, tap a word to count it or leave it out.',
+  'App tự đếm từ trong ảnh bạn gửi vào chat lớp. Mỗi từ tính một lần. Giáo viên có thể tính thêm từ app bỏ sót.':
+      'The app counts the words in the photos you send to the class chat. Each word counts once. Your teacher can count words the app missed.',
+  '{0} bạn đủ · {1} bạn thiếu': '{0} done · {1} short',
+  'Nhắc {0} bạn còn thiếu': 'Remind the {0} who are short',
+  'Gửi ảnh trong chat lớp': 'Send photos in the class chat',
+  'Đủ · {0} từ': 'Done · {0} words',
+  'Thiếu {0} từ · {1}': '{0} words short · {1}',
+  'Chưa gửi ảnh nào có từ.': 'No photo with words yet.',
+  'Đã tính ({0})': 'Counted ({0})',
+  'Chưa tính, app thấy không thuộc chủ đề ({0})':
+      'Not counted, the app sees them outside the topic ({0})',
+  '{0}: {1}/{2} bạn đã đủ {3} từ': '{0}: {1}/{2} students have {3} words',
+  '{0}: bạn đã đủ, {1}/{2} từ': '{0}: you are done, {1}/{2} words',
+  '{0}: {1}/{2} từ, còn thiếu {3} · hạn {4}':
+      '{0}: {1}/{2} words, {3} to go · due {4}',
+  'Lớp đang có 5 bài chụp ảnh. Hãy đóng bớt trước khi giao thêm.':
+      'This class has 5 photo homeworks. Close one before giving another.',
+  'Bạn vừa nhắc rồi. Một giờ nữa hãy nhắc lại nhé.':
+      'You have just sent a reminder. Try again in an hour.',
+  'Bài tập này đã kết thúc.': 'This homework is over.',
+  'Chụp ảnh: {0}': 'Photos: {0}',
+  'Xem ai đủ, ai thiếu': 'See who is done',
+  'Xem từ và gửi ảnh': 'See words and send photos',
+  'Giao bài gì?': 'What kind of homework?',
+  'Chụp ảnh theo chủ đề': 'Photos on a topic',
+  'Học viên gửi ảnh vào chat lớp, app đếm từ và báo ai còn thiếu.':
+      'Students send photos to the class chat; the app counts the words and shows who is short.',
+  'Đếm từ mới học viên học trong bài hằng ngày.':
+      'Counts the new words students learn in daily lessons.',
+  'Chủ đề': 'Topic',
+  'Số từ mỗi bạn cần có': 'Words each student needs',
+  'Giao cho cả lớp': 'Give to the class',
+  'Đã giao bài và báo cho cả lớp.': 'Homework given and the class was told.',
+  'Hạn nộp': 'Due',
+  'Thứ Hai': 'Monday',
+  'Thứ Ba': 'Tuesday',
+  'Thứ Tư': 'Wednesday',
+  'Thứ Năm': 'Thursday',
+  'Thứ Sáu': 'Friday',
+  'Thứ Bảy': 'Saturday',
+  'Chủ Nhật': 'Sunday',
+  'Hạn nộp phải sau lúc này.': 'The deadline must be later than now.',
+  'Hạn nộp phải từ lúc này đến 60 ngày tới.':
+      'The deadline must be within the next 60 days.',
+  'Đổi hạn': 'Change deadline',
+  'Đổi hạn nộp': 'Change the deadline',
+  'Cả lớp sẽ nhận thông báo hạn mới.':
+      'The class will be told the new deadline.',
+  'Lưu hạn mới': 'Save deadline',
+  'Đã đổi hạn và báo cho cả lớp.': 'Deadline changed and the class was told.',
+  'App đang mở và có thao tác': 'The app is open and being used',
+  'Mở nhưng không thao tác': 'Open, not touched',
+  'Từ 5 phút trở lên': 'For 5 minutes or more',
+  'Rời trong 1 giờ qua': 'Left in the last hour',
+  'Có vào app hôm nay': 'Opened the app today',
+  'Đang mở app': 'App open',
+  'Tự cập nhật mỗi 10 giây. Mất mạng thì sau khoảng 1 phút mới tính là đã rời.':
+      'Updates every 10 seconds. Without a network, a person counts as gone after about a minute.',
+  'Lúc này không có ai đang mở app.': 'Nobody has the app open right now.',
+  'Chưa có ai trong danh sách này.': 'Nobody is in this list yet.',
+  'Trạng thái': 'State',
+  'dưới 1 phút': 'less than a minute',
+  '{0} phút': '{0} min',
+  '{0} giờ {1} phút': '{0} h {1} min',
+  'Đã sao chép mã mời.': 'Invite code copied.',
+  'Chưa sao chép được. Hãy chọn mã rồi tự sao chép.':
+      'Could not copy. Select the code and copy it yourself.',
+  'Vào {0} trước': 'Opened {0} ago',
+  'Không thao tác': 'Not touched',
+  'Đã rời': 'Left',
+  'Chưa rõ lúc rời': 'Unknown when left',
+  'Đã {0}': 'For {0}',
+  '{0} trước': '{0} ago',
+  'Mở app {0} trước': 'Opened {0} ago',
+  'Trận đấu của tôi': 'My matches',
+  'Bài tập': 'Homework',
+  'Bài tập từ mới: {0}': 'New words homework: {0}',
+  'Bạn không còn trong lớp: {0}': 'You are no longer in the class: {0}',
+  'Bạn sẽ không còn xem được bài tập và chat của lớp. Muốn vào lại cần mã mời.':
+      'You won\'t see the class homework and chat anymore. Joining again needs an invite code.',
+  'Bạn vẫn xin vào lại được bằng mã mời còn hạn.':
+      'You can ask again with an invite code that still works.',
+  'Bạn đang có 20 lớp. Hãy lưu trữ bớt lớp cũ rồi thử lại.':
+      'You have 20 classes. Archive some old ones, then try again.',
+  'Bạn đã vào lớp: {0}': 'You joined the class: {0}',
+  'Chưa có bài nào. Bấm Giao bài để bắt đầu.':
+      'No homework yet. Tap Give homework to start.',
+  'Chưa có bài tập nào.': 'No homework yet.',
+  'Chưa có mã mời': 'No invite code',
+  'Chưa hủy được yêu cầu. Hãy thử lại.':
+      'Couldn\'t cancel the request. Try again.',
+  'Chưa lấy được mã mời. Hãy thử lại.':
+      'Couldn\'t get the invite code. Try again.',
+  'Có bạn xin vào lớp: {0}': 'Someone asks to join: {0}',
+  'Gửi quà': 'Send gift',
+  'Học viên không làm thêm được nữa. Kết quả vẫn còn.':
+      'Students can\'t add to it anymore. The results stay.',
+  'Học viên sẽ không còn thấy thông báo này nữa.':
+      'Students will no longer see this announcement.',
+  'Học viên vào Lớp học, bấm Nhập mã mời rồi gõ mã này. Bạn duyệt là các bạn vào lớp.':
+      'Students open Classes, tap Enter invite code and type this code. They join once you approve.',
+  'Hủy yêu cầu': 'Cancel request',
+  'Hủy yêu cầu vào lớp?': 'Cancel your request to join?',
+  'Không ai xin vào lớp bằng mã này được nữa.':
+      'Nobody can ask to join with this code anymore.',
+  'Không xem lại được mã này vì nó được tạo từ bản app cũ. Hãy tạo mã mới.':
+      'This code can\'t be shown again because an older app version made it. Make a new one.',
+  'Lớp hoạt động trở lại: {0}': 'The class is open again: {0}',
+  'Lớp đã hoạt động trở lại. Hãy tạo mã mời mới nếu cần.':
+      'The class is open again. Make a new invite code if you need one.',
+  'Lớp đã lưu trữ: {0}': 'The class was archived: {0}',
+  'Mã mời gồm 8 chữ và số, ví dụ ABCD-EFGH.':
+      'An invite code has 8 letters and digits, like ABCD-EFGH.',
+  'Mã mời ngừng hoạt động và chat chỉ còn đọc được. Bạn mở lại lớp lúc nào cũng được.':
+      'The invite code stops and the chat becomes read-only. You can open the class again anytime.',
+  'Mã mời vào lớp': 'Class invite code',
+  'Mã đang dùng sẽ ngừng hoạt động ngay.':
+      'The current code stops working at once.',
+  'Mở lại lớp': 'Open the class again',
+  'Người nhận mở Thông báo rồi bấm Nhận quà. Quà giữ trong 90 ngày.':
+      'The person opens Notifications and taps Claim gift. The gift waits for 90 days.',
+  'Nhận trước ngày {0}': 'Claim it before {0}',
+  'Nhập tên bài.': 'Enter a name for the homework.',
+  'Nhập tên lớp.': 'Enter a class name.',
+  'Quà đã hết hạn': 'This gift has expired',
+  'Sửa lớp': 'Edit class',
+  'Sửa tên, mô tả': 'Edit name and description',
+  'Thu hồi': 'Revoke',
+  'Thu hồi mã mời?': 'Revoke the invite code?',
+  'Thông báo lớp: {0}': 'Class announcement: {0}',
+  'Tên bài': 'Homework name',
+  'Tạo mã mới': 'New code',
+  'Tạo mã mới?': 'Make a new code?',
+  'Tạo mã mời': 'Make an invite code',
+  'Tạo mã rồi gửi cho học viên để các bạn xin vào lớp.':
+      'Make a code and send it to your students so they can ask to join.',
+  'Tất cả ảnh': 'All photos',
+  'Xem mã': 'Show code',
+  'Xóa thông báo này?': 'Delete this announcement?',
+  'Yêu cầu vào lớp chưa được duyệt: {0}':
+      'Your request to join was not approved: {0}',
+  '{0} ngày Deery Pro đang chờ bạn. Mã quà: {1}':
+      '{0} days of Deery Pro are waiting for you. Gift code: {1}',
+  '{0} xu vàng đang chờ bạn. Mã quà: {1}':
+      '{0} coins are waiting for you. Gift code: {1}',
+  '{0} đang chờ bạn duyệt.': '{0} is waiting for your approval.',
+  '{0} đã hủy yêu cầu vào lớp': '{0} cancelled the request to join',
+  '{0}, {1} từ, hạn {2}.': '{0}, {1} words, due {2}.',
+  'Đang chờ bạn duyệt': 'Waiting for your approval',
+  'Đã giao bài tập': 'Homework given',
+  'Đã lưu thông tin lớp.': 'Class details saved.',
+  'Đã mở lại lớp': 'Class opened again',
+  'Đã xóa thông báo': 'Announcement deleted',
+  'Đã đóng bài tập': 'Homework closed',
+  'Đóng bài': 'Close homework',
+  'Đóng bài này?': 'Close this homework?',
+  'Xóa': 'Delete',
+  'Giáo viên đã duyệt yêu cầu của bạn.': 'The teacher approved your request.',
+  'Bạn có thể hỏi lại giáo viên.': 'You can ask the teacher again.',
+  'Giáo viên đã đưa bạn ra khỏi lớp.':
+      'The teacher removed you from the class.',
+  'Bạn vẫn xem lại được bài và tin nhắn.':
+      'You can still read the homework and messages.',
+  'Vào lớp để xem bài và nhắn tin.':
+      'Open the class to see the homework and chat.',
+  'Luyện với từ của tôi': 'Practise with my words',
+  'Chơi với từ của tôi': 'Play with my words',
+  'Luyện từ {0}': 'Practise {0} words',
+  'Sắp xếp': 'Sort by',
+  'Tìm từ hoặc nghĩa': 'Find a word or meaning',
+  'Không tìm thấy từ nào.': 'No words found.',
+  'Mở ảnh có từ này': 'Open the photo with this word',
+  'Chụp một bức ảnh, từ trong ảnh sẽ hiện ở đây.':
+      'Take a photo and its words will appear here.',
+  'Trò bị mờ chưa đủ từ phù hợp. Chụp thêm ảnh để mở.':
+      'Faded games need more suitable words. Take more photos to open them.',
+  'Trò này cần thêm từ trong album của bạn.':
+      'This game needs more words in your album.',
+  'Chính xác!': 'Correct!',
+  'Chưa đúng': 'Not quite',
+  'Bạn đúng {0} trên {1} câu.': 'You got {0} of {1} right.',
+  'Chủ lớp duyệt là bạn vào. Các bạn trong lớp sẽ thấy tên, ảnh đại diện và số từ bạn học mỗi tuần.':
+      'You are in once the owner approves. Classmates will see your name, avatar and how many words you learn each week.',
+  'Thôi thi đấu cho lớp {0}?': 'Stop racing for {0}?',
+  'Số từ bạn học tuần này sẽ không còn tính cho lớp. Bạn vẫn ở trong lớp học.':
+      'Your words this week will no longer count for the class. You stay in the class.',
+  'Thôi thi đấu': 'Stop racing',
+  'Rút lớp {0} khỏi cuộc đua?': 'Take {0} out of the race?',
+  'Lớp biến mất khỏi bảng xếp hạng và điểm tuần này không còn. Lớp học vẫn giữ nguyên.':
+      'The class leaves the board and loses the points of this week. The class itself stays as it is.',
+  'Rút lớp': 'Take it out',
+  'Rút cả lớp': 'Take the class out',
+  'Thi đấu cho lớp này': 'Race for this class',
+  'Cho lớp thi đấu': 'Enter the class',
+  'Chủ lớp chưa cho lớp thi đấu.': 'The owner has not entered this class yet.',
+  'Đang chờ chủ lớp {0} duyệt.': 'Waiting for the owner of {0} to approve.',
+  'Lớp của bạn': 'Your classes',
+  'Vào lớp bằng mã': 'Join with a code',
+  'Mã lớp, 8 ký tự': 'Class code, 8 characters',
+  'Tên lớp và tên trường hiện công khai trên bảng xếp hạng. Lớp này cũng dùng để giao bài và chat.':
+      'The class and school names are public on the board. The same class is used for homework and chat.',
+  'Lớp chưa có mã mời.': 'This class has no invite code.',
+  'Mở lớp để tạo mã': 'Open the class to make one',
+  'Duyệt và quản lý lớp': 'Approve and manage',
+  'Lớp khác của bạn': 'Your other classes',
+  'Chủ lớp': 'Class owner',
+  'Cho lớp {0} thi đấu?': 'Enter {0} into the race?',
+  'Tên lớp và tên trường sẽ hiện công khai. Cả lớp thấy số từ mỗi bạn học trong tuần.':
+      'The class and school names will be public. The class sees how many words each member learns in the week.',
+  'Lớp này chưa vào Đại chiến lớp.':
+      'This class is not in the Class Battle yet.',
+  'Bạn đã ở trong lớp này rồi.': 'You are already in this class.',
+  'Đây là lớp của bạn.': 'This is your own class.',
+  'Chỉ chủ lớp làm được việc này.': 'Only the class owner can do this.',
+  'Trận đấu tập sẽ kết thúc tại đây.': 'Your practice match will end here.',
+  'Trận đấu sẽ kết thúc ngay và {0} thắng.':
+      'The match will end now and {0} wins.',
+  'Trận đấu sẽ bị hủy và {0} không đấu tiếp được.':
+      'The match will be cancelled and {0} cannot play on.',
+  'Mất kết nối, đang thử lại…': 'Connection lost, trying again…',
+  'Chuẩn bị!': 'Get ready!',
+  'Đang chờ {0} vào phòng…': 'Waiting for {0} to enter…',
+  '{0} mời bạn đấu': '{0} challenges you',
+  'Đang chờ {0} nhận lời…': 'Waiting for {0} to accept…',
+  'Lời mời còn {0}': 'Invitation ends in {0}',
+  'Trận đấu bắt đầu ngay khi đủ hai người.':
+      'The match starts as soon as you are both here.',
+  'Hủy lời mời': 'Cancel invitation',
+  'Đang xem kết quả…': 'Getting the result…',
+  '{0} đang mất kết nối…': '{0} has lost connection…',
+  'Đang chờ {0} trả lời…': 'Waiting for {0} to answer…',
+  '{0} đã trả lời!': '{0} has answered!',
+  'Câu tiếp theo sắp tới…': 'Next question coming up…',
+  'Đấu lại': 'Play again',
+  'Trận đấu bị hủy': 'Match cancelled',
+  'Chưa đủ hai người trong phòng nên không ai thắng, xu cược đã được hoàn lại.':
+      'You were not both in the room, so nobody wins. Bet coins were returned.',
+  'Trận này không tính kết quả.': 'This match has no result.',
+  'Trận đấu đã đóng': 'Match closed',
+  'Đấu trường vừa đổi luật nên trận cũ được đóng lại. Xu cược đã được hoàn lại.':
+      'The arena rules changed, so old matches were closed. Bet coins were returned.',
+  '{0} chưa nhận lời': '{0} did not accept',
+  'Lời mời đã hết hạn. Rủ bạn ấy vào ứng dụng rồi mời lại nhé.':
+      'The invitation has ended. Ask them to open the app, then invite them again.',
+  '{0} đã rời trận.': '{0} left the match.',
+  'Bạn đã rời trận giữa chừng.': 'You left the match early.',
+  'Mỗi người cược': 'Each player bets',
+  'Bạn ấy đang chờ trong phòng · {0}': 'They are waiting in the room · {0}',
+  'Hai bạn thấy cùng một câu và trả lời cùng lúc.':
+      'You both see the same question and answer at the same time.',
+  'Vào trận đó': 'Go to that match',
+  'Cười': 'Laugh',
+  'Yêu quá': 'Love it',
+  'Vỗ tay': 'Applause',
+  'Giỏi lắm': 'Well done',
+  'Bùng cháy': 'On fire',
+  'Bất ngờ': 'Wow',
+  'Khóc': 'Crying',
+  'Phục thù': 'Revenge',
+  'Bạn đang ở trong một trận khác. Vào đấu tiếp hoặc rời trận đó rồi mời lại nhé.':
+      'You are in another match. Play on or leave it, then invite again.',
+  'Bạn ấy đang mời bạn và chờ trong phòng. Vào đấu luôn nhé!':
+      'They have invited you and are waiting in the room. Join them now!',
+  'Bạn ấy đang đấu một trận khác. Đợi chút rồi mời lại nhé.':
+      'They are playing another match. Wait a little, then invite again.',
+  'Bạn đã mời bạn này nhiều lần rồi. Đợi vài phút rồi mời lại nhé.':
+      'You have invited this friend many times. Wait a few minutes, then try again.',
+  'Trận đấu đã kết thúc lâu rồi.': 'This match ended a while ago.',
+  'Thu gọn bản đồ': 'Shorten the map',
+  'Xem cả bản đồ': 'See the whole map',
+  'Đang online': 'Online',
+  'Đang mở app, tạm vắng': 'App open, away',
+  'Đang offline': 'Offline',
+  'Món ăn': 'Food',
+  'Trang phục': 'Clothes',
+  'Xe cộ': 'Vehicles',
+  'Thiên nhiên': 'Nature',
+  'Đường phố': 'Street',
+  'Tự động': 'Automatic',
+  'Bạn muốn học từ về gì?': 'What do you want words for?',
+  'Quét lại ảnh này': 'Scan this photo again',
+  'Tính thêm 1 lượt. Album giữ cả hai kết quả.':
+      'Uses one more scan. Your album keeps both results.',
+  'Không thấy gì thuộc chủ đề "{0}", nên Deery quét những vật rõ nhất.':
+      'Nothing here fits "{0}", so Deery scanned the clearest things.',
+  'Từ khác': 'Other words',
+  'Có bản mới': 'New version',
+  'Cập nhật': 'Update',
 };

@@ -1,8 +1,9 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/services/storage_service.dart';
+import '../../application/library_media_loader.dart';
 import '../../application/library_sync_gateway.dart';
 import '../../domain/entities/library_cloud_delta.dart';
 import '../../domain/entities/library_enums.dart';
@@ -13,20 +14,18 @@ import '../../domain/entities/photo_note_snapshot.dart';
 import '../../domain/entities/photo_note_purge_target.dart';
 import '../../domain/entities/scan_models.dart';
 
-typedef LocalMediaFileResolver = Future<File> Function(String relativePath);
-
 /// Supabase implementation of the normalized M3A Library contract.
 final class SupabaseLibrarySyncGateway implements LibraryRuntimeGateway {
   SupabaseLibrarySyncGateway({
     required SupabaseClient client,
-    required LocalMediaFileResolver resolveLocalMedia,
+    required LibraryMediaLoader localMedia,
   })  : _client = client,
         _storage = StorageService(supabaseClient: client),
-        _resolveLocalMedia = resolveLocalMedia;
+        _localMedia = localMedia;
 
   final SupabaseClient _client;
   final StorageService _storage;
-  final LocalMediaFileResolver _resolveLocalMedia;
+  final LibraryMediaLoader _localMedia;
 
   @override
   String? get authenticatedUserId => _client.auth.currentUser?.id;
@@ -68,14 +67,18 @@ final class SupabaseLibrarySyncGateway implements LibraryRuntimeGateway {
       relativePath: asset.displayRelativePath,
       variant: PhotoNoteMediaVariant.display,
     );
-    final original = asset.originalRelativePath == null
+    final original = asset.originalRelativePath == null ||
+            asset.originalRelativePath == asset.displayRelativePath
         ? null
         : await _upload(
             asset: asset,
             relativePath: asset.originalRelativePath!,
             variant: PhotoNoteMediaVariant.original,
           );
-    final modelInput = asset.modelInputRelativePath == null
+    // One file usually serves both purposes; a second identical copy would
+    // only double the storage and the upload.
+    final modelInput = asset.modelInputRelativePath == null ||
+            asset.modelInputRelativePath == asset.displayRelativePath
         ? null
         : await _upload(
             asset: asset,
@@ -94,12 +97,19 @@ final class SupabaseLibrarySyncGateway implements LibraryRuntimeGateway {
     required String relativePath,
     required PhotoNoteMediaVariant variant,
   }) async {
-    final file = await _resolveLocalMedia(relativePath);
-    if (!await file.exists()) {
+    final Uint8List bytes;
+    try {
+      bytes = await _localMedia.readBytes(relativePath);
+    } on LibraryMediaLoadException {
+      // Removed here to free space, but already uploaded and never edited.
+      final uploaded = asset.remoteDisplayPath;
+      if (variant == PhotoNoteMediaVariant.display && uploaded != null) {
+        return uploaded;
+      }
       throw const LibrarySyncFailure.contract('local_media_missing');
     }
     return _storage.uploadPhotoNoteImage(
-      imageFile: file,
+      bytes: bytes,
       userId: asset.userId,
       mediaAssetId: asset.id,
       variant: variant,

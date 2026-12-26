@@ -2,9 +2,9 @@
 /// "francais" finds "Français".
 String foldSearchText(String value) {
   const accented =
-      'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđçñëïüö';
+      'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđçñëïüöäåîû';
   const plain =
-      'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyydcneiuo';
+      'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyydcneiuoaaiu';
   var result = value.toLowerCase();
   for (var index = 0; index < accented.length; index++) {
     result = result.replaceAll(accented[index], plain[index]);

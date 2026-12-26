@@ -54,14 +54,11 @@ class _HomeMapDateFilterDialogState extends State<HomeMapDateFilterDialog> {
           child: StickerButton(
             key: key,
             text: label,
-            icon: selected
-                ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
-                : null,
+            icon: selected ? const Icon(Icons.check_rounded, size: 14) : null,
             fontSize: 12,
             minHeight: 48,
             expand: true,
             surfaceColor: selected ? const Color(0xFFFF9800) : Colors.white,
-            textColor: selected ? Colors.white : AppColors.ink,
             onPressed: onPressed,
           ),
         ),
@@ -204,7 +201,6 @@ class _HomeMapDateFilterDialogState extends State<HomeMapDateFilterDialog> {
                     expand: true,
                     minHeight: 48,
                     surfaceColor: AppColors.duoGreen,
-                    textColor: Colors.white,
                     onPressed: () => _apply(LessonMapPeriod.month, _day),
                   ),
                 ),

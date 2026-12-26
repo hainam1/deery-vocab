@@ -35,7 +35,7 @@ final class LessonSession {
     this.draftJson,
     this.completedAt,
     this.abandonedAt,
-    this.twoGameSequence = false,
+    this.usesGameSequence = false,
   }) : items = List.unmodifiable(items) {
     _requireText(id, 'id');
     _requireText(userId, 'userId');
@@ -103,7 +103,7 @@ final class LessonSession {
     required DateTime endsAt,
     required DateTime nextDayEndsAt,
     required DateTime startedAt,
-    bool twoGameSequence = false,
+    bool usesGameSequence = false,
   }) {
     final frozenItems = List<LessonMasteryItem>.unmodifiable(items);
     return LessonSession(
@@ -120,7 +120,7 @@ final class LessonSession {
       ruleVersion: ruleVersion,
       normalizerVersion: lessonAnswerNormalizerVersion,
       rewardEligible: true,
-      twoGameSequence: twoGameSequence,
+      usesGameSequence: usesGameSequence,
       startsAt: startsAt,
       endsAt: endsAt,
       nextDayEndsAt: nextDayEndsAt,
@@ -136,7 +136,7 @@ final class LessonSession {
     required String sourceRevisionHash,
     required String ruleVersion,
     required DateTime startedAt,
-    bool twoGameSequence = false,
+    bool usesGameSequence = false,
   }) {
     final frozenItems = List<LessonMasteryItem>.unmodifiable(items);
     return LessonSession(
@@ -152,7 +152,7 @@ final class LessonSession {
       ruleVersion: ruleVersion,
       normalizerVersion: lessonAnswerNormalizerVersion,
       rewardEligible: false,
-      twoGameSequence: twoGameSequence,
+      usesGameSequence: usesGameSequence,
       startsAt: startedAt,
       endsAt: startedAt.add(const Duration(days: 3650)),
       nextDayEndsAt: startedAt.add(const Duration(days: 3651)),
@@ -172,8 +172,7 @@ final class LessonSession {
   final String? draftJson;
   final String sourceRevisionHash;
   final String ruleVersion;
-  final bool twoGameSequence;
-  bool get requiresBothGames => twoGameSequence;
+  final bool usesGameSequence;
   final String normalizerVersion;
   final bool rewardEligible;
   final DateTime startsAt;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/widgets/sticker_button.dart';
 import '../../../auth/domain/account_phone.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/friend_shared_contact.dart';
@@ -51,22 +52,26 @@ class _FriendContactDialog extends ConsumerWidget {
               key: const Key('friend-contact-error'),
             ),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 48,
-              child: OutlinedButton.icon(
-                onPressed: () => ref.invalidate(friendContactProvider(request)),
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(tr('Thử lại')),
-              ),
+            StickerButton(
+              onPressed: () => ref.invalidate(friendContactProvider(request)),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: tr('Thử lại'),
+              fontSize: 14,
+              minHeight: 48,
             ),
           ],
         ),
         data: (value) => _ContactContent(contact: value),
       ),
       actions: [
-        TextButton(
+        StickerButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(tr('Đóng')),
+          label: tr('Đóng'),
+          surfaceColor: AppColors.yellow,
+          edgeColor: AppColors.duoOrange,
+          fontSize: 14,
+          minHeight: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         ),
       ],
     );
@@ -96,7 +101,7 @@ class _ContactContent extends StatelessWidget {
           ListTile(
             key: const Key('friend-contact-email'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.email_outlined, color: AppColors.blue),
+            leading: const Icon(Icons.email_outlined, color: AppColors.ink),
             title: const Text('Email'),
             subtitle: SelectableText(email),
           ),
@@ -104,7 +109,7 @@ class _ContactContent extends StatelessWidget {
           ListTile(
             key: const Key('friend-contact-phone'),
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.phone_outlined, color: AppColors.mint),
+            leading: const Icon(Icons.phone_outlined, color: AppColors.ink),
             title: Text(tr('Số điện thoại')),
             subtitle: SelectableText(contact.phone!),
           ),

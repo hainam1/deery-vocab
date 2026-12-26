@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/widgets/ink_card.dart';
+import '../../../../shared/widgets/sticker_button.dart';
 import '../../../chat/domain/operational_chat.dart';
 import '../../../chat/presentation/operational_chat_provider.dart';
 import '../../domain/entities/friend_entity.dart';
@@ -40,16 +42,16 @@ class AcceptedFriendsList extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (chat.availability != FriendChatAvailability.ready)
-          _ChatAvailabilityBanner(availability: chat.availability),
+          FriendChatAvailabilityBanner(availability: chat.availability),
         if (state.error != null)
-          _AcceptedNotice(
+          FriendNotice(
             key: const Key('accepted-friends-error'),
             message: state.error!,
             actionLabel: tr('Thử lại'),
             onAction: notifier.refresh,
           ),
         if (state.message != null)
-          _AcceptedNotice(
+          FriendNotice(
             key: const Key('accepted-friends-message'),
             message: state.message!,
             actionLabel: tr('Đóng'),
@@ -136,8 +138,8 @@ int _compareStudyPoints(FriendConnection left, FriendConnection right) {
       );
 }
 
-class _ChatAvailabilityBanner extends StatelessWidget {
-  const _ChatAvailabilityBanner({required this.availability});
+class FriendChatAvailabilityBanner extends StatelessWidget {
+  const FriendChatAvailabilityBanner({super.key, required this.availability});
 
   final FriendChatAvailability availability;
 
@@ -145,7 +147,7 @@ class _ChatAvailabilityBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final needsProfile =
         availability == FriendChatAvailability.ownLanguageProfileRequired;
-    return _AcceptedNotice(
+    return FriendNotice(
       key: const Key('accepted-friends-chat-gate'),
       message: needsProfile
           ? tr('Thiết lập hồ sơ ngôn ngữ để bắt đầu Chat.')
@@ -156,8 +158,8 @@ class _ChatAvailabilityBanner extends StatelessWidget {
   }
 }
 
-class _AcceptedNotice extends StatelessWidget {
-  const _AcceptedNotice({
+class FriendNotice extends StatelessWidget {
+  const FriendNotice({
     super.key,
     required this.message,
     this.actionLabel,
@@ -172,36 +174,39 @@ class _AcceptedNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       liveRegion: true,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-        decoration: BoxDecoration(
-          color: AppColors.yellow.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.ink, width: 1.5),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.info_outline_rounded, color: AppColors.ink),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w700,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: InkCard(
+          color: AppColors.paleGold,
+          radius: 14,
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              const Icon(Icons.info_outline_rounded, color: AppColors.ink),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-            if (actionLabel != null && onAction != null)
-              TextButton(
-                onPressed: onAction,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(width: 10),
+                StickerButton(
+                  onPressed: onAction,
+                  label: actionLabel!,
+                  surfaceColor: AppColors.softWhite,
+                  fontSize: 13,
+                  minHeight: 48,
                 ),
-                child: Text(actionLabel!),
-              ),
-          ],
+                const SizedBox(width: 4),
+              ],
+            ],
+          ),
         ),
       ),
     );

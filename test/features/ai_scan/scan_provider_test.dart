@@ -4,6 +4,7 @@ import 'package:capy_vocab/core/services/gemini_vision_service.dart';
 import 'package:capy_vocab/features/ai_scan/data/datasources/scan_result_local_datasource.dart';
 import 'package:capy_vocab/features/ai_scan/data/services/scan_image_picker.dart';
 import 'package:capy_vocab/features/ai_scan/data/services/scan_image_storage.dart';
+import 'package:capy_vocab/features/ai_scan/domain/scan_topic.dart';
 import 'package:capy_vocab/features/ai_scan/presentation/providers/scan_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -142,6 +143,42 @@ void main() {
     expect(receivedBytes, same(compressedBytes));
   });
 
+  test('đổi chủ đề thì gửi chủ đề mới với request ID mới', () async {
+    final sent = <(String, String?)>[];
+    final container = ProviderContainer(
+      overrides: [
+        scanImageStorageProvider.overrideWithValue(
+          _FakeScanImageStorage(bytes: Uint8List(1)),
+        ),
+        visionScanClientProvider.overrideWithValue(
+          _FakeVisionScanClient(
+            onAnalyze: (_, __) => throw UnimplementedError(),
+            onTopic: (requestId, topic) => sent.add((requestId, topic)),
+          ),
+        ),
+        scanResultStoreProvider.overrideWithValue(
+          _FakeScanResultStore(
+            onSave: (localPath, result) => throw UnimplementedError(),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    for (final topic in [null, ScanTopic.food, ScanTopic.food]) {
+      await expectLater(
+        container
+            .read(scanProvider.notifier)
+            .scanImage('same.jpg', topic: topic),
+        throwsUnimplementedError,
+      );
+    }
+
+    expect([for (final (_, topic) in sent) topic], [null, 'food', 'food']);
+    expect(sent[1].$1, isNot(sent[0].$1));
+    expect(sent[2].$1, sent[1].$1);
+  });
+
   test('manual retry cùng ảnh giữ request ID, ảnh mới tạo ID khác', () async {
     final requestIds = <String>[];
     final container = ProviderContainer(
@@ -199,7 +236,9 @@ const _word = VocabDetection(
 );
 
 class _FakeVisionScanClient implements VisionScanClient {
-  const _FakeVisionScanClient({required this.onAnalyze});
+  const _FakeVisionScanClient({required this.onAnalyze, this.onTopic});
+
+  final void Function(String requestId, String? topic)? onTopic;
 
   final Future<GeminiVisionResult> Function(
     Uint8List bytes,
@@ -210,7 +249,9 @@ class _FakeVisionScanClient implements VisionScanClient {
   Future<GeminiVisionResult> analyzeImageBytes(
     Uint8List compressedImageBytes, {
     required String requestId,
+    String? topic,
   }) {
+    onTopic?.call(requestId, topic);
     return onAnalyze(compressedImageBytes, requestId);
   }
 }
@@ -231,7 +272,7 @@ class _FakeScanImageStorage implements ScanImageStorage {
   }
 
   @override
-  Future<String> saveJpeg(Uint8List bytes) => throw UnimplementedError();
+  Future<String> saveImage(Uint8List bytes) => throw UnimplementedError();
 }
 
 class _FakeScanResultStore implements ScanResultStore {

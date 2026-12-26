@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/repositories/friends_repository.dart';
+import 'coalesced_refresh.dart';
 import 'friends_provider.dart';
 import '../../../../core/i18n/tr.dart';
 
@@ -92,7 +93,10 @@ class FriendRequestsNotifier extends StateNotifier<FriendRequestsState> {
   final FriendOwner owner;
   final FriendsRepository? _repository;
   final Future<bool> Function() _networkAvailable;
-  final Map<FriendListKind, Future<void>> _refreshes = {};
+  late final _refreshes = {
+    for (final kind in const [FriendListKind.incoming, FriendListKind.outgoing])
+      kind: CoalescedRefresh(() => _refresh(kind)),
+  };
   final Set<String> _resolvedIncoming = {};
   final List<StreamSubscription<List<FriendConnection>>> _cacheSubscriptions =
       [];
@@ -158,19 +162,14 @@ class FriendRequestsNotifier extends StateNotifier<FriendRequestsState> {
     if (kind == FriendListKind.accepted) {
       return _repository?.refresh(kind) ?? Future.value();
     }
-    final active = _refreshes[kind];
-    if (active != null) return active;
-    late final Future<void> operation;
-    operation = _refresh(kind).whenComplete(() {
-      if (identical(_refreshes[kind], operation)) _refreshes.remove(kind);
-    });
-    _refreshes[kind] = operation;
-    return operation;
+    return _refreshes[kind]!();
   }
 
   Future<void> _refresh(FriendListKind kind) async {
     final repository = _repository;
     if (repository == null || !mounted) return;
+    // Only answers given before this read are certain to be reflected in it.
+    final resolvedBefore = Set.of(_resolvedIncoming);
     state = state.copyWith(
       refreshing: {...state.refreshing, kind},
       incomingError:
@@ -188,7 +187,9 @@ class FriendRequestsNotifier extends StateNotifier<FriendRequestsState> {
       if (!mounted) return;
       await repository.refresh(kind);
       if (!mounted) return;
-      if (kind == FriendListKind.incoming) _resolvedIncoming.clear();
+      if (kind == FriendListKind.incoming) {
+        _resolvedIncoming.removeAll(resolvedBefore);
+      }
       _setError(kind, null);
     } catch (error) {
       if (mounted) _setError(kind, friendErrorMessage(error));

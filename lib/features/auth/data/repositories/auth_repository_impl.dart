@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -82,14 +85,39 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<bool> signInWithOAuth(OAuthProvider provider) async {
-    try {
-      return await _supabaseClient.auth.signInWithOAuth(
-        provider,
-        redirectTo: kIsWeb ? null : mobileLoginRedirectUrl,
+    // Opening a provider the server does not offer would leave the person on a
+    // raw error page outside the app.
+    if (!await _offersProvider(provider)) {
+      throw const AuthException(
+        'Unsupported provider: provider is not enabled',
+        code: 'provider_disabled',
       );
-    } catch (e) {
-      rethrow;
     }
+    return _supabaseClient.auth.signInWithOAuth(
+      provider,
+      redirectTo: _emailRedirectTo,
+      queryParams: provider == OAuthProvider.google
+          ? const {'prompt': 'select_account'}
+          : null,
+    );
+  }
+
+  Future<bool> _offersProvider(OAuthProvider provider) async {
+    final response = await http
+        .get(
+          Uri.parse(_supabaseClient.rest.url).resolve('/auth/v1/settings'),
+          headers: _supabaseClient.auth.headers,
+        )
+        .timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) {
+      throw AuthException(
+        'Auth settings unavailable',
+        statusCode: '${response.statusCode}',
+      );
+    }
+    final settings = jsonDecode(response.body);
+    final external = settings is Map ? settings['external'] : null;
+    return external is Map && external[provider.name] == true;
   }
 
   @override

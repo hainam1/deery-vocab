@@ -9,6 +9,7 @@ import 'package:capy_vocab/features/library/application/library_cloud_pull_worke
 import 'package:capy_vocab/features/library/data/local/library_database.dart';
 import 'package:capy_vocab/features/library/data/local/library_managed_media_purger_factory_io.dart';
 import 'package:capy_vocab/features/library/data/local/sqlite_library_store.dart';
+import 'package:capy_vocab/features/library/data/local/library_media_loader_factory_io.dart';
 import 'package:capy_vocab/features/library/data/remote/supabase_library_sync_gateway.dart';
 import 'package:capy_vocab/features/library/domain/library_domain.dart';
 import 'package:crypto/crypto.dart';
@@ -230,9 +231,8 @@ void main() {
 
       final gateway = SupabaseLibrarySyncGateway(
         client: owner,
-        resolveLocalMedia: (relativePath) async => File(
-          '${temporaryDirectory.path}${Platform.pathSeparator}'
-          '${relativePath.replaceAll('/', Platform.pathSeparator)}',
+        localMedia: IoLibraryMediaLoader(
+          documentsDirectory: () async => temporaryDirectory,
         ),
       );
       final result = await LibrarySyncWorker(

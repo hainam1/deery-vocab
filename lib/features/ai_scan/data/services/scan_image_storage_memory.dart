@@ -14,9 +14,9 @@ class MemoryScanImageStorage implements ScanImageStorage {
   }
 
   @override
-  Future<String> saveJpeg(Uint8List bytes) async {
+  Future<String> saveImage(Uint8List bytes) async {
     final key =
-        'memory://capy_scan_${DateTime.now().microsecondsSinceEpoch}.jpg';
+        'memory://capy_scan_${DateTime.now().microsecondsSinceEpoch}.${scanImageExtension(bytes)}';
     _images[key] = Uint8List.fromList(bytes);
     return key;
   }

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/supabase_service.dart';
+import '../../../../core/i18n/app_language.dart';
+import '../../../../core/i18n/app_language_provider.dart';
 import '../../../language_profile/application/language_profile_store.dart';
 import '../../../language_profile/domain/entities/language_profile.dart';
 import '../../../language_profile/presentation/language_profile_provider.dart';
@@ -31,45 +33,30 @@ int _minutesSinceMidnight(String value) {
   return int.parse(parts[0]) * 60 + int.parse(parts[1]);
 }
 
-OnboardingData _alignLanguageChoices(OnboardingData data) {
-  var native = data.nativeLanguageCode;
+/// Chat reads in the interface language, unless that is the one being studied.
+OnboardingData _alignLanguageChoices(
+  OnboardingData data,
+  AppLanguage interfaceLanguage,
+) {
   var learning = data.learningLanguageCode;
-
-  if (!supportedLanguageCodes.contains(native)) {
-    final interfaceCode =
-        languageCountryByLocale(data.interfaceLocale).languageCode;
-    native =
-        supportedLanguageCodes.contains(interfaceCode) ? interfaceCode : 'vi';
+  if (!canLearnLanguage(learning)) {
+    learning = languageCountryByLocale(data.learningLocale).languageCode;
+    if (!learningLanguageCodes.contains(learning)) learning = 'en';
   }
-  if (!supportedLanguageCodes.contains(learning)) {
-    final learningCode =
-        languageCountryByLocale(data.learningLocale).languageCode;
-    learning =
-        supportedLanguageCodes.contains(learningCode) ? learningCode : 'en';
-  }
-  if (native == learning) {
-    learning = native == 'vi' ? 'en' : 'vi';
-  }
+  var native = interfaceLanguage.name;
+  if (native == learning) native = learning == 'vi' ? 'en' : 'vi';
 
   return data.copyWith(
-    interfaceLocale: _localeForLanguage(data.interfaceLocale, native!),
-    learningLocale: _localeForLanguage(data.learningLocale, learning!),
+    interfaceLocale: _localeForLanguage(interfaceLanguage.name),
+    learningLocale: _localeForLanguage(learning!),
     nativeLanguageCode: native,
     learningLanguageCode: learning,
   );
 }
 
-String _localeForLanguage(String currentLocale, String languageCode) {
-  if (kLanguageCountries.any(
-    (option) =>
-        option.locale == currentLocale && option.languageCode == languageCode,
-  )) {
-    return currentLocale;
-  }
-  return kLanguageCountries
-      .firstWhere((option) => option.languageCode == languageCode)
-      .locale;
-}
+String _localeForLanguage(String languageCode) => kLanguageCountries
+    .firstWhere((option) => option.languageCode == languageCode)
+    .locale;
 
 final onboardingRepositoryProvider = Provider<OnboardingRepository>(
   (ref) => SupabaseOnboardingRepository(),
@@ -159,6 +146,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     required AccountPhoneVerificationGateway phoneVerificationGateway,
     OnboardingStatusStore? onboardingStatusStore,
     LanguageProfileStore? languageProfileStore,
+    AppLanguage Function()? interfaceLanguage,
     String? Function()? currentUserId,
   })  : _repository = repository,
         _phoneVerificationGateway = phoneVerificationGateway,
@@ -166,6 +154,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
             onboardingStatusStore ?? MemoryOnboardingStatusStore(),
         _languageProfileStore =
             languageProfileStore ?? MemoryLanguageProfileStore(),
+        _interfaceLanguage = interfaceLanguage ?? (() => AppLanguage.vi),
         _currentUserId = currentUserId ?? (() => null),
         super(const OnboardingState());
 
@@ -173,6 +162,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   final AccountPhoneVerificationGateway _phoneVerificationGateway;
   final OnboardingStatusStore _onboardingStatusStore;
   final LanguageProfileStore _languageProfileStore;
+  final AppLanguage Function() _interfaceLanguage;
   final String? Function() _currentUserId;
 
   Future<void> loadInitialData() async {
@@ -193,7 +183,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       if (verifiedPhone != null) {
         data = data.copyWith(phone: verifiedPhone);
       }
-      data = _alignLanguageChoices(data);
+      data = _alignLanguageChoices(data, _interfaceLanguage());
       if (hasStoredLanguageProfile) {
         final userId = _currentUserId();
         if (userId != null) {
@@ -334,18 +324,6 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     }
   }
 
-  void updateInterfaceLocale(String value) {
-    final languageCode = languageCountryByLocale(value).languageCode;
-    state = state.copyWith(
-      data: state.data.copyWith(
-        interfaceLocale: value,
-        nativeLanguageCode: languageCode,
-      ),
-      fieldErrors: _withoutLanguageErrors(),
-      saveError: null,
-    );
-  }
-
   void updateLearningLocale(String value) {
     final languageCode = languageCountryByLocale(value).languageCode;
     state = state.copyWith(
@@ -449,7 +427,9 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
     state = state.copyWith(isSaving: true, saveError: null);
 
     try {
-      final normalized = state.data.normalized();
+      // The interface language can change on any step.
+      final normalized =
+          _alignLanguageChoices(state.data, _interfaceLanguage()).normalized();
       await _repository.completeOnboarding(normalized);
       final userId = _currentUserId();
       if (userId != null) {
@@ -664,22 +644,10 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   }
 
   bool _validateLanguageStep() {
-    final native = state.data.nativeLanguageCode;
-    final learning = state.data.learningLanguageCode;
     final proficiency = state.data.proficiencyLevel;
     final errors = <String, String>{};
-    if (state.data.interfaceLocale.trim().isEmpty) {
-      errors['interfaceLocale'] = tr('Vui lòng chọn ngôn ngữ giao tiếp.');
-    } else if (!supportedLanguageCodes.contains(native)) {
-      errors['interfaceLocale'] = tr('Ngôn ngữ giao tiếp chưa được hỗ trợ.');
-    }
-    if (state.data.learningLocale.trim().isEmpty) {
+    if (!canLearnLanguage(state.data.learningLanguageCode)) {
       errors['learningLocale'] = tr('Vui lòng chọn ngôn ngữ bạn muốn học.');
-    } else if (!supportedLanguageCodes.contains(learning)) {
-      errors['learningLocale'] = tr('Ngôn ngữ muốn học chưa được hỗ trợ.');
-    } else if (native == learning) {
-      errors['learningLocale'] =
-          tr('Ngôn ngữ muốn học phải khác ngôn ngữ giao tiếp.');
     }
     if (!supportedProficiencyLevels.contains(proficiency)) {
       errors['proficiencyLevel'] = tr('Vui lòng chọn trình độ hiện tại.');
@@ -744,13 +712,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   }
 
   Map<String, String> _withoutLanguageErrors() {
-    final errors = Map<String, String>.from(state.fieldErrors);
-    errors
-      ..remove('interfaceLocale')
-      ..remove('learningLocale')
-      ..remove('nativeLanguageCode')
-      ..remove('learningLanguageCode');
-    return errors;
+    return _withoutErrors('learningLocale');
   }
 
   Map<String, String> _withoutErrors(String key) {
@@ -767,6 +729,7 @@ final onboardingProvider =
         ref.watch(accountPhoneVerificationGatewayProvider),
     onboardingStatusStore: ref.watch(onboardingStatusStoreProvider),
     languageProfileStore: ref.watch(languageProfileStoreProvider),
+    interfaceLanguage: () => ref.read(appLanguageProvider),
     currentUserId: () => SupabaseService.auth.currentUser?.id,
   );
   unawaited(notifier.loadInitialData());

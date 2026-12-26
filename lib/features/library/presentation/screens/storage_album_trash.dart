@@ -47,8 +47,10 @@ class LibraryTrashScreen extends ConsumerWidget {
                         builder: (context, constraints) => GridView.builder(
                           key: const Key('library-trash-list'),
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                          gridDelegate:
-                              _trashGridDelegate(constraints.maxWidth),
+                          gridDelegate: _trashGridDelegate(
+                            constraints.maxWidth,
+                            MediaQuery.textScalerOf(context),
+                          ),
                           itemCount: items.length,
                           itemBuilder: (context, index) {
                             final note = items[index];
@@ -183,152 +185,150 @@ class _TrashPhotoNoteCard extends ConsumerWidget {
       key: Key('library-trash-note-${note.id}'),
       margin: EdgeInsets.zero,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.softWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.ink, width: 2),
+        border: Border.all(color: AppColors.ink, width: 2.2),
         boxShadow: const [
-          BoxShadow(
-            color: AppColors.ink,
-            offset: Offset(0, 3),
-            blurRadius: 0,
-          ),
+          BoxShadow(color: AppColors.ink, offset: Offset(0, 4)),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(5),
+        padding: const EdgeInsets.all(8),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(9),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: ColoredBox(
-                  color: const Color(0xFFF6F3EE),
-                  child: snapshot.when(
-                    loading: () => const _ImagePlaceholder(isLoading: true),
-                    error: (_, __) => Center(
-                      child: Text(
-                        note.emoji ?? '📝',
-                        style: const TextStyle(fontSize: 24),
-                      ),
-                    ),
-                    data: (value) => value == null
-                        ? Center(
-                            child: Text(
-                              note.emoji ?? '📝',
-                              style: const TextStyle(fontSize: 24),
-                            ),
-                          )
-                        : _LocalLibraryImage(
-                            mediaAsset: value.mediaAsset,
-                            semanticLabel: tr('Ảnh đã xóa {0}', [note.title]),
-                          ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 5),
-            SizedBox(
-              height: 12,
-              child: Row(
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      key: Key('library-trash-days-left-${note.id}'),
-                      daysLeft > 0
-                          ? tr('Còn {0} ngày', [daysLeft])
-                          : tr('Đã hết hạn'),
-                      style: const TextStyle(
-                        color: Color(0xFFE55353),
-                        fontWeight: FontWeight.w800,
-                        fontSize: 9,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        key: Key('library-trash-deleted-at-${note.id}'),
-                        tr('Đã xóa {0}', [_formatDate(deletedAt)]),
-                        style: const TextStyle(
-                          color: Color(0xFF786A61),
-                          fontSize: 8.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 3),
-            Row(
+            Stack(
               children: [
-                Expanded(
-                  child: SizedBox(
-                    height: _trashActionButtonSize,
-                    child: StickerButton(
-                      key: Key('library-trash-restore-${note.id}'),
-                      onPressed: onRestore,
-                      text: tr('Khôi phục'),
-                      semanticLabel: tr('Khôi phục'),
-                      surfaceColor: const Color(0xFFEAF9DF),
-                      textColor: AppColors.ink,
-                      edgeColor: const Color(0xFFB7DFA3),
-                      icon: const Icon(
-                        Icons.restore_rounded,
-                        size: 13,
-                        color: AppColors.ink,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: ColoredBox(
+                      color: const Color(0xFFF6F3EE),
+                      child: snapshot.when(
+                        loading: () => const _ImagePlaceholder(isLoading: true),
+                        error: (_, __) => Center(
+                          child: Text(
+                            note.emoji ?? '📝',
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                        ),
+                        data: (value) => value == null
+                            ? Center(
+                                child: Text(
+                                  note.emoji ?? '📝',
+                                  style: const TextStyle(fontSize: 24),
+                                ),
+                              )
+                            : _LocalLibraryImage(
+                                mediaAsset: value.mediaAsset,
+                                semanticLabel:
+                                    tr('Ảnh đã xóa {0}', [note.title]),
+                                cacheWidth: 640,
+                              ),
                       ),
-                      fontSize: 10,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      radius: 8,
-                      flat: true,
-                      expand: true,
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: SizedBox(
-                    height: _trashActionButtonSize,
-                    child: StickerButton(
-                      key: Key('library-trash-delete-${note.id}'),
-                      onPressed: onDelete,
-                      text: tr('Xóa vĩnh viễn'),
-                      semanticLabel: tr('Xóa vĩnh viễn'),
-                      surfaceColor: const Color(0xFFFFECEB),
-                      textColor: AppColors.ink,
-                      edgeColor: const Color(0xFFE5B5B5),
-                      icon: const Icon(
-                        Icons.delete_forever_rounded,
-                        size: 13,
-                        color: AppColors.ink,
+                Positioned(
+                  left: 6,
+                  right: 6,
+                  bottom: 6,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.2,
+                      child: InkTag(
+                        key: Key('library-trash-days-left-${note.id}'),
+                        icon: Icons.schedule_rounded,
+                        color: const Color(0xFFFFD9CF),
+                        label: daysLeft > 0
+                            ? tr('Còn {0} ngày', [daysLeft])
+                            : tr('Đã hết hạn'),
                       ),
-                      fontSize: 10,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      radius: 8,
-                      flat: true,
-                      expand: true,
                     ),
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(17),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  key: Key('library-trash-deleted-at-${note.id}'),
+                  tr('Đã xóa {0}', [_formatDate(deletedAt)]),
+                  style: const TextStyle(
+                    color: AppColors.mutedInk,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            _TrashActionButton(
+              buttonKey: Key('library-trash-restore-${note.id}'),
+              onPressed: onRestore,
+              label: tr('Khôi phục'),
+              icon: Icons.restore_rounded,
+              surfaceColor: const Color(0xFFEAF9DF),
+              edgeColor: const Color(0xFFB7DFA3),
+            ),
+            const SizedBox(height: 8),
+            _TrashActionButton(
+              buttonKey: Key('library-trash-delete-${note.id}'),
+              onPressed: onDelete,
+              label: tr('Xóa vĩnh viễn'),
+              icon: Icons.delete_forever_rounded,
+              surfaceColor: const Color(0xFFFFECEB),
+              edgeColor: const Color(0xFFE5B5B5),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _TrashActionButton extends StatelessWidget {
+  const _TrashActionButton({
+    required this.buttonKey,
+    required this.onPressed,
+    required this.label,
+    required this.icon,
+    required this.surfaceColor,
+    required this.edgeColor,
+  });
+
+  final Key buttonKey;
+  final VoidCallback onPressed;
+  final String label;
+  final IconData icon;
+  final Color surfaceColor;
+  final Color edgeColor;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: _trashActionButtonSize,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: StickerButton(
+            key: buttonKey,
+            onPressed: onPressed,
+            text: label,
+            surfaceColor: surfaceColor,
+            textColor: AppColors.ink,
+            edgeColor: edgeColor,
+            icon: Icon(icon, size: 18, color: AppColors.ink),
+            fontSize: 13,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            radius: 12,
+            flat: true,
+            expand: true,
+          ),
+        ),
+      );
 }

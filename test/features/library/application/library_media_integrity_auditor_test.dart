@@ -44,6 +44,19 @@ void main() {
       throwsUnsupportedError,
     );
   });
+
+  test('a picture the cloud can give back is not reported as missing',
+      () async {
+    final auditor = LibraryMediaIntegrityAuditor(
+      loadReferencedPaths: () async =>
+          {'capy_scans/on_other_phone.jpg', 'capy_scans/lost.jpg'},
+      loadCloudBackedPaths: () async => {'capy_scans/on_other_phone.jpg'},
+      inventory: _FakeInventory({}),
+    );
+
+    expect(
+        (await auditor.audit()).missingRelativePaths, {'capy_scans/lost.jpg'});
+  });
 }
 
 final class _FakeInventory implements LibraryMediaInventory {

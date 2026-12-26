@@ -3,7 +3,7 @@ import '../entities/friend_entity.dart';
 abstract interface class FriendsRemoteGateway {
   Stream<FriendRemoteSignal> get signals;
 
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   });
@@ -47,7 +47,7 @@ abstract interface class FriendsRepository {
 
   Future<void> refresh(FriendListKind kind);
 
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   });

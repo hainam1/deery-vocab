@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/server_error_message.dart';
+import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/ink_card.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../../../../shared/widgets/top_notification.dart';
@@ -13,7 +14,9 @@ import '../../../pet_shop/presentation/providers/shop_provider.dart';
 import '../../domain/arena_models.dart';
 import '../providers/arena_provider.dart';
 import '../widgets/arena_stage.dart';
+import '../widgets/challenge_sheet.dart';
 import '../../../../core/i18n/tr.dart';
+import '../../../../core/utils/word_reading.dart';
 
 class ArenaResultView extends ConsumerStatefulWidget {
   const ArenaResultView({super.key, required this.match});
@@ -59,7 +62,10 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final next = await ref.read(arenaMatchesProvider.notifier).challenge();
+      final game = widget.match.game;
+      final next = await ref.read(arenaMatchesProvider.notifier).challenge(
+          game: ArenaGame.playable.contains(game) ? game : ArenaGame.quiz,
+          setup: widget.match.setup);
       if (mounted) context.go('/solo-arena/${next.id}');
     } catch (error) {
       if (mounted) {
@@ -71,6 +77,42 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _rematch(String friendId) async {
+    final match = widget.match;
+    final next = await showChallengeSheet(
+      context,
+      ArenaFriend(
+        id: friendId,
+        name: match.opponentName,
+        avatarUrl: match.opponentAvatarUrl,
+      ),
+      game:
+          ArenaGame.playable.contains(match.game) ? match.game : ArenaGame.quiz,
+    );
+    if (next != null && mounted) context.go('/solo-arena/${next.id}');
+  }
+
+  Future<void> _send(ArenaEmote emote) async {
+    setState(() => _mine = (emote: emote, count: _feeling.count + 1));
+    try {
+      await ref.read(arenaGatewayProvider).sendEmote(widget.match.id, emote);
+    } catch (error) {
+      if (!mounted) return;
+      showTopNotification(
+        context,
+        SnackBar(content: Text(serverErrorMessage(error))),
+      );
+    }
+  }
+
+  /// Shown at once, without waiting for the server.
+  ArenaFeeling? _mine;
+  ArenaFeeling get _feeling {
+    final sent = widget.match.myFeeling;
+    final mine = _mine;
+    return mine != null && mine.count > sent.count ? mine : sent;
   }
 
   @override
@@ -88,11 +130,8 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
           children: [
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: IconButton(
-                tooltip: tr('Quay lại'),
-                onPressed: () => context.go('/solo-arena'),
-                icon: const Icon(Icons.arrow_back_rounded, size: 28),
-              ),
+              child: AppBackButton(
+                  onPressed: () => backToArenaLobby(context, ref)),
             ),
             ArenaStage(
               height: 200,
@@ -109,8 +148,14 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
                 ArenaOutcome.loss => PetMood.happy,
                 _ => PetMood.calm,
               },
+              myFeeling: _feeling,
+              opponentFeeling: match.opponentFeeling,
             ),
-            const SizedBox(height: 18),
+            if (match.canEmote) ...[
+              const SizedBox(height: 10),
+              _EmoteBar(onSend: _send),
+            ],
+            const SizedBox(height: 16),
             Text(
               title,
               key: const Key('arena-result-title'),
@@ -132,7 +177,7 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
               ),
             ),
             const SizedBox(height: 16),
-            if (match.status != ArenaStatus.waiting)
+            if (match.status != ArenaStatus.cancelled)
               InkCard(
                 child: Row(
                   children: [
@@ -177,9 +222,20 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
                 fontSize: 17,
                 expand: true,
                 surfaceColor: AppColors.duoGreen,
-                textColor: Colors.white,
                 borderColor: AppColors.ink,
                 onPressed: _busy ? null : _practiceAgain,
+              ),
+              const SizedBox(height: 14),
+            ] else if (match.opponentId case final friendId?) ...[
+              StickerButton(
+                key: const Key('arena-rematch'),
+                label: tr('Đấu lại'),
+                minHeight: 54,
+                fontSize: 17,
+                expand: true,
+                surfaceColor: AppColors.duoGreen,
+                borderColor: AppColors.ink,
+                onPressed: () => _rematch(friendId),
               ),
               const SizedBox(height: 14),
             ],
@@ -189,7 +245,7 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
               fontSize: 16,
               expand: true,
               borderColor: AppColors.ink,
-              onPressed: () => context.go('/solo-arena'),
+              onPressed: () => backToArenaLobby(context, ref),
             ),
             if (match.review.isNotEmpty) ...[
               const SizedBox(height: 24),
@@ -202,7 +258,8 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
                 ),
               ),
               const SizedBox(height: 8),
-              for (final row in match.review) _ReviewRow(row: row),
+              for (final row in match.review)
+                _ReviewRow(row: row, game: match.game),
             ],
           ],
         ),
@@ -228,20 +285,6 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
 
 (String, String) arenaResultText(ArenaMatch match) {
   final name = match.opponentName;
-  if (match.status == ArenaStatus.waiting) {
-    return match.isHost
-        ? (tr('Đã gửi lời thách đấu'), tr('Đang chờ {0} nhận lời.', [name]))
-        : (
-            tr('Lời thách đấu mới'),
-            tr('{0} đang chờ bạn trả lời ở sảnh đấu.', [name])
-          );
-  }
-  if (match.status == ArenaStatus.inProgress) {
-    return (
-      tr('Bạn đã hoàn thành!'),
-      tr('Đang chờ {0} chơi xong để công bố kết quả.', [name])
-    );
-  }
   if (match.status == ArenaStatus.cancelled) {
     return switch (match.endReason) {
       'declined' => (
@@ -251,6 +294,24 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
       'withdrawn' => (
           tr('Lời thách đấu đã hủy'),
           tr('Xu cược đã được hoàn lại.')
+        ),
+      'replaced' => (
+          tr('Trận đấu đã dừng'),
+          tr('Bạn đã bắt đầu một trận tập khác.')
+        ),
+      'no_show' => (
+          tr('Trận đấu bị hủy'),
+          tr('Chưa đủ hai người trong phòng nên không ai thắng, xu cược đã được hoàn lại.')
+        ),
+      'left' => (tr('Bạn đã rời trận'), tr('Trận này không tính kết quả.')),
+      'closed' => (
+          tr('Trận đấu đã đóng'),
+          tr('Đấu trường vừa đổi luật nên trận cũ được đóng lại. Xu cược đã được hoàn lại.')
+        ),
+      'expired' when match.isHost && !match.isPractice && match.answered == 0 =>
+        (
+          tr('{0} chưa nhận lời', [name]),
+          tr('Lời mời đã hết hạn. Rủ bạn ấy vào ứng dụng rồi mời lại nhé.')
         ),
       _ => (tr('Trận đấu đã hết hạn'), tr('Xu cược đã được hoàn lại.')),
     };
@@ -266,6 +327,11 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
             tr('Bạn không hoàn thành trận đấu đúng hạn.')
           );
   }
+  if (match.endReason == 'left' && match.outcome != ArenaOutcome.draw) {
+    return match.outcome == ArenaOutcome.win
+        ? (tr('Bạn thắng!'), tr('{0} đã rời trận.', [name]))
+        : (tr('Bạn thua mất rồi'), tr('Bạn đã rời trận giữa chừng.'));
+  }
   return switch (match.outcome) {
     ArenaOutcome.win => (
         tr('Bạn thắng!'),
@@ -277,6 +343,54 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
       ),
     _ => (tr('Hòa nhau!'), tr('Hai bên ngang tài ngang sức.')),
   };
+}
+
+/// Feelings for the other player: a fixed set, so nothing can be written.
+class _EmoteBar extends StatelessWidget {
+  const _EmoteBar({required this.onSend});
+
+  final ValueChanged<ArenaEmote> onSend;
+
+  @override
+  Widget build(BuildContext context) => InkCard(
+        key: const Key('arena-emotes'),
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final count = ArenaEmote.values.length;
+                // One row, or two of the same length: never one left alone.
+                final columns = box.maxWidth >= count * 40 ? count : count ~/ 2;
+                return Wrap(
+                  children: [
+                    for (final emote in ArenaEmote.values)
+                      SizedBox(
+                        width: (box.maxWidth / columns).floorToDouble(),
+                        height: 48,
+                        child: IconButton(
+                          key: Key('arena-emote-${emote.name}'),
+                          tooltip: tr(emote.label),
+                          padding: EdgeInsets.zero,
+                          onPressed: () => onSend(emote),
+                          icon: ExcludeSemantics(
+                            child: Text(
+                              emote.symbol,
+                              textScaler: TextScaler.noScaling,
+                              style:
+                                  const TextStyle(fontSize: 28, height: 1.15),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
 }
 
 class _ScoreColumn extends StatelessWidget {
@@ -312,8 +426,9 @@ class _ScoreColumn extends StatelessWidget {
 }
 
 class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({required this.row});
+  const _ReviewRow({required this.row, required this.game});
   final ArenaReview row;
+  final ArenaGame game;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -336,18 +451,40 @@ class _ReviewRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${row.prompt} = ${row.answer}',
+                      switch (game) {
+                        ArenaGame.chain ||
+                        ArenaGame.missing =>
+                          '${row.prompt} → ${row.answer}',
+                        ArenaGame.pairs => '${row.prompt}: ${row.answer}',
+                        _ => '${row.prompt} = ${row.answer}',
+                      },
                       style: const TextStyle(
                         color: AppColors.ink,
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
+                    for (final noun in row.plurals)
+                      Text(
+                        '${noun.word} · ${pluralLabel(noun.plural)}',
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     if (!row.isCorrect)
                       Text(
-                        row.choice == null
-                            ? tr('Bạn chưa kịp trả lời')
-                            : tr('Bạn chọn: {0}', [row.choice]),
+                        [
+                          if (row.shown case final shown?)
+                            tr('Câu hỏi: “{0}”', [shown]),
+                          switch (row.choice) {
+                            null => tr('Bạn chưa kịp trả lời'),
+                            final choice when row.shown == null =>
+                              tr('Bạn chọn: {0}', [choice]),
+                            'true' => tr('Bạn chọn: {0}', [tr('Đúng')]),
+                            _ => tr('Bạn chọn: {0}', [tr('Sai')]),
+                          },
+                        ].join('\n'),
                         style: const TextStyle(
                           color: AppColors.mutedInk,
                           fontWeight: FontWeight.w700,
@@ -357,7 +494,7 @@ class _ReviewRow extends StatelessWidget {
                 ),
               ),
               Text(
-                '+${row.points}',
+                row.points < 0 ? '−${-row.points}' : '+${row.points}',
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ],

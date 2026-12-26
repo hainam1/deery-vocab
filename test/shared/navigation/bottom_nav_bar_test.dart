@@ -67,7 +67,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
       tester.getSize(find.byKey(const Key('bottom-nav-home-icon'))),
-      const Size.square(47),
+      const Size.square(40),
     );
     expect(
       tester.getSize(find.byKey(const Key('bottom-nav-camera-frame'))),
@@ -82,13 +82,26 @@ void main() {
     final shellTop = shellRect.top;
     final cameraTop =
         tester.getTopLeft(find.byKey(const Key('bottom-nav-camera-frame'))).dy;
-    expect(cameraTop - shellTop, closeTo(3, 0.01));
+    expect(cameraTop, lessThan(shellTop), reason: 'the scan button is raised');
 
-    final cameraCenter =
-        tester.getCenter(find.byKey(const Key('bottom-nav-camera-frame'))).dy;
-    final homeCenter =
-        tester.getCenter(find.byKey(const Key('bottom-nav-home-icon'))).dy;
-    expect(cameraCenter, closeTo(homeCenter - 3, 0.5));
+    // Every button has its name under it, inside the bar.
+    for (final name in [
+      'Trang chủ',
+      'Thư viện',
+      'Quét ảnh',
+      'Cửa hàng',
+      'Bạn bè'
+    ]) {
+      final rect = tester.getRect(find.text(name));
+      expect(rect.bottom, lessThan(shellRect.bottom), reason: name);
+      expect(rect.top, greaterThan(shellRect.center.dy), reason: name);
+    }
+    expect(
+      tester.getRect(find.text('Quét ảnh')).top,
+      greaterThanOrEqualTo(tester
+          .getRect(find.byKey(const Key('bottom-nav-camera-frame')))
+          .bottom),
+    );
 
     final cameraButton = tester.widget<StickerButton>(
       find.byKey(const Key('bottom-nav-camera-button')),

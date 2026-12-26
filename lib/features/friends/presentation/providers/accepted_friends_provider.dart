@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../chat/presentation/operational_chat_provider.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/repositories/friends_repository.dart';
+import 'coalesced_refresh.dart';
 import 'friends_provider.dart';
 import '../../../../core/i18n/tr.dart';
 
@@ -138,7 +139,7 @@ class AcceptedFriendsNotifier extends StateNotifier<AcceptedFriendsState> {
   final Future<bool> Function() _networkAvailable;
   StreamSubscription<List<FriendConnection>>? _cacheSubscription;
   StreamSubscription<FriendRemoteSignal>? _remoteSubscription;
-  Future<void>? _activeRefresh;
+  late final _refreshes = CoalescedRefresh(_refresh);
 
   Future<void> _start() async {
     final repository = _repository!;
@@ -180,16 +181,7 @@ class AcceptedFriendsNotifier extends StateNotifier<AcceptedFriendsState> {
     await refresh();
   }
 
-  Future<void> refresh() {
-    final active = _activeRefresh;
-    if (active != null) return active;
-    late final Future<void> operation;
-    operation = _refresh().whenComplete(() {
-      if (identical(_activeRefresh, operation)) _activeRefresh = null;
-    });
-    _activeRefresh = operation;
-    return operation;
-  }
+  Future<void> refresh() => _refreshes();
 
   Future<void> _refresh() async {
     final repository = _repository;

@@ -1,5 +1,6 @@
 import '../domain/group_models.dart';
 import '../domain/groups_repository.dart';
+import '../domain/photo_homework.dart';
 import 'local/groups_store.dart';
 
 final class CachedGroupsRepository implements GroupsRepository {
@@ -205,6 +206,75 @@ final class CachedGroupsRepository implements GroupsRepository {
       _remote(() => remote.listLearningOverview(groupId));
 
   @override
+  Future<List<LearningGroupHardWord>> listHardWords(String groupId) =>
+      _remote(() => remote.listHardWords(groupId));
+
+  @override
+  Future<void> createReview({
+    required String groupId,
+    required String title,
+    required String language,
+    required List<String> words,
+    required DateTime dueAt,
+    required String requestId,
+  }) =>
+      _remote(() => remote.createReview(
+            groupId: groupId,
+            title: title,
+            language: language,
+            words: words,
+            dueAt: dueAt,
+            requestId: requestId,
+          ));
+
+  @override
+  Future<void> createPhotoTask({
+    required String groupId,
+    required String title,
+    required String topic,
+    required int targetWordCount,
+    required DateTime dueAt,
+    required String requestId,
+  }) =>
+      _remote(() => remote.createPhotoTask(
+            groupId: groupId,
+            title: title,
+            topic: topic,
+            targetWordCount: targetWordCount,
+            dueAt: dueAt,
+            requestId: requestId,
+          ));
+
+  @override
+  Future<PhotoHomework> getPhotoTask(String taskId) =>
+      _remote(() => remote.getPhotoTask(taskId));
+
+  @override
+  Future<void> markPhotoWord({
+    required String taskId,
+    required String studentUserId,
+    required String wordKey,
+    required bool counted,
+  }) =>
+      _remote(() => remote.markPhotoWord(
+            taskId: taskId,
+            studentUserId: studentUserId,
+            wordKey: wordKey,
+            counted: counted,
+          ));
+
+  @override
+  Future<void> setTaskDeadline({
+    required String taskId,
+    required DateTime dueAt,
+  }) =>
+      _remote(() => remote.setTaskDeadline(taskId: taskId, dueAt: dueAt));
+
+  @override
+  Future<int> remindPhotoTask(String taskId) =>
+      _remote(() => remote.remindPhotoTask(taskId));
+
+  @override
   Future<List<LearningGroupSharedVocabulary>> listStudentVocabulary({
     required String groupId,
     required String studentUserId,
@@ -257,6 +327,40 @@ final class CachedGroupsRepository implements GroupsRepository {
           ));
 
   @override
+  Future<void> updateGroup({
+    required String groupId,
+    required String title,
+    required String description,
+    required String requestId,
+  }) =>
+      _mutateAndRefresh(() => remote.updateGroup(
+            groupId: groupId,
+            title: title,
+            description: description,
+            requestId: requestId,
+          ));
+
+  @override
+  Future<void> leaveGroup({
+    required String groupId,
+    required String requestId,
+  }) =>
+      _mutateAndRefresh(() => remote.leaveGroup(
+            groupId: groupId,
+            requestId: requestId,
+          ));
+
+  @override
+  Future<void> restoreGroup({
+    required String groupId,
+    required String requestId,
+  }) =>
+      _mutateAndRefresh(() => remote.restoreGroup(
+            groupId: groupId,
+            requestId: requestId,
+          ));
+
+  @override
   Future<void> archiveGroup({
     required String groupId,
     required String requestId,
@@ -277,6 +381,10 @@ final class CachedGroupsRepository implements GroupsRepository {
             expiresAt: expiresAt,
             requestId: requestId,
           ));
+
+  @override
+  Future<LearningGroupInviteSecret?> getInvite(String groupId) =>
+      _remote(() => remote.getInvite(groupId));
 
   @override
   Future<void> revokeInvite({
@@ -311,6 +419,18 @@ final class CachedGroupsRepository implements GroupsRepository {
             groupId: groupId,
             announcementId: announcementId,
             pinned: pinned,
+            requestId: requestId,
+          ));
+
+  @override
+  Future<void> deleteAnnouncement({
+    required String groupId,
+    required String announcementId,
+    required String requestId,
+  }) =>
+      _remote(() => remote.deleteAnnouncement(
+            groupId: groupId,
+            announcementId: announcementId,
             requestId: requestId,
           ));
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:capy_vocab/features/groups/data/cached_groups_repository.dart';
+import 'package:capy_vocab/features/groups/domain/photo_homework.dart';
 import 'package:capy_vocab/features/groups/data/local/groups_database.dart';
 import 'package:capy_vocab/features/groups/data/local/groups_store.dart';
 import 'package:capy_vocab/features/groups/domain/group_models.dart';
@@ -165,6 +166,56 @@ final class FakeGroupsGateway implements GroupsRemoteGateway {
     required String requestId,
   }) async {}
 
+  final hardWords = <LearningGroupHardWord>[];
+  final reviews = <({String language, List<String> words, DateTime dueAt})>[];
+
+  @override
+  Future<void> createPhotoTask({
+    required String groupId,
+    required String title,
+    required String topic,
+    required int targetWordCount,
+    required DateTime dueAt,
+    required String requestId,
+  }) async {}
+
+  @override
+  Future<PhotoHomework> getPhotoTask(String taskId) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> markPhotoWord({
+    required String taskId,
+    required String studentUserId,
+    required String wordKey,
+    required bool counted,
+  }) async {}
+
+  @override
+  Future<void> setTaskDeadline({
+    required String taskId,
+    required DateTime dueAt,
+  }) async {}
+
+  @override
+  Future<int> remindPhotoTask(String taskId) async => 0;
+
+  @override
+  Future<List<LearningGroupHardWord>> listHardWords(String groupId) async =>
+      hardWords;
+
+  @override
+  Future<void> createReview({
+    required String groupId,
+    required String title,
+    required String language,
+    required List<String> words,
+    required DateTime dueAt,
+    required String requestId,
+  }) async {
+    reviews.add((language: language, words: words, dueAt: dueAt));
+  }
+
   @override
   Future<List<LearningGroupStudentOverview>> listLearningOverview(
     String groupId,
@@ -205,6 +256,36 @@ final class FakeGroupsGateway implements GroupsRemoteGateway {
   @override
   Future<void> archiveGroup({
     required String groupId,
+    required String requestId,
+  }) async {}
+
+  @override
+  Future<void> updateGroup({
+    required String groupId,
+    required String title,
+    required String description,
+    required String requestId,
+  }) async {}
+
+  @override
+  Future<void> leaveGroup({
+    required String groupId,
+    required String requestId,
+  }) async {}
+
+  @override
+  Future<void> restoreGroup({
+    required String groupId,
+    required String requestId,
+  }) async {}
+
+  @override
+  Future<LearningGroupInviteSecret?> getInvite(String groupId) async => null;
+
+  @override
+  Future<void> deleteAnnouncement({
+    required String groupId,
+    required String announcementId,
     required String requestId,
   }) async {}
 

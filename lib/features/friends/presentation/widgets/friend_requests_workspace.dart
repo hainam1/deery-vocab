@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
+import '../../../../shared/widgets/ink_card.dart';
+import '../../../../shared/widgets/sticker_button.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../providers/friend_requests_provider.dart';
 import '../providers/friends_provider.dart';
+import 'accepted_friends_list.dart';
 import '../../../../core/i18n/tr.dart';
 
 class FriendRequestsWorkspace extends ConsumerWidget {
@@ -170,6 +173,104 @@ class FriendRequestsWorkspace extends ConsumerWidget {
   }
 }
 
+/// Requests inside the Friends screen: incoming ones open and ready to answer,
+/// sent ones folded. Takes no space when there is nothing to show.
+class FriendRequestsSection extends ConsumerWidget {
+  const FriendRequestsSection({super.key, required this.owner});
+
+  final FriendOwner owner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(friendRequestsProvider(owner));
+    final notifier = ref.read(friendRequestsProvider(owner).notifier);
+    const headingStyle = TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: 18,
+      fontWeight: FontWeight.w900,
+      color: AppColors.ink,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (state.message != null)
+          FriendNotice(
+            key: const Key('friend-request-message'),
+            message: state.message!,
+            actionLabel: tr('Đóng'),
+            onAction: notifier.clearMessage,
+          ),
+        if (state.incoming.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(tr('Lời mời đang chờ'), style: headingStyle),
+                ),
+                const SizedBox(width: 8),
+                InkTag(
+                  key: const Key('friend-incoming-badge'),
+                  label: '${state.incomingCount}',
+                  color: AppColors.coral,
+                ),
+              ],
+            ),
+          ),
+          for (final item in state.incoming)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: _RequestCard(
+                connection: item,
+                decision: state.responding[item.profile.id],
+                onRespond: (decision) =>
+                    notifier.respond(item.profile.id, decision),
+              ),
+            ),
+          const SizedBox(height: 8),
+        ],
+        if (state.outgoing.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: InkCard(
+              padding: EdgeInsets.zero,
+              clip: true,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ExpansionTile(
+                  key: const Key('friend-outgoing-section'),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+                  childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                  iconColor: AppColors.ink,
+                  collapsedIconColor: AppColors.ink,
+                  title: Text(
+                    '${tr('Lời mời bạn đã gửi')} (${state.outgoing.length})',
+                    style: headingStyle.copyWith(fontSize: 15),
+                  ),
+                  children: [
+                    for (final (index, item) in state.outgoing.indexed) ...[
+                      if (index > 0)
+                        const Divider(height: 22, color: Color(0xFFE2DCCB)),
+                      _RequestCard(
+                        connection: item,
+                        decision: null,
+                        framed: false,
+                        onRespond: (_) {},
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _RequestPane extends ConsumerWidget {
   const _RequestPane({
     required this.owner,
@@ -287,11 +388,15 @@ class _RequestCard extends StatelessWidget {
     required this.connection,
     required this.decision,
     required this.onRespond,
+    this.framed = true,
   });
 
   final FriendConnection connection;
   final FriendDecision? decision;
   final ValueChanged<FriendDecision> onRespond;
+
+  /// False inside another card, where a second outline would be noise.
+  final bool framed;
 
   @override
   Widget build(BuildContext context) {
@@ -311,26 +416,18 @@ class _RequestCard extends StatelessWidget {
         profile.streakDays,
         profile.userLevel
       ]),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.softWhite,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.ink, width: 2),
-          boxShadow: const [
-            BoxShadow(color: AppColors.ink, offset: Offset(3, 3)),
-          ],
-        ),
-        child: Column(
+      child: _frame(
+        Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 AppUserAvatar(
                   avatarUrl: avatar,
-                  size: 48,
-                  backgroundColor: AppColors.mint,
-                  borderWidth: 0,
+                  size: 52,
+                  backgroundColor: AppColors.paleGold,
+                  borderColor: AppColors.ink,
+                  borderWidth: 2,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -376,82 +473,85 @@ class _RequestCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: FilledButton(
-                        key: ValueKey('friend-accept-${profile.id}'),
-                        onPressed: decision == null
-                            ? () => onRespond(FriendDecision.accept)
-                            : null,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.lime,
-                          foregroundColor: AppColors.ink,
-                        ),
-                        child: decision == FriendDecision.accept
-                            ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                ),
-                              )
-                            : Text(
-                                tr('Chấp nhận'),
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w900),
-                              ),
-                      ),
+                    child: _DecisionButton(
+                      key: ValueKey('friend-accept-${profile.id}'),
+                      label: tr('Chấp nhận'),
+                      color: AppColors.lime,
+                      busy: decision == FriendDecision.accept,
+                      onPressed: decision == null
+                          ? () => onRespond(FriendDecision.accept)
+                          : null,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 14),
                   Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: OutlinedButton(
-                        key: ValueKey('friend-reject-${profile.id}'),
-                        onPressed: decision == null
-                            ? () => onRespond(FriendDecision.reject)
-                            : null,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.ink,
-                          side: const BorderSide(
-                            color: AppColors.ink,
-                            width: 2,
-                          ),
-                        ),
-                        child: decision == FriendDecision.reject
-                            ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                ),
-                              )
-                            : Text(
-                                tr('Từ chối'),
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w900),
-                              ),
-                      ),
+                    child: _DecisionButton(
+                      key: ValueKey('friend-reject-${profile.id}'),
+                      label: tr('Từ chối'),
+                      color: AppColors.softWhite,
+                      busy: decision == FriendDecision.reject,
+                      onPressed: decision == null
+                          ? () => onRespond(FriendDecision.reject)
+                          : null,
                     ),
                   ),
+                  const SizedBox(width: 4),
                 ],
               )
             else
-              SizedBox(
-                height: 48,
-                child: OutlinedButton.icon(
-                  onPressed: null,
-                  icon: const Icon(Icons.schedule_send_rounded),
-                  label: Text(
-                    tr('Đã gửi · đang chờ phản hồi'),
-                    style: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: InkTag(
+                  icon: Icons.schedule_send_rounded,
+                  label: tr('Đã gửi · đang chờ phản hồi'),
                 ),
               ),
+            if (incoming) const SizedBox(height: 4),
           ],
         ),
       ),
     );
   }
+
+  Widget _frame(Widget child) => framed ? InkCard(child: child) : child;
+}
+
+class _DecisionButton extends StatelessWidget {
+  const _DecisionButton({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: onPressed == null && !busy ? 0.55 : 1,
+        child: SizedBox(
+          height: 48,
+          child: StickerButton(
+            onPressed: onPressed,
+            label: label,
+            icon: busy
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2.2),
+                  )
+                : null,
+            surfaceColor: color,
+            textColor: AppColors.ink,
+            fontSize: 14,
+            radius: 14,
+            expand: true,
+          ),
+        ),
+      );
 }
 
 class _ErrorBanner extends StatelessWidget {

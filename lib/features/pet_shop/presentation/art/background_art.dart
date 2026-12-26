@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import 'accessory_art.dart';
+import 'companion_art.dart';
 import 'ink_canvas.dart';
+import 'map_art.dart' show paintSceneProp;
+
+part 'background_art_more.dart';
+part 'background_art_trend.dart';
 
 /// Paints a full-bleed animated scene. [time] is in seconds.
 void paintBackground(Canvas canvas, Size size, String? id, double time) {
@@ -22,7 +27,7 @@ void paintBackground(Canvas canvas, Size size, String? id, double time) {
     case 'bg_galaxy':
       _galaxy(scene);
     default:
-      _meadow(scene);
+      (_moreScenes[id] ?? _trendScenes[id] ?? _meadow)(scene);
   }
   canvas.restore();
 }

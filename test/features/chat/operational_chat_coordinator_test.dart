@@ -58,6 +58,7 @@ final class Gateway implements OperationalChatGateway {
       socialLeaves = 0;
   String? lastSocialTitle;
   List<String>? lastSocialMembers;
+  bool denyOpen = false;
   bool failSend = false,
       failHistory = false,
       failTranslations = false,
@@ -107,7 +108,18 @@ final class Gateway implements OperationalChatGateway {
   @override
   Future<List<ChatConversation>> fetchConversations() async {
     pulls++;
-    final snapshot = conversations.values.toList();
+    // The server moves the time of a conversation with every message.
+    final snapshot = conversations.values.map((c) {
+      final times = rows.values
+          .where((m) => m.conversationId == c.id)
+          .map((m) => m.sentAt!)
+          .toList()
+        ..sort();
+      return c.isDirect && times.isNotEmpty
+          ? ChatConversation(
+              id: c.id, peerId: c.peerId, lastMessageAt: times.last)
+          : c;
+    }).toList();
     inventoryStarted?.complete();
     if (inventoryBarrier != null) await inventoryBarrier!.future;
     return snapshot;
@@ -127,6 +139,40 @@ final class Gateway implements OperationalChatGateway {
     }
     return snapshot;
   }
+
+  final readPositions = <String, DateTime>{};
+  final arrivals = <(String, DateTime?)>[];
+  bool failReadPositions = false;
+
+  @override
+  Future<List<OperationalChatMessage>> fetchNewMessages(
+      String conversationId, DateTime? after) async {
+    arrivals.add((conversationId, after));
+    return rows.values
+        .where((m) =>
+            m.conversationId == conversationId &&
+            (after == null || !m.sentAt!.isBefore(after)))
+        .toList();
+  }
+
+  @override
+  Future<Map<String, DateTime>> fetchReadPositions() async {
+    if (failReadPositions) {
+      throw const ChatRelayException(ChatRelayFailureKind.retryable);
+    }
+    return {...readPositions};
+  }
+
+  @override
+  Future<void> markRead(String conversationId, DateTime readAt) async {
+    if (failReadPositions) {
+      throw const ChatRelayException(ChatRelayFailureKind.retryable);
+    }
+    await markReadBarrier?.future;
+    readPositions[conversationId] = readAt;
+  }
+
+  Completer<void>? markReadBarrier;
 
   @override
   Future<List<OperationalChatTranslation>> fetchTranslations(
@@ -243,6 +289,9 @@ final class Gateway implements OperationalChatGateway {
   @override
   Future<ChatConversation> openDirectChat(String peerId) async {
     opens++;
+    if (denyOpen) {
+      throw const ChatRelayException(ChatRelayFailureKind.denied);
+    }
     return ChatConversation(id: f.uuid(500), peerId: peerId);
   }
 
@@ -355,6 +404,7 @@ void main() {
   late OperationalChatDatabase local;
   late OperationalChatStore store;
   late Gateway remote;
+  var hidden = false;
   late OperationalChatCoordinator coordinator;
   late bool online, active;
   late String? source;
@@ -374,13 +424,15 @@ void main() {
     active = true;
     source = 'vi';
     now = f.instant;
+    hidden = false;
     coordinator = OperationalChatCoordinator(
         store: store,
         remote: remote,
         isCurrentSession: () => active,
         networkAvailable: () async => online,
         cachedSourceLanguageCode: () => source,
-        clock: () => now);
+        clock: () => now,
+        isHidden: () => hidden);
   });
   tearDown(() async {
     await coordinator.dispose();
@@ -760,6 +812,64 @@ void main() {
     await coordinator.synchronize();
     expect(await store.due(now), isEmpty);
   });
+  test('a failed message holds later ones so the chat keeps its order',
+      () async {
+    remote.failSend = true;
+    await store.enqueue(f.message(1));
+    await store.enqueue(f.message(2));
+    await coordinator.synchronize();
+    expect(remote.sends, 1);
+    // The held message must not wake the scheduler before the first one.
+    expect(await store.nextPendingAt(now, sourceLanguageCode: 'vi'),
+        now.add(const Duration(seconds: 2)));
+    expect(await store.due(now), isEmpty);
+
+    remote.failSend = false;
+    now = now.add(const Duration(seconds: 2));
+    await coordinator.synchronize();
+    expect(remote.rows.keys, [f.uuid(1), f.uuid(2)]);
+  });
+  test('a blocked message does not hold later ones', () async {
+    await store.enqueue(f.message(1));
+    await store.enqueue(f.message(2));
+    await store.fail(f.message(1), blocked: true, retryAt: now);
+    await coordinator.synchronize();
+    expect(remote.rows.keys, [f.uuid(2)]);
+  });
+  test('sending again retries at once instead of waiting for the backoff',
+      () async {
+    remote.failSend = true;
+    remote.failHistory = true;
+    await coordinator.enqueue(
+        conversationId: f.conversation, rawText: 'Tin một');
+    for (var n = 0; n < 5; n++) {
+      await coordinator.synchronize();
+      now = now.add(const Duration(minutes: 5));
+    }
+    await coordinator.synchronize();
+    remote.failSend = false;
+    remote.failHistory = false;
+    now = now.add(const Duration(seconds: 1));
+    expect(await coordinator.synchronize(), ChatSyncOutcome.idle);
+
+    await coordinator.enqueue(
+        conversationId: f.conversation, rawText: 'Tin hai');
+    expect(await coordinator.synchronize(), ChatSyncOutcome.synchronized);
+    expect(remote.rows.values.map((m) => m.rawText), ['Tin một', 'Tin hai']);
+  });
+  test('a long offline spell still recovers within seconds', () async {
+    await store.enqueue(f.message(1));
+    online = false;
+    for (var n = 0; n < 12; n++) {
+      expect(await coordinator.synchronize(), ChatSyncOutcome.offline);
+      now = now.add(const Duration(seconds: 15));
+    }
+    expect(await coordinator.synchronize(), ChatSyncOutcome.offline);
+    online = true;
+    now = now.add(const Duration(seconds: 15));
+    expect(await coordinator.synchronize(), ChatSyncOutcome.synchronized);
+    expect(remote.sends, 1);
+  });
   test('user retry requeues one blocked message with the same identity',
       () async {
     final original = f.message(1);
@@ -808,10 +918,177 @@ void main() {
     coordinator.setForeground(true);
     await coordinator.synchronize();
     expect((await store.messages(f.conversation)).single.id, f.uuid(1));
-    remote.rows.clear();
+    // A message Realtime did not announce.
+    remote.rows[f.uuid(2)] = f.message(2,
+        sender: f.b, sentAt: f.instant.add(const Duration(seconds: 1)));
     now = now.add(const Duration(seconds: 31));
     await coordinator.synchronize();
+    expect((await store.messages(f.conversation)), hasLength(2));
+    // Removed messages are only found by reading everything again.
+    remote.rows.clear();
+    now = now.add(const Duration(minutes: 5));
+    await coordinator.synchronize();
     expect(await store.messages(f.conversation), isEmpty);
+  });
+  test('a hidden web tab looks for messages every 5 minutes, not every 30 s',
+      () async {
+    coordinator.start();
+    await coordinator.synchronize();
+    hidden = true;
+    now = now.add(const Duration(seconds: 31));
+    await coordinator.synchronize();
+    final pulls = remote.pulls;
+    final histories = remote.histories;
+    now = now.add(const Duration(minutes: 4));
+    await coordinator.synchronize();
+    expect(remote.pulls, pulls);
+    now = now.add(const Duration(minutes: 1));
+    await coordinator.synchronize();
+    expect(remote.pulls, greaterThan(pulls));
+    expect(remote.histories, histories);
+    // Shown again: everything is read, as the runtime asks for.
+    hidden = false;
+    coordinator.requestRefresh();
+    await coordinator.synchronize();
+    expect(remote.histories, greaterThan(histories));
+  });
+  test('an announced message arrives while a long refresh is still running',
+      () async {
+    await store.mergeRemote(f.ack(f.message(1)));
+    remote.rows[f.uuid(1)] = f.ack(f.message(1));
+    remote.historyBarrier = Completer();
+    remote.historyStarted = Completer();
+    final flight = coordinator.synchronize();
+    await remote.historyStarted!.future;
+
+    for (var n = 2; n <= 4; n++) {
+      remote.rows[f.uuid(n)] = f.ack(f.message(n, sender: f.b));
+      remote.events.add(ChatRemoteSignal.newMessage(f.conversation));
+      await eventually(() => remote.arrivals.length == n - 1);
+    }
+    final until = DateTime.now().add(const Duration(seconds: 5));
+    while ((await store.messages(f.conversation)).length < 4) {
+      expect(DateTime.now().isBefore(until), isTrue);
+    }
+    // Only what is newer than the last known message is fetched.
+    expect(remote.arrivals.first.$2, isNotNull);
+    remote.historyBarrier!.complete();
+    // And the refresh does not have to start again.
+    expect(await flight, ChatSyncOutcome.synchronized);
+    expect(remote.histories, 1);
+    expect(await store.messages(f.conversation), hasLength(4));
+  });
+  test('a message is sent while a long refresh is still running', () async {
+    coordinator.start();
+    remote.historyBarrier = Completer();
+    remote.historyStarted = Completer();
+    final started = remote.historyStarted!;
+    await started.future;
+    remote.historyStarted = null;
+    await coordinator.enqueue(
+        conversationId: f.conversation, rawText: 'Đang tải vẫn gửi được');
+    await eventually(() => remote.sends == 1);
+    remote.historyBarrier!.complete();
+    remote.historyBarrier = null;
+    await eventually(() => remote.rows.length == 1);
+  });
+  test('an announced message of an unknown conversation brings it in',
+      () async {
+    await coordinator.synchronize();
+    final id = f.uuid(77);
+    remote.conversations[id] = ChatConversation(id: id, peerId: f.uuid(78));
+    remote.events.add(ChatRemoteSignal.newMessage(id));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await coordinator.synchronize();
+    expect((await store.conversations()).map((c) => c.id), contains(id));
+  });
+  test('reading on another device clears the unread count here', () async {
+    final incoming = f.ack(f.message(1, sender: f.b));
+    remote.rows[incoming.id] = incoming;
+    remote.failReadPositions = true; // Must not keep messages from arriving.
+    await coordinator.synchronize();
+    expect((await store.conversations()).single.unreadCount, 1);
+
+    remote.failReadPositions = false;
+    remote.events.add(ChatRemoteSignal.read(f.conversation, incoming.sentAt!));
+    final until = DateTime.now().add(const Duration(seconds: 5));
+    while ((await store.conversations()).single.unreadCount != 0) {
+      expect(DateTime.now().isBefore(until), isTrue);
+    }
+  });
+  test('a ready translation and a read mark do not restart a running refresh',
+      () async {
+    final incoming = f.ack(f.message(1, sender: f.b));
+    await store.mergeRemote(incoming);
+    remote.rows[incoming.id] = incoming;
+    remote.historyBarrier = Completer();
+    remote.historyStarted = Completer();
+    final flight = coordinator.synchronize();
+    await remote.historyStarted!.future;
+    remote.events.add(ChatRemoteSignal.translated);
+    await coordinator.markRead(f.conversation);
+    remote.historyBarrier!.complete();
+    expect(await flight, ChatSyncOutcome.synchronized);
+    expect(remote.histories, 1);
+    expect((await store.conversations()).single.unreadCount, 0);
+  });
+  test('the screen does not wait for the server when it marks a chat read',
+      () async {
+    final first = f.ack(f.message(1, sender: f.b));
+    remote.rows[first.id] = first;
+    await coordinator.synchronize();
+    remote.markReadBarrier = Completer();
+    await coordinator.markRead(f.conversation);
+    // The second message arrives before the server answered.
+    final second = f.message(2,
+        sender: f.b, sentAt: f.instant.add(const Duration(seconds: 5)));
+    await store.mergeRemote(second);
+    expect((await store.conversations()).single.unreadCount, 1);
+    await coordinator.markRead(f.conversation);
+    expect((await store.conversations()).single.unreadCount, 0);
+    remote.markReadBarrier!.complete();
+    await eventually(
+        () => remote.readPositions[f.conversation] == second.sentAt);
+  });
+  test('a removed last message does not make every repair read the history',
+      () async {
+    remote.conversations[f.conversation] = ChatConversation(
+        id: f.conversation,
+        peerId: f.b,
+        lastMessageAt: f.instant.add(const Duration(minutes: 1)));
+    remote.rows[f.uuid(1)] = f.ack(f.message(1));
+    await coordinator.synchronize();
+    expect(remote.histories, 1);
+    for (var n = 0; n < 3; n++) {
+      now = now.add(const Duration(seconds: 31));
+      await coordinator.synchronize();
+    }
+    expect(remote.histories, 1);
+  });
+  test('a new device takes over what was read before', () async {
+    final incoming = f.ack(f.message(1, sender: f.b));
+    remote.rows[incoming.id] = incoming;
+    remote.readPositions[f.conversation] = incoming.sentAt!;
+    await coordinator.synchronize();
+    expect((await store.conversations()).single.unreadCount, 0);
+  });
+  test('a position read offline reaches the server later and never goes back',
+      () async {
+    final incoming = f.ack(f.message(1, sender: f.b));
+    remote.rows[incoming.id] = incoming;
+    await coordinator.synchronize();
+    remote.failReadPositions = true;
+    await coordinator.markRead(f.conversation);
+    expect((await store.conversations()).single.unreadCount, 0);
+    expect(remote.readPositions, isEmpty);
+
+    remote.failReadPositions = false;
+    now = now.add(const Duration(seconds: 31));
+    await coordinator.synchronize();
+    expect(remote.readPositions[f.conversation], incoming.sentAt);
+    await store.applyReadPositions(
+        {f.conversation: incoming.sentAt!.subtract(const Duration(days: 1))});
+    expect((await store.conversations()).single.unreadCount, 0);
   });
   test('queued SQLite enqueue checks session again before commit', () async {
     final entered = Completer<void>();

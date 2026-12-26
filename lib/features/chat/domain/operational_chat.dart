@@ -342,6 +342,9 @@ final class ChatConversation {
   bool get isDirect => kind == ChatConversationKind.direct;
   bool get isGroup => kind == ChatConversationKind.group;
   bool get isSocialGroup => isGroup && socialOwnerId != null;
+
+  /// The chat of a class, where photos can be homework.
+  bool get isLearningGroup => isGroup && socialOwnerId == null;
   bool isSocialOwner(String userId) => socialOwnerId == userId;
   String? get directPeerId => _peerId;
   String? get groupId => _groupId;
@@ -1070,7 +1073,43 @@ abstract interface class OperationalChatTransport {
   Future<OperationalChatMessage> send(OperationalChatMessage message);
 }
 
-enum ChatRemoteSignal { connected, changed, disconnected }
+enum ChatRemoteSignalKind {
+  connected,
+  disconnected,
+
+  /// Something changed and only a complete refresh finds out what.
+  changed,
+
+  /// A translation is ready. A complete refresh finds it, but a running one does
+  /// not have to start again.
+  translated,
+
+  /// The list of conversations changed, not what is in them.
+  inbox,
+  newMessage,
+  read,
+}
+
+/// Tells what to fetch again. Never the data itself, except the reader's own
+/// read position.
+final class ChatRemoteSignal {
+  const ChatRemoteSignal._(this.kind, [this.conversationId, this.readAt]);
+  const ChatRemoteSignal.newMessage(String conversationId)
+      : this._(ChatRemoteSignalKind.newMessage, conversationId);
+  const ChatRemoteSignal.read(String conversationId, DateTime readAt)
+      : this._(ChatRemoteSignalKind.read, conversationId, readAt);
+
+  static const connected = ChatRemoteSignal._(ChatRemoteSignalKind.connected);
+  static const disconnected =
+      ChatRemoteSignal._(ChatRemoteSignalKind.disconnected);
+  static const changed = ChatRemoteSignal._(ChatRemoteSignalKind.changed);
+  static const translated = ChatRemoteSignal._(ChatRemoteSignalKind.translated);
+  static const inbox = ChatRemoteSignal._(ChatRemoteSignalKind.inbox);
+
+  final ChatRemoteSignalKind kind;
+  final String? conversationId;
+  final DateTime? readAt;
+}
 
 /// Operational relay only; no Gemini/Training/export access.
 abstract interface class OperationalChatGateway
@@ -1089,6 +1128,14 @@ abstract interface class OperationalChatGateway
       Set<String> conversationIds);
   Future<List<ChatConversation>> fetchConversations();
   Future<List<OperationalChatMessage>> fetchHistory(String conversationId);
+
+  /// Messages sent after [after], or all of them without it.
+  Future<List<OperationalChatMessage>> fetchNewMessages(
+      String conversationId, DateTime? after);
+
+  /// How far the owner has read, on any device.
+  Future<Map<String, DateTime>> fetchReadPositions();
+  Future<void> markRead(String conversationId, DateTime readAt);
   Future<List<OperationalChatTranslation>> fetchTranslations(
       String conversationId);
   Future<OperationalChatCorrection> proposeCorrection(

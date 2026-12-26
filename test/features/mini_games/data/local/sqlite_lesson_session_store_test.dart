@@ -87,7 +87,7 @@ void main() {
     store = SqliteLessonSessionStore(database);
     final restored = (await store.get(userId: _userId, sessionId: session.id))!;
     expect(await database.getVersion(), 9);
-    expect(restored.requiresBothGames, isFalse);
+    expect(restored.usesGameSequence, isFalse);
     expect(restored.items.map((item) => item.id),
         session.items.map((item) => item.id));
     expect(restored.ruleVersion, session.ruleVersion);
@@ -131,7 +131,7 @@ void main() {
       expect(restored.items.map((item) => item.id),
           session.items.map((item) => item.id));
       expect(await database.query('local_accounts'), accountsBefore);
-      expect(restored.requiresBothGames, isFalse);
+      expect(restored.usesGameSequence, isFalse);
     });
   }
 
@@ -142,39 +142,63 @@ void main() {
         'ALTER TABLE lesson_sessions DROP COLUMN game_sequence_version');
     await database.setVersion(8);
     final restored = (await store.get(userId: _userId, sessionId: session.id))!;
-    final adopted = await store.enableTwoGameSequence(restored);
-    expect(adopted.requiresBothGames, isTrue);
+    final adopted = await store.adoptGameSequence(restored);
+    expect(adopted.usesGameSequence, isTrue);
     expect(adopted.items.map((item) => item.id),
         session.items.map((item) => item.id));
     expect(adopted.ruleVersion, session.ruleVersion);
   });
 
-  test(
-      'adopts unfinished daily progress once without losing sources or matching draft',
+  test('adopts unfinished daily progress once and keeps only filled words',
       () async {
     final session = _session();
     await store.create(session);
-    final partial = await store.applyAttempt(
+    // Before game sequences a word could be mastered by matching it.
+    final matched = await store.applyAttempt(
         userId: _userId,
         sessionId: session.id,
-        attempt: _attempt(id: 'legacy', itemId: 'item-apple', isCorrect: true),
+        attempt: LessonGradedAttempt(
+            attemptId: 'matched',
+            questionId: 'question-matched',
+            gameType: LessonGameType.photoOrderQuiz,
+            payloadFingerprint: 'matched',
+            verdicts: const [
+              LessonItemVerdict(itemId: 'item-apple', isCorrect: true),
+            ]),
         now: session.updatedAt);
+    expect(matched.session.mastery.completedCount, 1);
     final paused = await store.pause(
         userId: _userId,
         sessionId: session.id,
-        currentQuestionJson: '{"type":"photo_order_quiz"}',
-        draftJson: '{"selected":"cup"}',
+        currentQuestionJson: '{"type":"photo_letter_fill"}',
+        draftJson: '{"answer":"cu"}',
         now: session.updatedAt);
-    expect(partial.session.mastery.completedCount, 1);
-    final upgraded = await store.enableTwoGameSequence(paused);
-    expect(upgraded.requiresBothGames, isTrue);
+    final upgraded = await store.adoptGameSequence(paused);
+    expect(upgraded.usesGameSequence, isTrue);
+    expect(upgraded.status, LessonSessionStatus.paused);
     expect(upgraded.mastery.completedCount, 0);
     expect(upgraded.mastery.pendingQueue, ['item-apple', 'item-cup']);
-    expect(upgraded.mastery.attempts, hasLength(1));
+    expect(upgraded.mastery.attempts.values.single.gameType,
+        LessonGameType.photoOrderQuiz);
     expect(upgraded.items.map((item) => item.answer), ['Apple', 'Cup']);
+    expect(upgraded.currentQuestionJson, paused.currentQuestionJson);
     expect(upgraded.draftJson, paused.draftJson);
-    final again = await store.enableTwoGameSequence(upgraded);
-    expect(again.ruleVersion, upgraded.ruleVersion);
+    final again = await store.adoptGameSequence(upgraded);
+    expect(again, same(upgraded));
+  });
+
+  test('adoption keeps the words that were filled in correctly', () async {
+    final session = _session();
+    await store.create(session);
+    final filled = await store.applyAttempt(
+        userId: _userId,
+        sessionId: session.id,
+        attempt: _attempt(id: 'filled', itemId: 'item-apple', isCorrect: true),
+        now: session.updatedAt);
+    final upgraded = await store.adoptGameSequence(filled.session);
+    expect(upgraded.mastery.masteredItemIds, {'item-apple'});
+    expect(upgraded.mastery.pendingQueue, ['item-cup']);
+    expect(upgraded.mastery.completedCount, 1);
   });
 
   test('restores a paused draft and commits completion exactly once', () async {

@@ -109,18 +109,49 @@ final class GroupManagementNotifier
   })  : _repository = repository,
         super(const GroupManagementState()) {
     requireGroupUuid(groupId, 'groupId');
-    if (repository != null) unawaited(refresh());
+    if (repository != null) unawaited(_start(repository));
   }
 
   final String groupId;
   final bool includeManagement;
   final GroupsRepository? _repository;
+  StreamSubscription<GroupRemoteSignal>? _signals;
   bool _disposed = false;
+  bool _changedMeanwhile = false;
+
+  Future<void> _start(GroupsRepository repository) async {
+    // Someone asks to join or the teacher writes while this is open.
+    _signals = repository.remoteSignals.listen((signal) {
+      if (signal == GroupRemoteSignal.changed) unawaited(_follow());
+    });
+    await refresh();
+  }
+
+  Future<void> _follow() async {
+    if (_disposed) return;
+    if (state.isRefreshing) {
+      _changedMeanwhile = true;
+      return;
+    }
+    // What went wrong a moment ago stays readable.
+    await _load(state.message);
+  }
 
   Future<void> refresh() async {
-    final repository = _repository;
-    if (repository == null || _disposed || state.isRefreshing) return;
-    state = state.copyWith(isRefreshing: true, message: null);
+    if (_repository == null || _disposed || state.isRefreshing) return;
+    await _load(null);
+  }
+
+  Future<void> _load(String? message) async {
+    do {
+      _changedMeanwhile = false;
+      await _loadOnce(message);
+    } while (_changedMeanwhile && !_disposed);
+  }
+
+  Future<void> _loadOnce(String? message) async {
+    final repository = _repository!;
+    state = state.copyWith(isRefreshing: true, message: message);
     try {
       final details = await repository.loadDetails(
         groupId,
@@ -212,18 +243,46 @@ final class GroupManagementNotifier
         ),
       );
 
-  Future<LearningGroupInviteSecret?> rotateInvite() async {
+  Future<bool> deleteAnnouncement(String announcementId) => _mutate(
+        () => _repository!.deleteAnnouncement(
+          groupId: groupId,
+          announcementId: announcementId,
+          requestId: createGroupRequestId(),
+        ),
+      );
+
+  /// The code that works now. Null leaves the reason in [state].
+  Future<LearningGroupInviteSecret?> loadInvite() =>
+      _invite((repository) async {
+        final invite = await repository.getInvite(groupId);
+        if (invite != null) return invite;
+        throw GroupException(
+          GroupFailureKind.notFound,
+          tr('Không xem lại được mã này vì nó được tạo từ bản app cũ. Hãy tạo mã mới.'),
+        );
+      });
+
+  Future<LearningGroupInviteSecret?> rotateInvite() =>
+      _invite((repository) async {
+        final invite = await repository.rotateInvite(
+          groupId: groupId,
+          expiresAt: DateTime.now().toUtc().add(const Duration(days: 7)),
+          requestId: createGroupRequestId(),
+        );
+        unawaited(refresh());
+        return invite;
+      });
+
+  Future<LearningGroupInviteSecret?> _invite(
+    Future<LearningGroupInviteSecret> Function(GroupsRepository repository)
+        action,
+  ) async {
     final repository = _repository;
     if (repository == null || _disposed || state.isMutating) return null;
     state = state.copyWith(isMutating: true, message: null);
     try {
-      final result = await repository.rotateInvite(
-        groupId: groupId,
-        expiresAt: DateTime.now().toUtc().add(const Duration(days: 7)),
-        requestId: createGroupRequestId(),
-      );
+      final result = await action(repository);
       if (!_disposed) state = state.copyWith(isMutating: false);
-      await refresh();
       return result;
     } on GroupException catch (error) {
       if (!_disposed) {
@@ -234,7 +293,7 @@ final class GroupManagementNotifier
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: tr('Không thể xoay mã mời lúc này.'),
+          message: tr('Chưa lấy được mã mời. Hãy thử lại.'),
         );
       }
       return null;
@@ -246,6 +305,34 @@ final class GroupManagementNotifier
           groupId: groupId,
           requestId: createGroupRequestId(),
         ),
+      );
+
+  Future<bool> updateGroup({
+    required String title,
+    required String description,
+  }) =>
+      _mutate(
+        () => _repository!.updateGroup(
+          groupId: groupId,
+          title: title,
+          description: description,
+          requestId: createGroupRequestId(),
+        ),
+      );
+
+  Future<bool> restoreGroup() => _mutate(
+        () => _repository!.restoreGroup(
+          groupId: groupId,
+          requestId: createGroupRequestId(),
+        ),
+      );
+
+  Future<bool> leaveGroup() => _mutate(
+        () => _repository!.leaveGroup(
+          groupId: groupId,
+          requestId: createGroupRequestId(),
+        ),
+        refreshAfter: false,
       );
 
   Future<bool> archiveGroup() => _mutate(
@@ -273,7 +360,7 @@ final class GroupManagementNotifier
       if (!_disposed) {
         state = state.copyWith(
           isMutating: false,
-          message: tr('Không mở được chat nhóm lúc này.'),
+          message: tr('Không mở được chat của lớp lúc này.'),
         );
       }
       return null;
@@ -310,6 +397,7 @@ final class GroupManagementNotifier
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_signals?.cancel());
     super.dispose();
   }
 }

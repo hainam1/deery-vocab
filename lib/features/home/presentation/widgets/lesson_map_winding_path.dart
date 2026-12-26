@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/sticker_button.dart';
@@ -8,22 +9,99 @@ import '../../../mini_games/application/lesson_session_controller.dart';
 import '../../../mini_games/domain/lesson_session.dart';
 import '../../../mini_games/presentation/providers/lesson_session_provider.dart';
 import '../../../mini_games/presentation/providers/lesson_completion_sync_provider.dart';
+import '../../../pet_shop/presentation/providers/shop_provider.dart';
+import '../../../scene_sound/scene_sound_button.dart';
+import '../../../scene_sound/scene_sounds.dart';
 import '../../domain/daily_mission.dart';
 import '../providers/daily_lesson_provider.dart';
 import '../providers/daily_mission_provider.dart';
 import 'lesson_route_map.dart';
+import 'map_theme_button.dart';
 import 'monthly_lesson_route_map.dart';
 import 'home_map_date_filter_dialog.dart';
 import '../../../../core/i18n/tr.dart';
 
+/// Whether Home shows the whole map or only the last days of it.
+final homeMapOpenProvider =
+    NotifierProvider<HomeMapOpenNotifier, bool>(HomeMapOpenNotifier.new);
+
+class HomeMapOpenNotifier extends Notifier<bool> {
+  static const _key = 'home_map_open_v1';
+  bool _chosen = false;
+
+  @override
+  bool build() {
+    _load();
+    return false;
+  }
+
+  Future<void> _load() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getBool(_key);
+      if (saved != null && !_chosen) state = saved;
+    } catch (_) {
+      // Without the saved choice the map stays short.
+    }
+  }
+
+  Future<void> set(bool open) async {
+    _chosen = true;
+    state = open;
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_key, open);
+    } catch (_) {
+      // The choice then lasts until the app closes.
+    }
+  }
+}
+
+/// The lesson of today, with what is still missing for it.
+class HomeDailyTask extends ConsumerWidget {
+  const HomeDailyTask({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The map below reports problems; the place here is kept while loading.
+    final overview = ref.watch(homeDailyLessonProvider).valueOrNull;
+    if (overview == null) return const SizedBox(height: 67);
+    final currentMission = ref.watch(currentDailyMissionProvider);
+    final userId = currentMission?.userId;
+    final node = overview.todayNode;
+    return _DailyTaskCard(
+      node: node,
+      session: userId == null
+          ? null
+          : ref
+              .watch(dailyLessonSessionProvider(
+                  (userId: userId, missionDate: node.day)))
+              .asData
+              ?.value,
+      onPressed: () => _openNode(
+        context,
+        node,
+        ref: ref,
+        userId: userId,
+        currentMission: currentMission,
+        isToday: true,
+      ),
+      onRetake: () => context.push('/scan'),
+      onChooseSameDay: () => _openSameDayLibrary(context, node),
+    );
+  }
+}
+
 class LessonMapWindingPath extends ConsumerWidget {
   const LessonMapWindingPath({super.key});
+
+  /// Days on the short map.
+  static const _shortDays = 3;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lesson = ref.watch(homeDailyLessonProvider);
     final currentMission = ref.watch(currentDailyMissionProvider);
     final userId = currentMission?.userId;
+    final loadout = ref.watch(petLoadoutProvider);
     return lesson.when(
       loading: () => const _LessonMapShell(
         child: Center(
@@ -41,15 +119,6 @@ class LessonMapWindingPath extends ConsumerWidget {
         ),
       ),
       data: (overview) {
-        final sessionKey = userId == null
-            ? null
-            : (
-                userId: userId,
-                missionDate: overview.todayNode.day,
-              );
-        final dailySession = sessionKey == null
-            ? null
-            : ref.watch(dailyLessonSessionProvider(sessionKey)).asData?.value;
         void openMapDay(DailyLessonNode node) => _openNode(
               context,
               node,
@@ -58,95 +127,114 @@ class LessonMapWindingPath extends ConsumerWidget {
               currentMission: currentMission,
               isToday: _sameDay(node.day, overview.today),
             );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _DailyTaskCard(
-              node: overview.todayNode,
-              session: dailySession,
-              onPressed: () => _openNode(
-                context,
-                overview.todayNode,
-                ref: ref,
-                userId: userId,
-                currentMission: currentMission,
-                isToday: true,
-              ),
-              onRetake: () => context.push('/scan'),
-              onChooseSameDay: () => _openSameDayLibrary(
-                context,
-                overview.todayNode,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _LessonMapShell(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        final sound = SceneSoundButton(
+          key: const Key('home-map-sound'),
+          kind: SceneSoundChoice.map,
+          sceneryId: loadout['map'],
+        );
+        final monthly = overview.selection.period == LessonMapPeriod.month;
+        final open = ref.watch(homeMapOpenProvider);
+        final past = [
+          for (final node in overview.nodes)
+            if (!node.day.isAfter(overview.today)) node,
+        ];
+        return _LessonMapShell(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                          child: Text(
-                        tr('🗺️ Bản đồ Học tập'),
-                        style: const TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
+                  Expanded(
+                      child: Text(
+                    tr('🗺️ Bản đồ Học tập'),
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  )),
+                  const SizedBox(width: 8),
+                  _PeriodToggle(
+                    onChooseDate: () async {
+                      final result = await showDialog<
+                          ({LessonMapPeriod period, DateTime day})>(
+                        context: context,
+                        builder: (_) => HomeMapDateFilterDialog(
+                          selection: overview.selection,
+                          today: overview.today,
                         ),
-                      )),
-                      const SizedBox(width: 8),
-                      _PeriodToggle(
-                        onChooseDate: () async {
-                          final result = await showDialog<
-                              ({LessonMapPeriod period, DateTime day})>(
-                            context: context,
-                            builder: (_) => HomeMapDateFilterDialog(
-                              selection: overview.selection,
-                              today: overview.today,
-                            ),
-                          );
-                          if (result == null || !context.mounted) return;
-                          ref
-                              .read(homeLessonMapPeriodProvider.notifier)
-                              .setPeriod(result.period);
-                          ref
-                              .read(homeLessonMapAnchorProvider.notifier)
-                              .goToDay(result.day);
-                        },
-                      ),
-                    ],
+                      );
+                      if (result == null || !context.mounted) return;
+                      ref
+                          .read(homeLessonMapPeriodProvider.notifier)
+                          .setPeriod(result.period);
+                      ref
+                          .read(homeLessonMapAnchorProvider.notifier)
+                          .goToDay(result.day);
+                      // The chosen day may not be on the short map.
+                      ref.read(homeMapOpenProvider.notifier).set(true);
+                    },
                   ),
-                  const SizedBox(height: 12),
-                  if (overview.selection.period == LessonMapPeriod.month)
-                    MonthlyLessonRouteMap(
-                      key: ValueKey('month-map-${overview.selection.startDay}'),
-                      nodes: overview.nodes,
-                      today: overview.today,
-                      onOpen: openMapDay,
-                    )
-                  else
-                    LessonRouteMap(
-                      nodes: overview.nodes,
-                      today: overview.today,
-                      onOpen: openMapDay,
-                    ),
-                  if (overview.usesDeviceTimeZoneFallback) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      tr('Ngày học đang tạm theo múi giờ trên thiết bị. Ảnh luôn được xếp theo thời điểm chụp, không theo lúc xử lý xong.'),
-                      key: const Key('home-timezone-fallback-note'),
-                      style: const TextStyle(
-                        color: AppColors.mutedInk,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              if (open && monthly)
+                MonthlyLessonRouteMap(
+                  key: ValueKey('month-map-${overview.selection.startDay}'),
+                  nodes: overview.nodes,
+                  today: overview.today,
+                  onOpen: openMapDay,
+                  loadout: loadout,
+                  corner: sound,
+                )
+              else
+                LessonMapFrame(
+                  maxWidth: monthly ? 860 : double.infinity,
+                  child: LessonRouteMap(
+                    nodes: open || past.isEmpty
+                        ? overview.nodes.take(7).toList()
+                        : past.sublist(past.length > _shortDays
+                            ? past.length - _shortDays
+                            : 0),
+                    showDates: monthly,
+                    today: overview.today,
+                    onOpen: openMapDay,
+                    loadout: loadout,
+                    corner: sound,
+                  ),
+                ),
+              const SizedBox(height: 14),
+              // The month map has it between its arrows.
+              if (open && !monthly) ...[
+                const MapThemeButton(),
+                const SizedBox(height: 14),
+              ],
+              StickerButton(
+                key: const Key('home-map-toggle'),
+                label: open ? tr('Thu gọn bản đồ') : tr('Xem cả bản đồ'),
+                icon: Icon(open
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded),
+                minHeight: 48,
+                fontSize: 15,
+                expand: true,
+                onPressed: () =>
+                    ref.read(homeMapOpenProvider.notifier).set(!open),
+              ),
+              if (overview.usesDeviceTimeZoneFallback) ...[
+                const SizedBox(height: 10),
+                Text(
+                  tr('Ngày học đang tạm theo múi giờ trên thiết bị. Ảnh luôn được xếp theo thời điểm chụp, không theo lúc xử lý xong.'),
+                  key: const Key('home-timezone-fallback-note'),
+                  style: const TextStyle(
+                    color: AppColors.mutedInk,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
         );
       },
     );
@@ -320,10 +408,6 @@ class _DailyTaskCard extends StatelessWidget {
                   disabledForegroundColor: AppColors.mutedInk,
                   minimumSize: const Size.fromHeight(48),
                   textStyle: const TextStyle(fontWeight: FontWeight.w900),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                    side: const BorderSide(color: AppColors.ink, width: 2),
-                  ),
                 ),
               ),
               if (node.status == DailyLessonStatus.noData &&
@@ -697,7 +781,7 @@ _StatusPresentation _statusPresentation(DailyLessonStatus status) {
   switch (status) {
     case DailyLessonStatus.noData:
       return _StatusPresentation(
-        tr('Chưa đủ dữ liệu'),
+        tr('Chụp thêm ảnh để mở'),
         AppColors.yellow,
         Icons.add_a_photo_outlined,
       );

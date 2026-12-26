@@ -74,12 +74,12 @@ final class FakeFriendsGateway implements FriendsRemoteGateway {
   }
 
   @override
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   }) async {
     otherCalls++;
-    return null;
+    return const [];
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../shared/widgets/app_user_avatar.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_provider.dart';
 import '../../../core/i18n/tr.dart';
@@ -134,7 +135,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
       backgroundColor: AppColors.softWhite,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: Color(0xFF3E322E), width: 2.5),
+        side: const BorderSide(color: AppColors.ink, width: 2.5),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
@@ -147,7 +148,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
             decoration: BoxDecoration(
               color: AppColors.mint,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF3E322E), width: 1.5),
+              border: Border.all(color: AppColors.ink, width: 1.5),
             ),
             child: const Icon(Icons.group_add_outlined,
                 color: AppColors.ink, size: 22),
@@ -189,12 +190,11 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide:
-                      const BorderSide(color: Color(0xFF3E322E), width: 1.5),
+                      const BorderSide(color: AppColors.ink, width: 1.5),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: Color(0xFF3E322E), width: 2),
+                  borderSide: const BorderSide(color: AppColors.ink, width: 2),
                 ),
               ),
             ),
@@ -218,7 +218,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF7A6B63),
+                      color: AppColors.mutedInk,
                     ),
                   ),
                 ],
@@ -234,16 +234,10 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                     return Container(
                       margin: const EdgeInsets.only(right: 6),
                       child: InputChip(
-                        avatar: CircleAvatar(
-                          backgroundColor: AppColors.yellow,
-                          child: Text(
-                            name.characters.first.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.ink,
-                            ),
-                          ),
+                        avatar: AppUserAvatar(
+                          avatarUrl: profile?.avatarUrl,
+                          size: 24,
+                          borderWidth: 1.2,
                         ),
                         label: Text(
                           name,
@@ -258,8 +252,8 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                             : () => setState(() => _selected.remove(id)),
                         deleteIconColor: AppColors.ink,
                         backgroundColor: AppColors.paleGold,
-                        side: const BorderSide(
-                            color: Color(0xFF3E322E), width: 1.2),
+                        side:
+                            const BorderSide(color: AppColors.ink, width: 1.2),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -279,7 +273,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
               decoration: InputDecoration(
                 hintText: tr('Tìm kiếm bạn bè...'),
                 prefixIcon: const Icon(Icons.search_rounded,
-                    color: Color(0xFF7A6B63), size: 20),
+                    color: AppColors.mutedInk, size: 20),
                 suffixIcon: _search.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear_rounded, size: 18),
@@ -294,7 +288,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide:
-                      const BorderSide(color: Color(0xFF3E322E), width: 1.5),
+                      const BorderSide(color: AppColors.ink, width: 1.5),
                 ),
               ),
             ),
@@ -309,19 +303,18 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFE6DE),
                   borderRadius: BorderRadius.circular(8),
-                  border:
-                      Border.all(color: const Color(0xFFD32F2F), width: 1.2),
+                  border: Border.all(color: AppColors.redText, width: 1.2),
                 ),
                 child: Row(
                   children: [
                     const Icon(Icons.error_outline_rounded,
-                        color: Color(0xFFD32F2F), size: 16),
+                        color: AppColors.redText, size: 16),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         _error!,
                         style: const TextStyle(
-                          color: Color(0xFFD32F2F),
+                          color: AppColors.redText,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -348,8 +341,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
-                  border:
-                      Border.all(color: const Color(0xFF3E322E), width: 1.5),
+                  border: Border.all(color: AppColors.ink, width: 1.5),
                 ),
                 child: Material(
                   color: Colors.white,
@@ -369,7 +361,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(Icons.wifi_off_rounded,
-                                    size: 32, color: Color(0xFF7A6B63)),
+                                    size: 32, color: AppColors.mutedInk),
                                 const SizedBox(height: 6),
                                 Text(
                                   tr('Không tải được danh sách bạn bè.'),
@@ -397,7 +389,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                                   tr('Chưa có bạn đã chấp nhận.'),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF7A6B63),
+                                    color: AppColors.mutedInk,
                                   ),
                                 ),
                               ),
@@ -425,7 +417,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                                   tr('Không tìm thấy bạn bè phù hợp.'),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF7A6B63),
+                                    color: AppColors.mutedInk,
                                   ),
                                 ),
                               ),
@@ -452,45 +444,10 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                                 checkColor: Colors.white,
                                 contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 12, vertical: 2),
-                                secondary: Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                        color: const Color(0xFF3E322E),
-                                        width: 1.2),
-                                    color: AppColors.paleGold,
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: (profile?.avatarUrl
-                                              .trim()
-                                              .isNotEmpty ??
-                                          false)
-                                      ? Image.network(
-                                          profile!.avatarUrl,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => Center(
-                                            child: Text(
-                                              label.characters.first
-                                                  .toUpperCase(),
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w900,
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                      : Center(
-                                          child: Text(
-                                            label.characters.first
-                                                .toUpperCase(),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w900,
-                                              fontSize: 14,
-                                            ),
-                                          ),
-                                        ),
+                                secondary: AppUserAvatar(
+                                  avatarUrl: profile?.avatarUrl,
+                                  size: 36,
+                                  borderWidth: 1.2,
                                 ),
                                 title: Text(
                                   label,
@@ -555,7 +512,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF7A6B63),
+                        color: AppColors.mutedInk,
                       ),
                     )
                   : const SizedBox.shrink(),
@@ -580,11 +537,7 @@ class _SocialGroupCreatorState extends ConsumerState<_SocialGroupCreator> {
                 backgroundColor: AppColors.mint,
                 foregroundColor: AppColors.ink,
                 disabledBackgroundColor: const Color(0xFFE2DDD3),
-                disabledForegroundColor: const Color(0xFF999083),
-                side: const BorderSide(color: Color(0xFF3E322E), width: 1.5),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                disabledForegroundColor: AppColors.mutedInk,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),

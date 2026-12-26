@@ -4,16 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/local_storage_service.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_language_picker.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
-import '../../../../shared/widgets/top_notification.dart';
+import '../../../../shared/widgets/sticker_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../providers/auth_provider.dart';
-import '../widgets/capy_video_header.dart';
+import '../widgets/auth_hero_card.dart';
 import '../widgets/social_auth_button.dart';
 import '../../../../core/i18n/tr.dart';
 
@@ -21,10 +22,14 @@ class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({
     super.key,
     this.initialMessage,
+    this.startWithSignUp = false,
     this.stagingTestMode,
   });
 
   final String? initialMessage;
+
+  /// Someone new, who comes from a page that is open to visitors.
+  final bool startWithSignUp;
 
   /// Null uses the actual Web Supabase host; tests may override deterministically.
   final bool? stagingTestMode;
@@ -46,7 +51,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _isSignUp = false;
+  late bool _isSignUp = widget.startWithSignUp;
   bool _obscurePassword = true;
   bool _rememberAccount = false;
   String? _pendingConfirmationEmail;
@@ -72,6 +77,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         if (mounted) _showTopNotification(widget.initialMessage!);
       });
     }
+    // On the web a failed social sign-in is known before this screen exists.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final error = ref.read(authProvider).error;
+      if (error is AuthFailure && error.type == AuthFailureType.socialSignIn) {
+        _showTopNotification(error.message, isError: true);
+      }
+    });
   }
 
   void _showTopNotification(String message, {bool isError = false}) {
@@ -191,10 +204,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _formKey.currentState?.reset();
   }
 
+  /// A message that hid itself shows again when the form is sent again.
+  int _formTries = 0;
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     _dismissTopNotification();
 
+    _formTries++;
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final notifier = ref.read(authProvider.notifier);
@@ -245,6 +262,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       TextInput.finishAutofillContext(shouldSave: shouldSaveAutofill);
       return;
     }
+  }
+
+  void _signInWith(OAuthProvider provider) {
+    FocusScope.of(context).unfocus();
+    _dismissTopNotification();
+    unawaited(ref.read(authProvider.notifier).signInWithProvider(provider));
   }
 
   @override
@@ -345,13 +368,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 _buildStagingTestBanner(),
                 const SizedBox(height: 14),
               ],
-              const CapyVideoHeader(),
+              const AuthHeroCard(),
               const SizedBox(height: 14),
               _buildTabSwitcher(isLoading),
               const SizedBox(height: 14),
               _buildFormCard(isLoading),
               const SizedBox(height: 22),
-              _buildSocialSection(),
+              _buildSocialSection(isLoading),
             ],
           ),
         ),
@@ -368,7 +391,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(28),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 980),
+          constraints: const BoxConstraints(maxWidth: 1040),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -431,15 +454,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ),
 
-              // Dual-Pane Layout: Full Video Card + Right Form
+              // Dual-Pane Layout: Deery picture + Right Form
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(
-                    width: 315,
-                    child: CapyVideoHeader(
+                    width: 380,
+                    child: AuthHeroCard(
                       showText: false,
-                      videoHeight: 520,
+                      pictureHeight: 560,
                     ),
                   ),
 
@@ -455,7 +478,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         const SizedBox(height: 14),
                         _buildFormCard(isLoading),
                         const SizedBox(height: 22),
-                        _buildSocialSection(),
+                        _buildSocialSection(isLoading),
                       ],
                     ),
                   ),
@@ -798,7 +821,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
-  Widget _buildSocialSection() {
+  Widget _buildSocialSection(bool isLoading) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -837,28 +860,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         const SizedBox(height: 16),
         SocialAuthButton(
           provider: SocialProvider.google,
-          onPressed: () {
-            showTopNotification(
-              context,
-              SnackBar(
-                content: Text(tr('Đăng nhập Google (Demo)')),
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          },
+          onPressed: isLoading ? null : () => _signInWith(OAuthProvider.google),
         ),
         const SizedBox(height: 12),
         SocialAuthButton(
           provider: SocialProvider.facebook,
-          onPressed: () {
-            showTopNotification(
-              context,
-              SnackBar(
-                content: Text(tr('Đăng nhập Facebook (Demo)')),
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          },
+          onPressed:
+              isLoading ? null : () => _signInWith(OAuthProvider.facebook),
+        ),
+        const SizedBox(height: 18),
+        StickerButton(
+          key: const Key('auth-study-quiz'),
+          label: tr('Thử vui: bạn là con giáp học kiểu gì?'),
+          surfaceColor: AppColors.yellow,
+          minHeight: 48,
+          fontSize: 14,
+          expand: true,
+          onPressed: () => context.push('/quiz'),
         ),
       ],
     );
@@ -925,7 +943,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       ),
       hintText: hintText,
       hintStyle: const TextStyle(
-        color: Color(0xFF888888),
+        color: AppColors.mutedInk,
         fontFamily: 'Nunito',
         fontWeight: FontWeight.w600,
       ),
@@ -997,7 +1015,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   Widget _buildFieldError(BuildContext context, String message) {
     return _AutoDismissFieldError(
-      key: ValueKey('auto-dismiss-field-error-$message'),
+      key: ValueKey('auto-dismiss-field-error-$_formTries-$message'),
       message: message,
     );
   }
@@ -1234,7 +1252,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         Text(
                           dialogError!,
                           style: const TextStyle(
-                            color: Colors.redAccent,
+                            color: AppColors.redText,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'Nunito',
@@ -1277,6 +1295,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     onPressed: isSubmitting
                         ? null
                         : () async {
+                            _formTries++;
                             if (!(formKey.currentState?.validate() ?? false)) {
                               return;
                             }
@@ -1639,7 +1658,7 @@ class _AutoDismissFieldErrorState extends State<_AutoDismissFieldError> {
                 child: Icon(
                   Icons.error_outline_rounded,
                   size: 18,
-                  color: AppColors.softWhite,
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(width: 8),
@@ -1647,7 +1666,7 @@ class _AutoDismissFieldErrorState extends State<_AutoDismissFieldError> {
                 child: Text(
                   widget.message,
                   style: const TextStyle(
-                    color: AppColors.softWhite,
+                    color: AppColors.ink,
                     fontFamily: 'Nunito',
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,

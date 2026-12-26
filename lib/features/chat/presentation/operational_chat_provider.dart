@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/social_backend.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/services/tts_service.dart';
 import '../../language_profile/presentation/language_profile_provider.dart';
@@ -20,6 +21,10 @@ import '../domain/operational_chat.dart';
 
 final operationalChatEnabledProvider = Provider<bool>((_) =>
     const bool.fromEnvironment('CHAT_RELAY_ENABLED', defaultValue: true));
+
+/// Message translation is switched off; the server's worker is not deployed.
+final operationalChatTranslationEnabledProvider = Provider<bool>(
+    (_) => const bool.fromEnvironment('CHAT_TRANSLATION_ENABLED'));
 final operationalChatClientProvider =
     Provider<SupabaseClient>((_) => SupabaseService.client);
 
@@ -59,6 +64,7 @@ final class OperationalChatMailboxRequest {
 final class OperationalChatMailboxController
     extends StateNotifier<OperationalChatMailboxRequest?> {
   OperationalChatMailboxController() : super(null);
+  int _revision = 0;
 
   void open({
     required ChatOwner owner,
@@ -71,9 +77,12 @@ final class OperationalChatMailboxController
       owner: owner,
       conversationId: conversationId,
       peerId: peerId,
-      revision: (state?.revision ?? 0) + 1,
+      revision: ++_revision,
     );
   }
+
+  /// Closing the box ends the request; the bubble then opens the inbox.
+  void clear() => state = null;
 }
 
 final operationalChatMailboxControllerProvider = StateNotifierProvider<
@@ -93,23 +102,16 @@ final operationalChatSessionProvider = StreamProvider<Session?>((ref) {
   });
 });
 
-bool _staging(SupabaseClient client) {
-  final url = Uri.tryParse(client.rest.url);
-  return url?.scheme == 'https' &&
-      url?.host == '${OperationalChatSupabaseGateway.stagingRef}.supabase.co';
-}
-
 final operationalChatOwnerProvider = Provider<ChatOwner?>((ref) {
   final client = ref.watch(operationalChatClientProvider);
-  if (!_staging(client)) return null;
+  final backend = SocialBackend.of(client.rest.url);
+  if (backend == null) return null;
   ref.watch(operationalChatSessionProvider);
   // The actual SDK session is authoritative: never reuse AsyncValue's old A
   // data during B's loading/signout/token refresh.
   final session = client.auth.currentSession;
   if (session == null) return null;
-  return ChatOwner(
-      projectRef: OperationalChatSupabaseGateway.stagingRef,
-      userId: session.user.id);
+  return ChatOwner(projectRef: backend.projectRef, userId: session.user.id);
 });
 
 final operationalChatDatabaseProvider =
@@ -157,7 +159,8 @@ final operationalChatCoordinatorProvider =
     return null;
   }
   final client = ref.watch(operationalChatClientProvider);
-  if (!_staging(client)) return null;
+  final backend = SocialBackend.of(client.rest.url);
+  if (backend == null) return null;
   ref.watch(operationalChatSessionProvider);
   final session = client.auth.currentSession;
   final owner = ref.watch(operationalChatOwnerProvider);
@@ -182,11 +185,12 @@ final operationalChatCoordinatorProvider =
   if (key is! String || key.isEmpty) {
     throw StateError('Chat public key unavailable.');
   }
-  final gateway = OperationalChatSupabaseGateway.staging(
+  final gateway = OperationalChatSupabaseGateway.connect(
       owner: owner,
       session: session,
       publishableKey: key,
       isCurrentSession: current,
+      backend: backend,
       loadLocalMedia: ref.read(libraryMediaLoaderProvider).readBytes);
   final coordinator = OperationalChatCoordinator(
       store: store,
@@ -199,7 +203,9 @@ final operationalChatCoordinatorProvider =
         return profile?.isValid == true && profile?.userId == owner.userId
             ? profile!.nativeLanguageCode
             : null;
-      });
+      },
+      isHidden: () =>
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.hidden);
   resource = coordinator;
   profileStore.addListener(profileChanged);
   coordinator.start();

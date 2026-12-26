@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../../core/constants/app_colors.dart';
@@ -11,6 +13,7 @@ import '../../../application/lesson_question_builder.dart';
 import '../../../domain/lesson_game.dart';
 import '../../../presentation/widgets/lesson_photo_view.dart';
 import '../../../../../core/i18n/tr.dart';
+import '../../../../../core/utils/word_reading.dart';
 
 class PhotoMultiFillScreen extends StatefulWidget {
   const PhotoMultiFillScreen({
@@ -40,16 +43,20 @@ class PhotoMultiFillScreen extends StatefulWidget {
 
 class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
   final Map<String, TextEditingController> _controllers = {};
+  final Map<String, String> _committedText = {};
   final Map<String, FocusNode> _focusNodes = {};
   final Map<String, int> _hintLevels = {};
   final Map<String, Future<LessonWordHints>> _hintFutures = {};
   static const _hintDuration = Duration(seconds: 5);
+  static final _whitespace = RegExp(r'\s');
+  static final _stripSpaces = FilteringTextInputFormatter.deny(_whitespace);
   final Set<String> _visibleHints = {};
   final Map<String, Timer> _hintTimers = {};
 
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) SemanticsBinding.instance.addSemanticsEnabledListener(_refresh);
     Map<String, Object?> draft = {};
     Map<String, Object?> savedHints = {};
     try {
@@ -68,7 +75,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
       _hintLevels[item.id] = level is int ? level.clamp(0, 3) : 0;
       final characters = item.answerNormalized.characters.toList();
       final saved = draft[item.id];
-      _controllers[item.id] = TextEditingController(
+      final controller = TextEditingController(
           text: [
         for (var i = 0; i < characters.length; i++)
           if (characters[i].trim().isNotEmpty)
@@ -76,13 +83,26 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
                 ? (saved[i] as String).characters.take(1).toString()
                 : ' ',
       ].join().trimRight());
+      _committedText[item.id] = controller.text;
+      var previous = controller.value;
+      _controllers[item.id] = controller
+        ..addListener(() {
+          final value = controller.value;
+          final edited = value.text != previous.text ||
+              (_isComposing(previous) && !_isComposing(value));
+          previous = value;
+          _refresh();
+          if (edited) _editWord(item, value);
+        });
       _focusNodes[item.id] = FocusNode()..addListener(_refresh);
-      _controllers[item.id]!.addListener(_refresh);
     }
   }
 
   @override
   void dispose() {
+    if (kIsWeb) {
+      SemanticsBinding.instance.removeSemanticsEnabledListener(_refresh);
+    }
     for (final timer in _hintTimers.values) {
       timer.cancel();
     }
@@ -97,8 +117,29 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
 
   void _refresh() => setState(() {});
 
+  bool _isComposing(TextEditingValue value) =>
+      value.isComposingRangeValid && !value.composing.isCollapsed;
+
+  // Flutter's web accessibility input can send IME updates without a
+  // composing range. Rewriting those updates can cancel the browser's IME.
+  bool get _usesWebSemantics =>
+      kIsWeb && SemanticsBinding.instance.semanticsEnabled;
+
+  void _editWord(LessonMasteryItem item, TextEditingValue value) {
+    if (_isComposing(value)) return;
+    final text = value.text.replaceAll(_whitespace, '');
+    final limit = item.answerNormalized.characters
+        .where((character) => character.trim().isNotEmpty)
+        .length;
+    if (text == _committedText[item.id] || text.characters.length > limit) {
+      return;
+    }
+    _committedText[item.id] = text;
+    _changed();
+  }
+
   List<String?> _letters(LessonMasteryItem item) {
-    final input = _controllers[item.id]!.text.characters.toList();
+    final input = _committedText[item.id]!.characters.toList();
     var index = 0;
     return [
       for (final character in item.answerNormalized.characters)
@@ -114,8 +155,13 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
           item.id: _letters(item).map((character) => character ?? ' ').join(),
       };
 
-  bool get _complete => widget.items.every((item) => _letters(item)
-      .every((character) => character == null || character.trim().isNotEmpty));
+  bool get _complete => widget.items.every((item) {
+        final value = _controllers[item.id]!.value;
+        return !_isComposing(value) &&
+            value.text.replaceAll(_whitespace, '') == _committedText[item.id] &&
+            _letters(item).every((character) =>
+                character == null || character.trim().isNotEmpty);
+      });
 
   void _changed() {
     widget.onChanged(jsonEncode({
@@ -159,14 +205,13 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
 
   void _focusLetter(String itemId, int index) {
     final controller = _controllers[itemId]!;
-    final start = controller.text.characters.take(index).toString().length;
-    final offset = start.clamp(0, controller.text.length);
-    final end = controller.text.characters.take(index + 1).toString().length;
+    if (_isComposing(controller.value)) return;
+    final characters = controller.text.characters;
     controller.selection = TextSelection(
-        baseOffset: offset,
-        extentOffset: end.clamp(offset, controller.text.length));
+        baseOffset: characters.take(index).toString().length,
+        extentOffset: characters.take(index + 1).toString().length);
+    // EditableText opens the keyboard after Flutter attaches the input client.
     _focusNodes[itemId]!.requestFocus();
-    SystemChannels.textInput.invokeMethod<void>('TextInput.show');
   }
 
   @override
@@ -177,7 +222,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
       key: Key('photo-multi-fill-question-${widget.question.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('Game 2/2 · Điền vào chỗ trống'),
+        Text(tr('Điền từ cho đồ vật'),
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
         Text(tr('Nhìn ảnh và nhập từ vào các ô của từng đồ vật được đánh số.'),
@@ -260,7 +305,6 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
           key: const Key('photo-multi-fill-submit'),
           label: tr('Nộp bài'),
           surfaceColor: AppColors.duoGreen,
-          textColor: Colors.white,
           minHeight: 52,
           radius: 16,
           fontSize: 16,
@@ -278,50 +322,73 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
     final letters = _letters(item);
     final controller = _controllers[item.id]!;
     final node = _focusNodes[item.id]!;
+    final value = controller.value;
+    final accessible = _usesWebSemantics;
+    final label = tr('Nhập từ cho đồ vật số {0}', [marker]);
+    final limit = LengthLimitingTextInputFormatter(
+      letters.whereType<String>().length,
+      maxLengthEnforcement: MaxLengthEnforcement.truncateAfterCompositionEnds,
+    );
+    final field = TextField(
+      key: Key('photo-multi-fill-input-${item.id}'),
+      controller: controller,
+      focusNode: node,
+      enabled: widget.enabled,
+      keyboardType: TextInputType.text,
+      maxLines: accessible ? 1 : null,
+      expands: !accessible,
+      showCursor: accessible,
+      autocorrect: false,
+      enableSuggestions: false,
+      // iOS would write l’ for l'.
+      smartQuotesType: SmartQuotesType.disabled,
+      textInputAction: TextInputAction.next,
+      inputFormatters: [
+        TextInputFormatter.withFunction((previous, next) {
+          // Pinyin may be longer than the answer or contain spaces.
+          if (_isComposing(next) || _usesWebSemantics) return next;
+          return limit.formatEditUpdate(
+              previous, _stripSpaces.formatEditUpdate(previous, next));
+        }),
+      ],
+      style: TextStyle(color: accessible ? AppColors.ink : Colors.transparent),
+      decoration: accessible
+          ? InputDecoration(
+              labelText: label, border: const OutlineInputBorder())
+          : InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+              labelText: label,
+              labelStyle: const TextStyle(color: Colors.transparent),
+            ),
+      onEditingComplete: () => FocusScope.of(context).nextFocus(),
+    );
+    // Keep the browser's accessibility textbox directly editable. Overlay
+    // cells can steal DOM focus when the reader moves the caret.
+    if (accessible) return field;
+
     var compactIndex = 0;
     return Stack(
       children: [
-        // One input connection per word keeps IME composition and Backspace
-        // intact; the cells paint the same value without switching text fields.
-        Positioned.fill(
-          child: TextField(
-            key: Key('photo-multi-fill-input-${item.id}'),
-            controller: controller,
-            focusNode: node,
-            enabled: widget.enabled,
-            keyboardType: TextInputType.text,
-            maxLines: null,
-            expands: true,
-            showCursor: false,
-            enableInteractiveSelection: false,
-            autocorrect: false,
-            enableSuggestions: false,
-            textInputAction: TextInputAction.next,
-            inputFormatters: [
-              FilteringTextInputFormatter.deny(RegExp(r'\s')),
-              LengthLimitingTextInputFormatter(
-                  letters.whereType<String>().length),
-            ],
-            style: const TextStyle(color: Colors.transparent),
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
-              labelText: tr('Nhập từ cho đồ vật số {0}', [marker]),
-              labelStyle: const TextStyle(color: Colors.transparent),
-            ),
-            onChanged: (_) => _changed(),
-            onEditingComplete: () => FocusScope.of(context).nextFocus(),
-          ),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 10,
+        Positioned.fill(child: field),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var i = 0; i < letters.length; i++)
-              if (letters[i] == null)
-                const SizedBox(width: 18, height: 52)
-              else
-                _letterCell(item.id, i, compactIndex++, letters[i]!, node),
+            Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: [
+                for (var i = 0; i < letters.length; i++)
+                  if (letters[i] == null)
+                    const SizedBox(width: 18, height: 52)
+                  else
+                    _letterCell(item.id, i, compactIndex++, letters[i]!, node),
+              ],
+            ),
+            if (_isComposing(value))
+              Text(value.composing.textInside(value.text),
+                  style: const TextStyle(
+                      color: AppColors.ink, fontWeight: FontWeight.w700)),
           ],
         ),
       ],
@@ -333,58 +400,63 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
     final future = _hintFuture(item);
     return FutureBuilder<LessonWordHints>(
       future: future,
-      builder: (context, snapshot) => Container(
-        key: Key('photo-fill-hint-panel-${item.id}'),
-        width: double.infinity,
-        margin: const EdgeInsets.only(top: 10, bottom: 3),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-            color: AppColors.yellow,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.ink, width: 2),
-            boxShadow: const [
-              BoxShadow(color: AppColors.ink, offset: Offset(3, 3))
-            ]),
-        child: DefaultTextStyle.merge(
-            style: const TextStyle(
-                color: AppColors.ink,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                height: 1.4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(tr('Gợi ý {0}/3 · Tự ẩn sau 5 giây', [level]),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w900, fontSize: 12)),
-                const SizedBox(height: 6),
-                if (snapshot.connectionState != ConnectionState.done)
-                  Text(tr('Đang tải gợi ý…'))
-                else ...[
-                  Text(tr('Nghĩa: {0}', [
-                    snapshot.data?.meaningVi ?? tr('Chưa có nghĩa tiếng Việt.')
-                  ])),
-                  if (level >= 2)
-                    Text(tr('Phiên âm: {0}',
-                        [snapshot.data?.phonetic ?? tr('Chưa có phiên âm.')])),
+      builder: (context, snapshot) {
+        final forms = splitReading(snapshot.data?.phonetic);
+        return Container(
+          key: Key('photo-fill-hint-panel-${item.id}'),
+          width: double.infinity,
+          margin: const EdgeInsets.only(top: 10, bottom: 3),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+              color: AppColors.yellow,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.ink, width: 2),
+              boxShadow: const [
+                BoxShadow(color: AppColors.ink, offset: Offset(3, 3))
+              ]),
+          child: DefaultTextStyle.merge(
+              style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  height: 1.4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(tr('Gợi ý {0}/3 · Tự ẩn sau 5 giây', [level]),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w900, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  if (snapshot.connectionState != ConnectionState.done)
+                    Text(tr('Đang tải gợi ý…'))
+                  else ...[
+                    Text(tr('Nghĩa: {0}', [
+                      snapshot.data?.meaningVi ??
+                          tr('Chưa có nghĩa tiếng Việt.')
+                    ])),
+                    if (level >= 2)
+                      Text(tr('Phiên âm: {0}',
+                          [forms.reading ?? tr('Chưa có phiên âm.')])),
+                  ],
+                  if (level >= 3)
+                    Text(tr('Từ vựng: {0}', [item.answer]),
+                        style: const TextStyle(fontWeight: FontWeight.w900)),
+                  // Not earlier: "die Stühle" is nearly the answer.
+                  if (level >= 3 && forms.plural != null)
+                    Text(pluralLabel(forms.plural!)),
                 ],
-                if (level >= 3)
-                  Text(tr('Từ vựng: {0}', [item.answer]),
-                      style: const TextStyle(fontWeight: FontWeight.w900)),
-              ],
-            )),
-      ),
+              )),
+        );
+      },
     );
   }
 
   Widget _letterCell(String itemId, int index, int compactIndex,
       String character, FocusNode node) {
     final controller = _controllers[itemId]!;
-    final selectionIndex = controller.text
-        .substring(0,
-            controller.selection.extentOffset.clamp(0, controller.text.length))
-        .characters
-        .length;
+    final beforeSelection = controller.text.substring(
+        0, controller.selection.extentOffset.clamp(0, controller.text.length));
+    final selectionIndex = beforeSelection.characters.length;
     final selected = node.hasFocus && selectionIndex == compactIndex;
     return GestureDetector(
       onTap: widget.enabled ? () => _focusLetter(itemId, compactIndex) : null,

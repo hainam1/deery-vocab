@@ -1,17 +1,17 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:capy_vocab/features/library/application/library_media_loader.dart';
 import 'package:capy_vocab/features/mini_games/application/lesson_question_builder.dart';
 import 'package:capy_vocab/features/mini_games/domain/lesson_game.dart';
 import 'package:capy_vocab/features/mini_games/photo_letter_fill/presentation/screens/photo_letter_fill_screen.dart';
-import 'package:capy_vocab/features/mini_games/photo_order_quiz/presentation/screens/photo_order_quiz_screen.dart';
-import 'package:capy_vocab/features/mini_games/photo_order_quiz/presentation/widgets/order_number_chip.dart';
 import 'package:capy_vocab/features/mini_games/presentation/widgets/lesson_photo_view.dart';
 import 'package:capy_vocab/core/constants/app_colors.dart';
 import 'package:capy_vocab/shared/widgets/sticker_button.dart';
 import 'package:capy_vocab/features/mini_games/photo_letter_fill/presentation/screens/photo_multi_fill_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -23,9 +23,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final items = [_item('apple', 'Apple', .1), _item('cup', 'Cup', .5)];
     final question =
-        BuiltPhotoMultiFillQuestion(PhotoOrderQuestion(id: 'hints', targets: [
-      PhotoOrderTarget(marker: 1, itemId: 'apple'),
-      PhotoOrderTarget(marker: 2, itemId: 'cup')
+        BuiltPhotoMultiFillQuestion(PhotoMarkerQuestion(id: 'hints', targets: [
+      PhotoMarkerTarget(marker: 1, itemId: 'apple'),
+      PhotoMarkerTarget(marker: 2, itemId: 'cup')
     ]));
     String? draft;
     Widget game({String? saved}) => _app(PhotoMultiFillScreen(
@@ -36,7 +36,8 @@ void main() {
         onChanged: (value) => draft = value,
         onSubmit: (_) {},
         loadHints: (item) async => item.id == 'apple'
-            ? const LessonWordHints(meaningVi: 'Quả táo', phonetic: '/ˈæp.əl/')
+            ? const LessonWordHints(
+                meaningVi: 'Quả táo', phonetic: '/ˈæp.əl/ · Pl. apples')
             : const LessonWordHints()));
     await tester.pumpWidget(game());
     await tester.pumpAndSettle();
@@ -52,9 +53,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Phiên âm: /ˈæp.əl/'), findsOneWidget);
     expect(find.text('Từ vựng: Apple'), findsNothing);
+    expect(find.textContaining('apples'), findsNothing);
     await tester.tap(appleBulb);
     await tester.pumpAndSettle();
     expect(find.text('Từ vựng: Apple'), findsOneWidget);
+    expect(find.text('Số nhiều: apples'), findsOneWidget);
     expect(tester.widget<StickerButton>(appleBulb).onPressed, isNotNull);
     expect(
         tester
@@ -130,17 +133,15 @@ void main() {
 
     final badge = find.byKey(const Key('lesson-photo-marker-badge-1'));
     expect(badge, findsOneWidget);
-    expect(tester.getSize(badge), const Size.square(36));
+    expect(tester.getSize(badge), const Size.square(30));
     final badgeDecoration =
         tester.widget<Container>(badge).decoration! as BoxDecoration;
     expect(badgeDecoration.color, AppColors.yellow);
     expect(badgeDecoration.border!.top.color, AppColors.ink);
 
+    // The number stands beside the object, never on it.
     final frame = find.byKey(const Key('lesson-photo-marker-frame-1'));
-    final frameDecoration =
-        tester.widget<Container>(frame).decoration! as BoxDecoration;
-    expect(frameDecoration.border!.top.color, AppColors.yellow);
-    expect(frameDecoration.boxShadow!.single.color, AppColors.ink);
+    expect(tester.getRect(badge).overlaps(tester.getRect(frame)), isFalse);
 
     final decodedImage = tester.widget<Image>(find.byType(Image));
     final resizedImage = decodedImage.image as ResizeImage;
@@ -149,67 +150,116 @@ void main() {
     expect(find.byType(RepaintBoundary), findsWidgets);
   });
 
-  testWidgets('order game supports tap-card then tap-slot and 48dp targets',
-      (tester) async {
-    final items = [_item('apple', 'Apple', 0.1), _item('cup', 'Cup', 0.5)];
-    final question = BuiltPhotoOrderQuestion(
-      PhotoOrderQuestion(
-        id: 'order-1',
-        targets: [
-          PhotoOrderTarget(marker: 1, itemId: 'apple'),
-          PhotoOrderTarget(marker: 2, itemId: 'cup'),
-        ],
-      ),
-    );
-    Map<int, String>? submitted;
-    final drafts = <String>[];
-
-    await tester.pumpWidget(
-      _app(
-        PhotoOrderQuizScreen(
-          question: question,
-          items: items,
-          mediaLoader: const _MemoryMediaLoader(),
-          onChanged: drafts.add,
-          onSubmit: (value) => submitted = value,
+  for (final (photo, name) in [
+    (const Color(0xFFFFFFFF), 'light'),
+    (const Color(0xFF101010), 'dark'),
+    (AppColors.yellow, 'yellow'),
+  ]) {
+    testWidgets('marker outlines leave the object visible on a $name photo',
+        (tester) async {
+      final loader = await tester.runAsync(() => _solidPhoto(photo));
+      final canvas = GlobalKey();
+      // Large, small, and in the corner of the photo.
+      final boxes = [
+        LessonNormalizedBoundingBox(x: .1, y: .3, width: .3, height: .4),
+        LessonNormalizedBoundingBox(x: .6, y: .3, width: .05, height: .05),
+        LessonNormalizedBoundingBox(x: 0, y: 0, width: .1, height: .1),
+      ];
+      await tester.pumpWidget(_app(RepaintBoundary(
+        key: canvas,
+        child: SizedBox(
+          width: 304,
+          child: LessonPhotoView(
+            mediaLoader: loader!,
+            relativePath: 'capy_scans/photo.jpg',
+            imageWidth: 100,
+            imageHeight: 100,
+            markers: [
+              for (final (index, box) in boxes.indexed)
+                LessonPhotoMarker(
+                    box: box, semanticLabel: 'object', number: index + 1),
+            ],
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      )));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => precacheImage(
+          tester.widget<Image>(find.byType(Image)).image,
+          canvas.currentContext!));
+      await tester.pumpAndSettle();
 
-    final chipSize = tester.getSize(find.byType(OrderNumberChip).first);
-    expect(chipSize.width, greaterThanOrEqualTo(48));
-    expect(chipSize.height, greaterThanOrEqualTo(48));
+      final origin = tester.getTopLeft(find.byKey(canvas));
+      final pixels = (await tester.runAsync(() async {
+        final image = await (canvas.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage();
+        return (
+          await image.toByteData(format: ui.ImageByteFormat.rawRgba),
+          image.width
+        );
+      }))!;
+      Color at(Offset point) {
+        final local = point - origin;
+        final start = (local.dy.floor() * pixels.$2 + local.dx.floor()) * 4;
+        final data = pixels.$1!;
+        return Color.fromARGB(255, data.getUint8(start),
+            data.getUint8(start + 1), data.getUint8(start + 2));
+      }
+
+      final photoRect = tester.getRect(find.byType(Image));
+      for (final (index, box) in boxes.indexed) {
+        final object = Rect.fromLTWH(
+          photoRect.left + box.x * photoRect.width,
+          photoRect.top + box.y * photoRect.height,
+          box.width * photoRect.width,
+          box.height * photoRect.height,
+        );
+        for (final offset in [
+          Offset.zero,
+          Offset(object.width / 4, object.height / 4),
+          Offset(-object.width / 5, object.height / 5),
+        ]) {
+          expect(at(object.center + offset), photo,
+              reason: 'object ${index + 1} is covered at $offset');
+        }
+        // Dark, yellow, dark: one of them stands out on any photo.
+        final right = tester
+            .getRect(find.byKey(Key('lesson-photo-marker-frame-${index + 1}')))
+            .centerRight;
+        expect(at(right.translate(-.5, 0)), AppColors.ink);
+        expect(at(right.translate(-2.5, 0)), AppColors.yellow);
+        expect(at(right.translate(-4.5, 0)), AppColors.ink);
+      }
+    });
+  }
+
+  test('numbers avoid every object and each other when there is room', () {
+    const photo = Size(300, 300);
+    final frames = [
+      for (final box in [
+        LessonNormalizedBoundingBox(x: .4, y: .5, width: .05, height: .05),
+        LessonNormalizedBoundingBox(x: .5, y: .5, width: .05, height: .05),
+        LessonNormalizedBoundingBox(x: .4, y: .62, width: .05, height: .05),
+        LessonNormalizedBoundingBox(x: 0, y: 0, width: .3, height: .3),
+      ])
+        lessonMarkerFrame(box, photo),
+    ];
+    final badges = lessonMarkerBadges(frames, photo);
+    expect(badges, hasLength(4));
+    for (final (index, badge) in badges.indexed) {
+      expect((Offset.zero & photo).expandToInclude(badge), Offset.zero & photo);
+      for (final frame in frames) {
+        expect(badge.overlaps(frame), isFalse, reason: 'number ${index + 1}');
+      }
+      for (final other in badges.skip(index + 1)) {
+        expect(badge.overlaps(other), isFalse, reason: 'number ${index + 1}');
+      }
+    }
+    // An object as large as the photo leaves no room: stay in its corner.
     expect(
-      tester
-          .widget<StickerButton>(find.byKey(const Key('photo-order-submit')))
-          .onPressed,
-      isNull,
+      lessonMarkerBadges([Offset.zero & photo], photo).single.topLeft,
+      Offset.zero,
     );
-
-    final appleCard = find.byKey(const Key('photo-order-card-apple'));
-    final firstSlot = find.byKey(const Key('photo-order-slot-1'));
-    final cupCard = find.byKey(const Key('photo-order-card-cup'));
-    final secondSlot = find.byKey(const Key('photo-order-slot-2'));
-    await tester.ensureVisible(appleCard);
-    await tester.tap(appleCard);
-    await tester.pump();
-    await tester.ensureVisible(firstSlot);
-    await tester.tap(firstSlot);
-    await tester.pump();
-    await tester.ensureVisible(cupCard);
-    await tester.tap(cupCard);
-    await tester.pump();
-    await tester.ensureVisible(secondSlot);
-    await tester.tap(secondSlot);
-    await tester.pump();
-
-    expect(drafts, isNotEmpty);
-    final submit = find.byKey(const Key('photo-order-submit'));
-    await tester.ensureVisible(submit);
-    await tester.tap(submit);
-    await tester.pump();
-    expect(submitted, {1: 'apple', 2: 'cup'});
   });
 
   testWidgets(
@@ -221,9 +271,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final items = [_item('ice', 'Ice cream', .1), _item('cup', 'Cup', .5)];
     final question =
-        BuiltPhotoMultiFillQuestion(PhotoOrderQuestion(id: 'multi', targets: [
-      PhotoOrderTarget(marker: 1, itemId: 'ice'),
-      PhotoOrderTarget(marker: 2, itemId: 'cup'),
+        BuiltPhotoMultiFillQuestion(PhotoMarkerQuestion(id: 'multi', targets: [
+      PhotoMarkerTarget(marker: 1, itemId: 'ice'),
+      PhotoMarkerTarget(marker: 2, itemId: 'cup'),
     ]));
     Map<String, String>? submitted;
     String? draft;
@@ -304,8 +354,8 @@ void main() {
   testWidgets('numbered word input keeps focus through composition and edits',
       (tester) async {
     final item = _item('cafe', 'Café', .2);
-    final question = BuiltPhotoMultiFillQuestion(PhotoOrderQuestion(
-        id: 'ime', targets: [PhotoOrderTarget(marker: 1, itemId: item.id)]));
+    final question = BuiltPhotoMultiFillQuestion(PhotoMarkerQuestion(
+        id: 'ime', targets: [PhotoMarkerTarget(marker: 1, itemId: item.id)]));
     Map<String, String>? submitted;
     await tester.pumpWidget(_app(PhotoMultiFillScreen(
         question: question,
@@ -346,6 +396,72 @@ void main() {
     expect(submitted, {'cafe': 'café'});
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Chinese IME opens after attaching and commits whole characters',
+      (tester) async {
+    final item = _item('apple', '苹果', .2);
+    final question = BuiltPhotoMultiFillQuestion(PhotoMarkerQuestion(
+        id: 'chinese',
+        targets: [PhotoMarkerTarget(marker: 1, itemId: item.id)]));
+    final drafts = <String>[];
+    Map<String, String>? submitted;
+    await tester.pumpWidget(_app(PhotoMultiFillScreen(
+      question: question,
+      items: [item],
+      mediaLoader: const _MemoryMediaLoader(),
+      onChanged: drafts.add,
+      onSubmit: (value) => submitted = value,
+    )));
+    await tester.pumpAndSettle();
+
+    final field = find.byKey(const Key('photo-multi-fill-input-apple'));
+    final submit = find.byKey(const Key('photo-multi-fill-submit'));
+    await tester.ensureVisible(field);
+    tester.testTextInput.log.clear();
+    await tester.tap(find.byKey(const Key('photo-multi-fill-apple-0')));
+    await tester.pump();
+    final calls = tester.testTextInput.log.map((call) => call.method);
+    expect(
+        calls, containsAllInOrder(['TextInput.setClient', 'TextInput.show']));
+    expect(calls.where((call) => call == 'TextInput.show'), hasLength(1));
+
+    Future<void> edit(String text, {int? composingFrom}) async {
+      tester.testTextInput.updateEditingValue(TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+        composing: composingFrom == null
+            ? TextRange.empty
+            : TextRange(start: composingFrom, end: text.length),
+      ));
+      await tester.pump();
+    }
+
+    await edit('ping guo', composingFrom: 0);
+    final input = tester.widget<TextField>(field);
+    expect(input.controller!.text, 'ping guo');
+    expect(drafts, isEmpty);
+
+    await edit('苹子');
+    expect(drafts.single, contains('"苹","子"'));
+    await tester.tap(find.byKey(const Key('photo-multi-fill-apple-1')));
+    await tester.pump();
+    expect(input.controller!.selection,
+        const TextSelection(baseOffset: 1, extentOffset: 2));
+    await edit('苹guo', composingFrom: 1);
+    expect(input.controller!.text, '苹guo');
+    expect(drafts, hasLength(1));
+    expect(tester.widget<StickerButton>(submit).onPressed, isNull);
+
+    // The IME can preview the selected candidate before committing it.
+    await edit('苹果', composingFrom: 1);
+    expect(drafts, hasLength(1));
+    await edit('苹果');
+    expect(drafts.last, contains('"苹","果"'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    expect(submitted, {'apple': '苹果'});
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Widget _app(Widget child) => MaterialApp(
@@ -376,15 +492,25 @@ LessonMasteryItem _item(String id, String answer, double x) =>
       sourceRevision: 'revision-$id',
     );
 
+Future<_MemoryMediaLoader> _solidPhoto(Color color) async {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawColor(color, BlendMode.src);
+  final image = await recorder.endRecording().toImage(100, 100);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  return _MemoryMediaLoader(png!.buffer.asUint8List());
+}
+
 final class _MemoryMediaLoader implements LibraryMediaLoader {
-  const _MemoryMediaLoader();
+  const _MemoryMediaLoader([this._photo]);
+
+  final Uint8List? _photo;
 
   static final Uint8List _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
   );
 
   @override
-  Future<Uint8List> readBytes(String relativePath) async => _png;
+  Future<Uint8List> readBytes(String relativePath) async => _photo ?? _png;
 
   @override
   Future<int> sizeBytes(String relativePath) async => _png.length;

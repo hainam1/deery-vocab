@@ -277,6 +277,8 @@ class _SelectedPhotoVocabularyCardState
               else
                 ...value.detections.map(
                   (detection) => _DetectionCard(
+                    photoNoteId: widget.note.id,
+                    language: _photoLanguage(ref, value),
                     detection: detection,
                     annotations: value.annotationsByDetectionId[detection.id] ??
                         const [],
@@ -383,7 +385,7 @@ class _SelectedPhotoVocabularyCardState
                     fontFamily: 'Nunito',
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
-                    color: isActive ? AppColors.ink : const Color(0xFF64748B),
+                    color: isActive ? AppColors.ink : AppColors.mutedInk,
                     letterSpacing: 0.2,
                   ),
                 ),
@@ -503,19 +505,19 @@ class _PhotoNoteCard extends ConsumerWidget {
 
     final cardSurface = Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(selected ? 9 : 16),
+        color: AppColors.softWhite,
+        borderRadius: BorderRadius.circular(selected ? 13 : 16),
         border: Border.all(
           color: AppColors.ink,
-          width: selected ? 1.6 : 2.0,
+          width: selected ? 1.6 : 2.2,
         ),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(selected ? 9 : 16),
+        borderRadius: BorderRadius.circular(selected ? 13 : 16),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(selected ? 9 : 16),
+          borderRadius: BorderRadius.circular(selected ? 13 : 16),
           child: Padding(
             padding: const EdgeInsets.all(7),
             child: Column(
@@ -549,6 +551,7 @@ class _PhotoNoteCard extends ConsumerWidget {
                           return _LocalLibraryImage(
                             mediaAsset: value.mediaAsset,
                             semanticLabel: tr('Ảnh của {0}', [note.title]),
+                            cacheWidth: 640,
                           );
                         },
                       ),
@@ -563,33 +566,10 @@ class _PhotoNoteCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       // Word count with tag icon
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF7F3EB),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: AppColors.ink,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('🏷️', style: TextStyle(fontSize: 10)),
-                            const SizedBox(width: 3),
-                            Text(
-                              tr('{0} từ', [vocabCount]),
-                              style: const TextStyle(
-                                color: AppColors.ink,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
+                      Flexible(
+                        child: InkTag(
+                          icon: Icons.sell_rounded,
+                          label: tr('{0} từ', [vocabCount]),
                         ),
                       ),
                       if (selectionMode)
@@ -600,7 +580,8 @@ class _PhotoNoteCard extends ConsumerWidget {
                               selected
                                   ? Icons.check_circle_rounded
                                   : Icons.radio_button_unchecked_rounded,
-                              color: selected ? AppColors.coral : AppColors.ink,
+                              color:
+                                  selected ? AppColors.redText : AppColors.ink,
                               size: 24,
                             ),
                           ),
@@ -675,18 +656,18 @@ class _PhotoNoteCard extends ConsumerWidget {
       decoration: selected
           ? BoxDecoration(
               color: AppColors.yellow,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.ink, width: 2.4),
               boxShadow: const [
                 BoxShadow(
                   color: AppColors.ink,
-                  offset: Offset(2, 2),
+                  offset: Offset(0, 3.5),
                   blurRadius: 0,
                 ),
               ],
             )
           : const BoxDecoration(
-              borderRadius: BorderRadius.all(Radius.circular(14)),
+              borderRadius: BorderRadius.all(Radius.circular(16)),
               boxShadow: [
                 BoxShadow(
                   color: AppColors.ink,
@@ -718,7 +699,7 @@ SliverGridDelegateWithFixedCrossAxisCount _photoNoteGridDelegate(
   const imageFooterGap = 4.0;
 
   final crossAxisCount =
-      largeText ? (maxWidth >= 720 ? 2 : 1) : (maxWidth >= 720 ? 4 : 2);
+      largeText ? (maxWidth >= 720 ? 2 : 1) : _libraryColumnCount(maxWidth);
   final cardWidth = (maxWidth -
           horizontalPadding -
           ((crossAxisCount - 1) * crossAxisSpacing)) /
@@ -735,22 +716,29 @@ SliverGridDelegateWithFixedCrossAxisCount _photoNoteGridDelegate(
 bool _usesLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= 1.5;
 
-int _albumGridColumnCount(double maxWidth, {required bool largeText}) {
-  if (largeText) return maxWidth >= 720 ? 3 : 2;
-  if (maxWidth < 350) return 2;
-  return maxWidth >= 720 ? 4 : 3;
-}
+const _albumGridSpacing = 14.0;
+const _albumCoverRatio = .82;
 
-SliverGridDelegateWithFixedCrossAxisCount _trashGridDelegate(double maxWidth) {
+int _albumGridColumnCount(double maxWidth) => _libraryColumnCount(maxWidth);
+
+/// Large cards from a tablet to a full HD window.
+int _libraryColumnCount(double maxWidth) =>
+    maxWidth < 720 ? 2 : (maxWidth / 270).floor().clamp(3, 4);
+
+SliverGridDelegateWithFixedCrossAxisCount _trashGridDelegate(
+  double maxWidth,
+  TextScaler textScaler,
+) {
   const horizontalPadding = 32.0;
   const crossAxisSpacing = 12.0;
   const mainAxisSpacing = 14.0;
-  final crossAxisCount = maxWidth >= 720 ? 4 : 2;
+  final crossAxisCount = _libraryColumnCount(maxWidth);
   final cardWidth = (maxWidth -
           horizontalPadding -
           ((crossAxisCount - 1) * crossAxisSpacing)) /
       crossAxisCount;
-  const detailsAndActionsHeight = 70.0;
+  // Date line, two stacked 48 px buttons, their gaps and the card outline.
+  final detailsAndActionsHeight = textScaler.scale(17) + 122;
 
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: crossAxisCount,
@@ -760,13 +748,13 @@ SliverGridDelegateWithFixedCrossAxisCount _trashGridDelegate(double maxWidth) {
   );
 }
 
-class _PhotoNoteDetail extends StatelessWidget {
+class _PhotoNoteDetail extends ConsumerWidget {
   const _PhotoNoteDetail({required this.snapshot});
 
   final PhotoNoteSnapshot snapshot;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final note = snapshot.photoNote;
     final media = snapshot.mediaAsset;
     final imageRatio = (media.width / media.height).clamp(0.65, 1.8);
@@ -774,15 +762,30 @@ class _PhotoNoteDetail extends StatelessWidget {
       key: const Key('library-photo-note-detail'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: AspectRatio(
-            aspectRatio: imageRatio,
-            child: _LocalLibraryImage(
-              mediaAsset: media,
-              semanticLabel: tr('Ảnh đã lưu của {0}', [note.title]),
-              showRetry: true,
-              allowCloudRestore: true,
+        // On a wide page a tall photo still fits in one screen.
+        Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.max(420, MediaQuery.sizeOf(context).height * .7),
+            ),
+            child: AspectRatio(
+              aspectRatio: imageRatio,
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: AppColors.ink, width: 2.5),
+                ),
+                child: _LocalLibraryImage(
+                  mediaAsset: media,
+                  semanticLabel: tr('Ảnh đã lưu của {0}', [note.title]),
+                  showRetry: true,
+                  allowCloudRestore: true,
+                ),
+              ),
             ),
           ),
         ),
@@ -795,7 +798,7 @@ class _PhotoNoteDetail extends StatelessWidget {
                 '${note.emoji ?? '📝'}  ${note.title}',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF3C2A21),
+                      color: AppColors.ink,
                     ),
               ),
             ),
@@ -808,7 +811,7 @@ class _PhotoNoteDetail extends StatelessWidget {
           tr('{0} từ vựng • {1}',
               [snapshot.vocabCount, _formatDateTime(note.createdAt)]),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF786A61),
+                color: AppColors.mutedInk,
               ),
         ),
         const SizedBox(height: 12),
@@ -841,6 +844,8 @@ class _PhotoNoteDetail extends StatelessWidget {
         else
           ...snapshot.detections.map(
             (detection) => _DetectionCard(
+              photoNoteId: note.id,
+              language: _photoLanguage(ref, snapshot),
               detection: detection,
               annotations:
                   snapshot.annotationsByDetectionId[detection.id] ?? const [],
@@ -851,7 +856,7 @@ class _PhotoNoteDetail extends StatelessWidget {
           Text(
             tr('Nguồn nhận diện: {0}', [snapshot.primaryScanRun!.modelName]),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: const Color(0xFF786A61),
+                  color: AppColors.mutedInk,
                 ),
           ),
         ],
@@ -860,15 +865,17 @@ class _PhotoNoteDetail extends StatelessWidget {
   }
 }
 
+enum _ReviewMode { fill, flashcards }
+
 Future<void> _chooseReviewMode(
   BuildContext context,
   PhotoNoteSnapshot snapshot,
 ) async {
-  final preference = await showModalBottomSheet<LessonGamePreference>(
+  final mode = await showModalBottomSheet<_ReviewMode>(
     context: context,
     showDragHandle: true,
     builder: (context) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -876,50 +883,60 @@ Future<void> _chooseReviewMode(
           children: [
             Text(
               tr('Chọn cách ôn lại'),
-              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 21,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-            const SizedBox(height: 12),
-            _ReviewModeTile(
-              key: const Key('library-review-mixed'),
-              icon: Icons.shuffle_rounded,
-              title: tr('Trộn cả hai'),
-              subtitle: tr('Tự phối hợp ghép từ và điền chữ.'),
-              onTap: () => context.pop(LessonGamePreference.mixed),
-            ),
-            _ReviewModeTile(
-              key: const Key('library-review-order'),
-              icon: Icons.drag_indicator_rounded,
-              title: tr('Ghép từ'),
-              subtitle: tr('Ưu tiên ảnh có từ hai đồ vật trở lên.'),
-              onTap: () => context.pop(LessonGamePreference.order),
-            ),
+            const SizedBox(height: 14),
             _ReviewModeTile(
               key: const Key('library-review-fill'),
               icon: Icons.keyboard_alt_outlined,
+              iconColor: AppColors.mint,
               title: tr('Điền chữ'),
               subtitle: tr('Điền từng từ cho vùng được tô sáng.'),
-              onTap: () => context.pop(LessonGamePreference.fill),
+              onTap: () => context.pop(_ReviewMode.fill),
+            ),
+            const SizedBox(height: 14),
+            _ReviewModeTile(
+              key: const Key('library-review-flashcards'),
+              icon: Icons.style_outlined,
+              iconColor: AppColors.yellow,
+              title: tr('Flashcard'),
+              subtitle: tr('Lật thẻ, nghe phát âm và xem câu ví dụ.'),
+              onTap: () => context.pop(_ReviewMode.flashcards),
             ),
           ],
         ),
       ),
     ),
   );
-  if (preference == null || !context.mounted) return;
-  await context.push(
-    '/lesson',
-    extra: ReviewLessonStartRequest(
-      userId: snapshot.photoNote.userId,
-      photoNoteIds: [snapshot.photoNote.id],
-      preference: preference,
-      now: DateTime.now().toUtc(),
-    ),
-  );
+  if (mode == null || !context.mounted) return;
+  switch (mode) {
+    case _ReviewMode.fill:
+      await context.push(
+        '/lesson',
+        extra: ReviewLessonStartRequest(
+          userId: snapshot.photoNote.userId,
+          photoNoteIds: [snapshot.photoNote.id],
+          now: DateTime.now().toUtc(),
+        ),
+      );
+    case _ReviewMode.flashcards:
+      await context.push(
+        Uri(
+          path: '/flashcards',
+          queryParameters: {'photo': snapshot.photoNote.id},
+        ).toString(),
+      );
+  }
 }
 
 class _ReviewModeTile extends StatelessWidget {
   const _ReviewModeTile({
     required this.icon,
+    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -927,30 +944,94 @@ class _ReviewModeTile extends StatelessWidget {
   });
 
   final IconData icon;
+  final Color iconColor;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      minTileHeight: 56,
-      leading: Icon(icon),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: onTap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    const radius = BorderRadius.all(Radius.circular(16));
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: radius,
+        border: Border.all(color: AppColors.ink, width: 2),
+        boxShadow: const [
+          BoxShadow(color: AppColors.ink, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: iconColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.ink, width: 2),
+                  ),
+                  child: Icon(icon, color: AppColors.ink),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          color: AppColors.mutedInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.ink),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
+/// The language of all words of a photo together: one word alone says little.
+String _photoLanguage(WidgetRef ref, PhotoNoteSnapshot snapshot) =>
+    photoWordLanguage(
+      snapshot,
+      learning: ref.watch(languageProfileProvider
+          .select((state) => state.profile?.learningLanguageCode)),
+    );
+
 class _DetectionCard extends StatelessWidget {
   const _DetectionCard({
+    required this.photoNoteId,
+    required this.language,
     required this.detection,
     required this.annotations,
   });
 
+  final String photoNoteId;
+  final String language;
   final VocabDetection detection;
   final List<VocabAnnotation> annotations;
 
@@ -988,7 +1069,7 @@ class _DetectionCard extends StatelessWidget {
                     word,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: AppColors.duoBlue,
+                          color: AppColors.blueText,
                         ),
                   ),
                 ),
@@ -996,14 +1077,20 @@ class _DetectionCard extends StatelessWidget {
                   Text(
                     detection.partOfSpeech!,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: const Color(0xFF786A61),
+                          color: AppColors.mutedInk,
                         ),
                   ),
+                const SizedBox(width: 8),
+                WordAudioButton(
+                  key: Key('library-listen-${detection.id}'),
+                  word: word,
+                  languageCode: language,
+                ),
               ],
             ),
-            if (phonetic != null) ...[
+            for (final line in readingLines(phonetic)) ...[
               const SizedBox(height: 2),
-              Text(phonetic),
+              Text(line),
             ],
             if (meaning != null) ...[
               const SizedBox(height: 8),
@@ -1021,6 +1108,21 @@ class _DetectionCard extends StatelessWidget {
                 detection.exampleVi!,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+            const SizedBox(height: 10),
+            StickerButton(
+              key: Key('library-word-card-${detection.id}'),
+              label: tr('Làm thẻ khoe bạn bè'),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              surfaceColor: AppColors.yellow,
+              minHeight: 44,
+              fontSize: 13,
+              onPressed: () => context.push(
+                Uri(path: '/word-card', queryParameters: {
+                  'photo': photoNoteId,
+                  'word': word,
+                }).toString(),
+              ),
+            ),
           ],
         ),
       ),
@@ -1034,6 +1136,7 @@ class _LocalLibraryImage extends ConsumerStatefulWidget {
     required this.semanticLabel,
     this.showRetry = false,
     this.allowCloudRestore = false,
+    this.cacheWidth,
     this.overlayWords = const [],
     this.showLabels = false,
     this.showWord = false,
@@ -1045,6 +1148,9 @@ class _LocalLibraryImage extends ConsumerStatefulWidget {
   final String semanticLabel;
   final bool showRetry;
   final bool allowCloudRestore;
+
+  /// Decode width for small previews; full size when null.
+  final int? cacheWidth;
   final List<scan_model.VocabDetection> overlayWords;
   final bool showLabels;
   final bool showWord;
@@ -1074,10 +1180,10 @@ class _LocalLibraryImageState extends ConsumerState<_LocalLibraryImage> {
           isLoading: _restoring,
           message: widget.showRetry
               ? canRestore
-                  ? tr('Ảnh đang có trên Cloud Backup')
+                  ? tr('Ảnh đang ở trên máy chủ')
                   : tr('Không tìm thấy ảnh local')
               : null,
-          actionLabel: canRestore ? tr('Tải ảnh từ cloud') : tr('Thử lại'),
+          actionLabel: canRestore ? tr('Tải ảnh') : tr('Thử lại'),
           onAction: widget.showRetry && !_restoring
               ? canRestore
                   ? () => _restoreFromCloud(restoreService)
@@ -1091,6 +1197,7 @@ class _LocalLibraryImageState extends ConsumerState<_LocalLibraryImage> {
               value,
               key: Key('library-media-$relativePath'),
               fit: BoxFit.cover,
+              cacheWidth: widget.cacheWidth,
               semanticLabel: widget.semanticLabel,
               gaplessPlayback: true,
               errorBuilder: (_, __, ___) => _ImagePlaceholder(
@@ -1136,7 +1243,7 @@ class _LocalLibraryImageState extends ConsumerState<_LocalLibraryImage> {
         showTopNotification(
           context,
           SnackBar(
-            content: Text(tr('Không thể tải ảnh từ Cloud Backup.')),
+            content: Text(tr('Chưa tải được ảnh. Hãy kiểm tra mạng.')),
           ),
         );
       }
@@ -1174,7 +1281,7 @@ class _ImagePlaceholder extends StatelessWidget {
                 children: [
                   const Icon(
                     Icons.broken_image_outlined,
-                    color: Color(0xFF786A61),
+                    color: AppColors.mutedInk,
                   ),
                   if (message != null) ...[
                     const SizedBox(height: 6),
@@ -1193,13 +1300,33 @@ class _ImagePlaceholder extends StatelessWidget {
   }
 }
 
-class _OfflineBadge extends StatelessWidget {
-  const _OfflineBadge();
+/// Where the photos are: only here, on their way, or on every device.
+class _LibraryStatusBadge extends ConsumerWidget {
+  const _LibraryStatusBadge();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (label, hint, icon) =
+        switch (ref.watch(photoSyncPendingProvider).valueOrNull) {
+      null => (
+          'Offline',
+          tr('Dữ liệu có thể xem khi không có mạng'),
+          Icons.offline_pin_rounded,
+        ),
+      0 => (
+          tr('Đã đồng bộ'),
+          tr('Ảnh hiện trên mọi thiết bị bạn đăng nhập'),
+          Icons.cloud_done_rounded,
+        ),
+      _ => (
+          tr('Đang đồng bộ'),
+          tr('Ảnh mới sẽ gửi lên khi có mạng'),
+          Icons.cloud_upload_rounded,
+        ),
+    };
     return Semantics(
-      label: tr('Dữ liệu có thể xem khi không có mạng'),
+      key: const Key('library-status-badge'),
+      label: hint,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
@@ -1214,17 +1341,17 @@ class _OfflineBadge extends StatelessWidget {
             ),
           ],
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.offline_pin_rounded, size: 15, color: AppColors.ink),
-            SizedBox(width: 4),
+            Icon(icon, size: 15, color: AppColors.ink),
+            const SizedBox(width: 4),
             Text(
-              'Offline',
-              style: TextStyle(
+              label,
+              style: const TextStyle(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w900,
-                fontSize: 11.5,
+                fontSize: 12,
               ),
             ),
           ],
@@ -1247,7 +1374,7 @@ class _OfflineNotice extends ConsumerWidget {
     final (icon, color, message) = bytes.when(
       loading: () => (
         Icons.hourglass_top_rounded,
-        const Color(0xFF786A61),
+        AppColors.mutedInk,
         tr('Từ vựng đã lưu trên máy. Đang kiểm tra ảnh local.'),
       ),
       data: (_) => (
@@ -1258,13 +1385,13 @@ class _OfflineNotice extends ConsumerWidget {
       error: (_, __) => mediaAsset.remoteDisplayPath == null
           ? (
               Icons.broken_image_outlined,
-              const Color(0xFFB5483A),
+              AppColors.redText,
               tr('Từ vựng đã lưu trên máy và vẫn xem offline. Ảnh local đang bị thiếu.'),
             )
           : (
               Icons.cloud_outlined,
-              const Color(0xFF2879A7),
-              tr('Từ vựng đã lưu trên máy. Ảnh vẫn ở Cloud Backup và chỉ tải khi bạn chọn.'),
+              AppColors.blueText,
+              tr('Từ vựng đã lưu trên máy. Ảnh sẽ hiện khi có mạng.'),
             ),
     );
     return Container(
@@ -1295,34 +1422,34 @@ class _SyncStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, icon, color) = switch (status) {
       SyncStatus.synced => (
-          tr('Đã sao lưu'),
+          tr('Đã đồng bộ'),
           Icons.cloud_done_rounded,
-          const Color(0xFF2879A7),
+          AppColors.blueText,
         ),
       SyncStatus.pending || SyncStatus.syncing => (
-          tr('Đang sao lưu'),
+          tr('Đang đồng bộ'),
           Icons.cloud_upload_rounded,
-          const Color(0xFFE07B00),
+          AppColors.orangeText,
         ),
       SyncStatus.failedRetryable => (
           tr('Sẽ thử lại'),
           Icons.cloud_sync_rounded,
-          const Color(0xFFE07B00),
+          AppColors.orangeText,
         ),
       SyncStatus.blockedAuth || SyncStatus.blockedContract => (
-          tr('Chưa sao lưu'),
+          tr('Chưa đồng bộ'),
           Icons.cloud_off_rounded,
-          const Color(0xFFB5483A),
+          AppColors.redText,
         ),
       SyncStatus.quarantined => (
           tr('Cần kiểm tra'),
           Icons.warning_amber_rounded,
-          const Color(0xFFB5483A),
+          AppColors.redText,
         ),
       SyncStatus.localOnly => (
           tr('Chỉ trên máy'),
           Icons.phone_android_rounded,
-          const Color(0xFF786A61),
+          AppColors.mutedInk,
         ),
     };
     return Container(
@@ -1340,8 +1467,8 @@ class _SyncStatusChip extends StatelessWidget {
           Icon(icon, size: 14, color: color),
           Text(
             label,
-            style: TextStyle(
-              color: color,
+            style: const TextStyle(
+              color: AppColors.ink,
               fontSize: 11.5,
               fontWeight: FontWeight.w900,
             ),
@@ -1358,6 +1485,7 @@ class _StateMessage extends StatelessWidget {
     required this.title,
     required this.message,
     this.actionLabel,
+    this.actionKey,
     this.onAction,
     super.key,
   });
@@ -1366,83 +1494,22 @@ class _StateMessage extends StatelessWidget {
   final String title;
   final String message;
   final String? actionLabel;
+  final Key? actionKey;
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.ink, width: 2.2),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.ink,
-                offset: Offset(0, 4),
-                blurRadius: 0,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  color: AppColors.yellow,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.ink, width: 2),
-                ),
-                alignment: Alignment.center,
-                child: Icon(icon, size: 34, color: AppColors.ink),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.mutedInk,
-                  height: 1.4,
-                ),
-              ),
-              if (onAction != null && actionLabel != null) ...[
-                const SizedBox(height: 20),
-                StickerButton(
-                  onPressed: onAction,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                  text: actionLabel!,
-                  surfaceColor: AppColors.duoOrange,
-                  textColor: Colors.white,
-                  fontSize: 13.5,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 10,
-                  ),
-                ),
-              ],
-            ],
+  Widget build(BuildContext context) => Center(
+        child: SingleChildScrollView(
+          child: InkStateCard(
+            icon: icon,
+            title: title,
+            message: message,
+            actionLabel: actionLabel,
+            actionKey: actionKey,
+            onAction: onAction,
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 String _formatDate(DateTime value) {
@@ -1461,26 +1528,6 @@ void _invalidateLibraryProviders(WidgetRef ref, String photoNoteId) {
   ref.invalidate(libraryTrashPhotoNotesProvider);
   ref.invalidate(libraryStorageSummaryProvider);
   ref.invalidate(libraryPhotoNoteSnapshotProvider(photoNoteId));
-}
-
-String _formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  final kilobytes = bytes / 1024;
-  if (kilobytes < 1024) return '${kilobytes.toStringAsFixed(1)} KB';
-  final megabytes = kilobytes / 1024;
-  if (megabytes < 1024) return '${megabytes.toStringAsFixed(1)} MB';
-  return '${(megabytes / 1024).toStringAsFixed(1)} GB';
-}
-
-String _storageSecondarySummary(LibraryStorageSummary summary) {
-  final parts = <String>[
-    if (summary.cloudOnlyMediaCount > 0)
-      tr('{0} trên cloud', [summary.cloudOnlyMediaCount]),
-    if (summary.missingMediaCount > 0)
-      tr('{0} bị thiếu', [summary.missingMediaCount]),
-    tr('{0} trong rác', [summary.trashCount]),
-  ];
-  return parts.join('\n');
 }
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');

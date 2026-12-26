@@ -3,6 +3,8 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_colors.dart';
+
 /// A tactile sticker-style 3D button with crisp ink outline and press physics.
 class StickerButton extends StatefulWidget {
   const StickerButton({
@@ -15,7 +17,7 @@ class StickerButton extends StatefulWidget {
     this.surfaceColor = const Color(0xFFFFFFFF),
     this.textColor,
     this.edgeColor,
-    this.borderColor = const Color(0xFF3A2E2B),
+    this.borderColor = AppColors.ink,
     this.padding = const EdgeInsets.symmetric(vertical: 5, horizontal: 12),
     this.fontSize = 12,
     this.radius = 12,
@@ -39,6 +41,8 @@ class StickerButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final Widget? icon;
   final Color surfaceColor;
+
+  /// Only used where it can be read on [surfaceColor].
   final Color? textColor;
   final Color? edgeColor;
   final Color borderColor;
@@ -115,7 +119,7 @@ class _StickerButtonState extends State<StickerButton>
     final surface = widget.surfaceColor;
     final inkCoffee = widget.borderColor;
     final grayShadow = widget.edgeColor ??
-        (surface == const Color(0xFFFFFFFF)
+        (surface == const Color(0xFFFFFFFF) || surface == AppColors.softWhite
             ? const Color(0xFFCCCCCC)
             : HSLColor.fromColor(surface)
                 .withLightness(
@@ -123,8 +127,8 @@ class _StickerButtonState extends State<StickerButton>
                       .clamp(0.0, 1.0),
                 )
                 .toColor());
-    final effectiveTextColor = widget.textColor ??
-        (surface.computeLuminance() < 0.45 ? Colors.white : inkCoffee);
+    final effectiveTextColor =
+        AppColors.readableOn(surface, wanted: widget.textColor ?? inkCoffee);
 
     Widget content = Semantics(
       // Its own node, so a surrounding card never swallows the button.
@@ -238,7 +242,11 @@ class _StickerButtonState extends State<StickerButton>
 
     if (widget.minHeight != null) {
       content = ConstrainedBox(
-        constraints: BoxConstraints(minHeight: widget.minHeight!),
+        constraints: BoxConstraints(
+          minHeight: widget.minHeight!,
+          // A picture alone would be too narrow for a finger.
+          minWidth: widget.displayText.isEmpty ? 44 : 0,
+        ),
         child: content,
       );
     }

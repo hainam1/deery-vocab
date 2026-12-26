@@ -636,7 +636,7 @@ class __CustomTimePickerBottomSheetState
                 tr('Khung giờ học khá dài ({0} tiếng) — nhớ giữ gìn sức khỏe, nghỉ ngơi hợp lý nhé!',
                     [_formatDurationHours(durationMinutes)]),
                 style: const TextStyle(
-                  color: Color(0xFFE65100),
+                  color: AppColors.orangeText,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'Nunito',
@@ -647,19 +647,9 @@ class __CustomTimePickerBottomSheetState
           const SizedBox(height: 18),
 
           // Confirm Button
-          Container(
+          SizedBox(
             width: double.infinity,
             height: 48,
-            decoration: const BoxDecoration(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.ink,
-                  offset: Offset(1.75, 1.75),
-                  blurRadius: 0,
-                ),
-              ],
-            ),
             child: ElevatedButton(
               key: const Key('confirm-study-time-range'),
               onPressed: isValidRange
@@ -671,13 +661,6 @@ class __CustomTimePickerBottomSheetState
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.lime,
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(
-                    color: AppColors.ink,
-                    width: 2.4,
-                  ),
-                ),
               ),
               child: Text(
                 tr('Xác nhận'),

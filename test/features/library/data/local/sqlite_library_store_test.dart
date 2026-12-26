@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:capy_vocab/core/services/gemini_vision_service.dart' as gemini;
 import 'package:capy_vocab/features/ai_scan/data/datasources/scan_result_local_datasource.dart';
 import 'package:capy_vocab/features/ai_scan/data/services/scan_image_picker.dart';
+import 'package:capy_vocab/features/library/application/library_album_sync.dart';
 import 'package:capy_vocab/features/library/application/library_media_loader.dart';
 import 'package:capy_vocab/features/library/data/local/library_database.dart';
 import 'package:capy_vocab/features/library/data/local/legacy_scan_import_queue.dart';
@@ -167,6 +168,105 @@ void main() {
     expect(await store.getLibraryPullCursor(userId: userId), 5);
   });
 
+  test('albums and their photos follow the account to another device',
+      () async {
+    final otherDatabase = LibraryDatabase(
+      factory: databaseFactoryFfi,
+      path: '${temporaryDirectory.path}${Platform.pathSeparator}other.db',
+    );
+    final phone = SqliteLibraryStore(
+      database: await otherDatabase.open(),
+      idGenerator: ids.next,
+      clock: () => _time,
+    );
+    addTearDown(() async {
+      await phone.dispose();
+      await otherDatabase.close();
+    });
+    final userId = ids.next();
+    final cloudNote = _asCloudSnapshot(_snapshot(ids, userId));
+    for (final device in [store, phone]) {
+      await device.saveLocalAccount(_account(userId, cloudBackup: true));
+      await device.applyLibraryCloudDelta(LibraryCloudDelta(
+        userId: userId,
+        previousCursor: 0,
+        nextCursor: 1,
+        hasMore: false,
+        snapshots: [cloudNote],
+        deletions: const [],
+      ));
+    }
+    final notSentYet = _snapshot(ids, userId);
+    await store.saveCapturedPhotoNote(notSentYet);
+
+    final cloud = _FakeAlbumCloud();
+    Future<void> sync(SqliteLibraryStore device) =>
+        syncLibraryAlbums(userId: userId, local: device, cloud: cloud);
+    Future<List<String>> photosIn(SqliteLibraryStore device, String album) =>
+        device
+            .watchMemberships(userId: userId, albumId: album)
+            .first
+            .then((items) => [for (final item in items) item.photoNoteId]);
+
+    final album = Album(
+      id: ids.next(),
+      userId: userId,
+      name: 'Nhà bếp',
+      icon: '🍳',
+      isFavorite: false,
+      createdAt: _time,
+      updatedAt: _time,
+      syncStatus: SyncStatus.localOnly,
+    );
+    await store.createAlbumWithPhotoNotes(
+      album: album,
+      photoNoteIds: [cloudNote.photoNote.id, notSentYet.photoNote.id],
+      addedAt: _time,
+      operationId: ids.next(),
+    );
+    await sync(store);
+    expect(cloud.memberships.keys, [(album.id, cloudNote.photoNote.id)],
+        reason: 'a photo the server lacks waits for its own upload');
+
+    await sync(phone);
+    expect(
+        (await phone.watchAlbums(userId: userId).first).single.name, 'Nhà bếp');
+    expect(await photosIn(phone, album.id), [cloudNote.photoNote.id]);
+    final saves = cloud.saves;
+    await sync(phone);
+    await sync(store);
+    expect(cloud.saves, saves, reason: 'an unchanged pass writes nothing');
+
+    // The phone's newer changes win on the first device.
+    await phone.removePhotoNotes(
+      userId: userId,
+      albumId: album.id,
+      photoNoteIds: [cloudNote.photoNote.id],
+      removedAt: _time.add(const Duration(minutes: 1)),
+      operationId: ids.next(),
+    );
+    await phone.setFavorite(
+      userId: userId,
+      albumId: album.id,
+      isFavorite: true,
+      updatedAt: _time.add(const Duration(minutes: 1)),
+    );
+    await sync(phone);
+    await sync(store);
+    expect((await store.watchAlbums(userId: userId).first).single.isFavorite,
+        isTrue);
+    expect(await photosIn(store, album.id), [notSentYet.photoNote.id]);
+
+    await store.deleteAlbums(
+      userId: userId,
+      albumIds: [album.id],
+      deletedAt: _time.add(const Duration(minutes: 2)),
+    );
+    await sync(store);
+    await sync(phone);
+    expect(await phone.watchAlbums(userId: userId).first, isEmpty);
+  });
+
   test('cloud tombstone wins and cursor rollback is atomic', () async {
     final userId = ids.next();
     await store.saveLocalAccount(_account(userId, cloudBackup: true));
@@ -317,6 +417,15 @@ void main() {
     await store.saveCapturedPhotoNote(_snapshot(ids, secondUserId));
 
     final paths = await store.listReferencedMediaPaths();
+    expect(await store.listCloudBackedMediaPaths(), isEmpty);
+    await database.update(
+      'media_assets',
+      {'remote_display_path': '$firstUserId/media/display.jpg'},
+      where: 'user_id = ?',
+      whereArgs: [firstUserId],
+    );
+    expect(await store.listCloudBackedMediaPaths(),
+        {'accounts/$firstUserId/media/display.jpg'});
 
     expect(paths, {
       'accounts/$firstUserId/media/display.jpg',
@@ -1718,6 +1827,29 @@ final class _Ids {
   String next() {
     final suffix = (_value++).toString().padLeft(12, '0');
     return 'e0000000-0000-0000-0000-$suffix';
+  }
+}
+
+final class _FakeAlbumCloud implements LibraryAlbumCloud {
+  final albums = <String, Album>{};
+  final memberships = <(String, String), AlbumPhotoNote>{};
+  int saves = 0;
+
+  @override
+  Future<LibraryAlbumState> load(String userId) async => (
+        albums: albums.values.toList(),
+        memberships: memberships.values.toList(),
+      );
+
+  @override
+  Future<void> save(String userId, LibraryAlbumState changed) async {
+    saves++;
+    for (final album in changed.albums) {
+      albums[album.id] = album;
+    }
+    for (final item in changed.memberships) {
+      memberships[(item.albumId, item.photoNoteId)] = item;
+    }
   }
 }
 

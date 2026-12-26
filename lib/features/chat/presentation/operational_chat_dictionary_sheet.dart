@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../library/domain/entities/local_vocabulary_match.dart';
 import '../../../core/i18n/tr.dart';
+import '../../../core/utils/word_reading.dart';
 
 class OperationalChatDictionarySheet extends StatefulWidget {
   const OperationalChatDictionarySheet({
@@ -70,7 +71,7 @@ class _OperationalChatDictionarySheetState
                     [widget.query]),
                 key: const Key('chat-dictionary-query'),
                 style: const TextStyle(
-                  color: Color(0xFF665952),
+                  color: AppColors.mutedInk,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -157,7 +158,7 @@ class _VocabularyCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (match.phonetic != null) Text(match.phonetic!),
+          for (final line in readingLines(match.phonetic)) Text(line),
           if (match.meaningVi != null)
             Text(
               match.meaningVi!,
@@ -172,7 +173,7 @@ class _VocabularyCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             tr('Library trên máy · {0} nguồn đã lưu', [match.occurrenceCount]),
-            style: const TextStyle(color: Color(0xFF665952), fontSize: 12),
+            style: const TextStyle(color: AppColors.mutedInk, fontSize: 12),
           ),
         ],
       ),

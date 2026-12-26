@@ -1,9 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/services/server_error_message.dart';
+import '../../../../core/services/tts_service.dart';
+import '../../../../core/services/word_audio/word_audio_service.dart';
 import '../../../../core/utils/random_uuid.dart';
+import '../../../language_profile/presentation/language_profile_provider.dart';
 import '../../../pet_shop/presentation/providers/shop_provider.dart';
 import '../../data/arena_gateway.dart';
 import '../../domain/arena_models.dart';
@@ -11,10 +17,43 @@ import '../../domain/arena_models.dart';
 final arenaGatewayProvider =
     Provider<ArenaGateway>((_) => SupabaseArenaGateway());
 
+/// The language and level picked last; starts with what the player studies.
+final arenaSetupProvider = StateProvider<ArenaSetup>((ref) {
+  // Only the two values: a reloaded profile must not undo the player's choice.
+  final (
+    language,
+    proficiency
+  ) = ref.watch(languageProfileProvider.select((state) =>
+      (state.profile?.learningLanguageCode, state.profile?.proficiencyLevel)));
+  return ArenaSetup(
+    language: arenaLanguages.contains(language) ? language! : 'en',
+    level: ArenaLevel.forProficiency(proficiency),
+  );
+});
+
+// Not disposed with the question: it is only read, never watched, so it would
+// be disposed at once and cancel the word it was asked for.
+final arenaTtsProvider =
+    Provider<WordSpeaker>((ref) => ref.watch(wordAudioProvider));
+
 final arenaChangesProvider = StreamProvider.autoDispose<void>((ref) {
   if (ref.watch(shopOwnerProvider) == null) return const Stream.empty();
   return ref.watch(arenaGatewayProvider).changes();
 });
+
+/// Leaves a match for the lobby. The lobby can still hold its list from before
+/// the match, so it has to be loaded again.
+void backToArenaLobby(BuildContext context, WidgetRef ref) {
+  ref.invalidate(arenaMatchesProvider);
+  context.go('/solo-arena');
+}
+
+/// The match that is already open: the player is in it, or was invited to it.
+String? arenaMatchToFinish(Object error) => error is PostgrestException &&
+        error.message == 'match_already_open' &&
+        const ['your_turn', 'invite_received'].contains(error.details)
+    ? error.hint
+    : null;
 
 final arenaMatchesProvider =
     AsyncNotifierProvider.autoDispose<ArenaLobbyController, List<ArenaMatch>>(
@@ -43,20 +82,32 @@ class ArenaLobbyController extends AutoDisposeAsyncNotifier<List<ArenaMatch>> {
     if (next.hasValue || !state.hasValue) state = next;
   }
 
-  Future<ArenaMatch> challenge({String? friendId, int bet = 0}) async {
-    final key = '$friendId:$bet';
+  Future<ArenaMatch> challenge({
+    String? friendId,
+    int bet = 0,
+    ArenaGame game = ArenaGame.quiz,
+    ArenaSetup setup = const ArenaSetup(),
+  }) async {
+    final key =
+        '$friendId:$bet:${game.name}:${setup.language}:${setup.level.name}';
     final operationId = _pendingOperations.putIfAbsent(key, createRandomUuidV4);
     try {
       final match = await ref.read(arenaGatewayProvider).create(
             operationId: operationId,
             friendId: friendId,
             bet: bet,
+            game: game,
+            setup: setup,
           );
       _pendingOperations.remove(key);
       _afterChange(coins: bet > 0);
       return match;
     } catch (error) {
-      if (isServerRejection(error)) _pendingOperations.remove(key);
+      if (isServerRejection(error)) {
+        _pendingOperations.remove(key);
+        // The list may not show yet what stands in the way.
+        if (!_disposed) unawaited(refresh());
+      }
       rethrow;
     }
   }
@@ -68,8 +119,8 @@ class ArenaLobbyController extends AutoDisposeAsyncNotifier<List<ArenaMatch>> {
     return next;
   }
 
-  Future<void> cancel(ArenaMatch match) async {
-    await ref.read(arenaGatewayProvider).cancel(match.id);
+  Future<void> leave(ArenaMatch match) async {
+    await ref.read(arenaGatewayProvider).leave(match.id);
     _afterChange(coins: match.bet > 0);
   }
 
@@ -81,12 +132,16 @@ class ArenaLobbyController extends AutoDisposeAsyncNotifier<List<ArenaMatch>> {
 }
 
 final arenaMatchProvider =
-    FutureProvider.autoDispose.family<ArenaMatch, String>((ref, matchId) {
+    FutureProvider.autoDispose.family<ArenaMatch, String>((ref, matchId) async {
   if (ref.watch(shopOwnerProvider) == null) {
     throw StateError('Authentication required');
   }
   ref.listen(arenaChangesProvider, (_, next) {
-    if (next.hasValue) ref.invalidateSelf();
+    // While two friends play, their match has its own controller.
+    final match = ref.state.valueOrNull;
+    if (next.hasValue && (match == null || match.isPractice || match.isOver)) {
+      ref.invalidateSelf();
+    }
   });
   return ref.watch(arenaGatewayProvider).match(matchId);
 });
@@ -164,11 +219,18 @@ class ArenaBattleController extends StateNotifier<ArenaBattleState> {
     await _submit(turn, choice);
   }
 
-  Future<void> _submit(ArenaTurn turn, int? choice) => _guard(
-        () => _submit(turn, choice),
+  Future<void> answerText(String text) async {
+    final turn = state.turn;
+    if (turn == null || !state.acceptsInput) return;
+    await _submit(turn, null, text);
+  }
+
+  Future<void> _submit(ArenaTurn turn, int? choice, [String? text]) => _guard(
+        () => _submit(turn, choice, text),
         choice: choice,
         () async {
-          final verdict = await _gateway.answer(matchId, turn.position, choice);
+          final verdict =
+              await _gateway.answer(matchId, turn.position, choice, text: text);
           if (!mounted) return;
           final again = verdict.retryTurn;
           if (again != null) {
@@ -183,7 +245,9 @@ class ArenaBattleController extends StateNotifier<ArenaBattleState> {
             busy: false,
             serial: state.serial,
           );
-          await Future<void>.delayed(feedbackDuration);
+          // Reading the real meaning takes a little longer.
+          await Future<void>.delayed(
+              feedbackDuration * (verdict.meaning == null ? 1 : 1.5));
           if (!mounted) return;
           if (verdict.finished) {
             state = ArenaBattleState(

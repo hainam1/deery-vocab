@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:capy_vocab/core/services/social_backend.dart';
 import 'package:capy_vocab/features/friends/data/datasources/friends_supabase_datasource.dart';
 import 'package:capy_vocab/features/friends/domain/entities/friend_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,9 +79,9 @@ void main() {
         request: request,
       );
     });
-    gateway = FriendsSupabaseDataSource.staging(
+    gateway = FriendsSupabaseDataSource.connect(
       owner: FriendOwner(
-        projectRef: FriendsSupabaseDataSource.stagingRef,
+        projectRef: SocialBackend.stagingRef,
         userId: accountA,
       ),
       session: session(accountA),
@@ -98,7 +99,7 @@ void main() {
   test('construction binds staging owner and immutable session token', () {
     expect(requests, isEmpty);
     expect(
-      () => FriendsSupabaseDataSource.staging(
+      () => FriendsSupabaseDataSource.connect(
         owner: FriendOwner(projectRef: 'production-ref', userId: accountA),
         session: session(accountA),
         publishableKey: 'sb_publishable_test',
@@ -107,9 +108,9 @@ void main() {
       throwsFormatException,
     );
     expect(
-      () => FriendsSupabaseDataSource.staging(
+      () => FriendsSupabaseDataSource.connect(
         owner: FriendOwner(
-          projectRef: FriendsSupabaseDataSource.stagingRef,
+          projectRef: SocialBackend.stagingRef,
           userId: accountB,
         ),
         session: session(accountA),
@@ -118,6 +119,30 @@ void main() {
       ),
       throwsFormatException,
     );
+  });
+
+  test('a local backend takes only local owners and local requests', () async {
+    final backend = SocialBackend.of('http://127.0.0.1:57421/rest/v1')!;
+    FriendsSupabaseDataSource connect(String projectRef) =>
+        FriendsSupabaseDataSource.connect(
+          owner: FriendOwner(projectRef: projectRef, userId: accountA),
+          session: session(accountA),
+          publishableKey: 'sb_publishable_test',
+          isCurrentSession: () => true,
+          backend: backend,
+          httpClient: client,
+        );
+    expect(() => connect(SocialBackend.stagingRef), throwsFormatException);
+    handler = (_) => jsonResponse([profileRow(1)]);
+    final local = connect(SocialBackend.localRef);
+    await local.searchFriend(
+      method: FriendSearchMethod.username,
+      query: 'friend_1',
+    );
+    expect(requests.single.url.origin, 'http://127.0.0.1:57421');
+    expect(requests.single.url.path, '/rest/v1/rpc/search_people');
+    expect(jsonDecode(requests.single.body), {'p_query': 'friend_1'});
+    await local.dispose();
   });
 
   test('search RPC sends contact only as input and decodes public profile',
@@ -136,7 +161,7 @@ void main() {
       'p_method': 'email',
       'p_query': 'Friend@Example.com',
     });
-    expect(result!.profile.id, peer(1));
+    expect(result.single.profile.id, peer(1));
     expect(profileRow(1).keys, isNot(contains('email')));
     expect(profileRow(1).keys, isNot(contains('phone')));
   });

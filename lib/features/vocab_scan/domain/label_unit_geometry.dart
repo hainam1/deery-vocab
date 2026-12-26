@@ -4,6 +4,7 @@ const defaultBadgeCardOverlap = 3.0;
 const _deerRightInset = 1.0;
 const _cookieRightOverhang = 3.0;
 const _cookieBottomOverhang = 3.0;
+const _roundingSlack = 1e-9;
 
 /// Pixel-space geometry for one complete vocabulary label unit.
 ///
@@ -206,11 +207,10 @@ double _cardTopOffset(Size badgeSize, double badgeCardOverlap) {
 }
 
 bool _rectsEqual(Rect first, Rect second) {
-  const epsilon = 1e-9;
-  return (first.left - second.left).abs() <= epsilon &&
-      (first.top - second.top).abs() <= epsilon &&
-      (first.right - second.right).abs() <= epsilon &&
-      (first.bottom - second.bottom).abs() <= epsilon;
+  return (first.left - second.left).abs() <= _roundingSlack &&
+      (first.top - second.top).abs() <= _roundingSlack &&
+      (first.right - second.right).abs() <= _roundingSlack &&
+      (first.bottom - second.bottom).abs() <= _roundingSlack;
 }
 
 void _validateInputs({
@@ -288,7 +288,8 @@ void _validateInputs({
     deerStickerSize: deerStickerSize,
     cookieIconSize: cookieIconSize,
   );
-  if (cardSize.width < minimumCardWidth) {
+  // A placed card gets its width back from two edges, which can round it down.
+  if (cardSize.width < minimumCardWidth - _roundingSlack) {
     throw ArgumentError.value(
       cardSize,
       'cardSize',

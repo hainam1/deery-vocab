@@ -10,9 +10,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:capy_vocab/core/services/social_backend.dart';
 import 'package:capy_vocab/features/chat/data/chat_network_status_native.dart';
 import 'package:capy_vocab/features/chat/data/operational_chat_database.dart';
-import 'package:capy_vocab/features/chat/data/operational_chat_supabase_gateway.dart';
 import 'package:capy_vocab/features/chat/domain/operational_chat.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_provider.dart';
 import 'package:capy_vocab/features/language_profile/application/language_profile_store.dart';
@@ -143,8 +143,7 @@ void main() {
         return http.Response(jsonEncode(nextSession.toJson()), 200,
             headers: {'content-type': 'application/json'}, request: request);
       });
-      client = SupabaseClient(
-          'https://${OperationalChatSupabaseGateway.stagingRef}.supabase.co',
+      client = SupabaseClient('https://${SocialBackend.stagingRef}.supabase.co',
           'sb_publishable_test',
           httpClient: httpClient,
           authOptions: const AuthClientOptions(autoRefreshToken: false));
@@ -174,8 +173,8 @@ void main() {
       await local.close();
       await directory.delete(recursive: true);
     });
-    ChatOwner owner(String user) => ChatOwner(
-        projectRef: OperationalChatSupabaseGateway.stagingRef, userId: user);
+    ChatOwner owner(String user) =>
+        ChatOwner(projectRef: SocialBackend.stagingRef, userId: user);
 
     test('inbox/detail/enqueue/re-read use zero HTTP/profile requests offline',
         () async {

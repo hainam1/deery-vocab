@@ -25,7 +25,27 @@ class AppColors {
   static const paleGold = Color(0xFFFFF2CC);
   static const capyBrown = Color(0xFFD2A374);
 
-  // Dark mode surfaces
-  static const darkBackground = Color(0xFF1E1A17);
-  static const darkSurface = Color(0xFF2D2723);
+  // The bright colours above are for surfaces. As text or as an icon on a light
+  // surface they are too pale, so these darker ones take their place.
+  static const redText = Color(0xFFB42318);
+  static const orangeText = Color(0xFFC2410C);
+  static const greenText = Color(0xFF2F7A00);
+  static const blueText = Color(0xFF0B6FA8);
+
+  /// How far apart two solid colours are, from 1 (the same) to 21. Text needs
+  /// 4.5, large text and icons need 3 (WCAG).
+  static double contrast(Color a, Color b) {
+    final lights = [a.computeLuminance(), b.computeLuminance()]..sort();
+    return (lights.last + .05) / (lights.first + .05);
+  }
+
+  /// [wanted] when it can be read on [surface], otherwise ink or white,
+  /// whichever stands out more.
+  static Color readableOn(Color surface, {Color? wanted}) {
+    final solid = Color.alphaBlend(surface, softWhite);
+    if (wanted != null && contrast(wanted, solid) >= 4.5) return wanted;
+    return contrast(ink, solid) >= contrast(Colors.white, solid)
+        ? ink
+        : Colors.white;
+  }
 }

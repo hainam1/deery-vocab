@@ -8,7 +8,9 @@ class Validators {
       value != null && value.trim().isNotEmpty;
 
   static bool isEmail(String value) {
-    final regex = RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$');
+    // Only catches typing slips such as a missing @; the server has the last
+    // word, so valid addresses like "name+tag@example.com" must pass.
+    final regex = RegExp(r'^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$');
     return regex.hasMatch(value);
   }
 

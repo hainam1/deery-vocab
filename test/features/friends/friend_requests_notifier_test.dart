@@ -49,6 +49,8 @@ final class FakeRequestRepository implements FriendsRepository {
   final responses = <({String peerId, FriendDecision decision})>[];
   final refreshErrors = <FriendListKind, Object>{};
   Completer<FriendMutationResult>? responseBarrier;
+  Completer<void>? refreshBarrier;
+  void Function()? afterRefresh;
 
   @override
   Stream<FriendRemoteSignal> get remoteSignals => signals.stream;
@@ -66,7 +68,10 @@ final class FakeRequestRepository implements FriendsRepository {
     refreshCalls.add(kind);
     final error = refreshErrors[kind];
     if (error != null) throw error;
+    final barrier = refreshBarrier;
+    if (barrier != null) await barrier.future;
     controllers[kind]!.add(List.unmodifiable(cache[kind]!));
+    afterRefresh?.call();
   }
 
   @override
@@ -79,11 +84,11 @@ final class FakeRequestRepository implements FriendsRepository {
   }
 
   @override
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   }) async =>
-      null;
+      const [];
 
   @override
   Future<FriendDiscoverySettings> getDiscoverySettings() async =>
@@ -223,6 +228,45 @@ void main() {
     expect(repository.responses, isEmpty);
     expect(notifier.state.incoming.single.profile.id, peerId);
     expect(notifier.state.message, contains('offline'));
+  });
+
+  test('an answered request does not return from a refresh started before it',
+      () async {
+    final repository = FakeRequestRepository(
+      incoming: [request(FriendListKind.incoming)],
+    );
+    final notifier = FriendRequestsNotifier(
+      owner: owner,
+      repository: repository,
+      networkAvailable: () async => true,
+    );
+    addTearDown(repository.dispose);
+    addTearDown(notifier.dispose);
+    await settle();
+
+    final stale = repository.refreshBarrier = Completer<void>();
+    unawaited(notifier.refresh(FriendListKind.incoming));
+    await settle();
+    final response = notifier.respond(peerId, FriendDecision.reject);
+    await settle();
+    repository.responseBarrier!.complete(FriendMutationResult.rejected);
+    await settle();
+    final seen = <int>[];
+    final stop = notifier.addListener((s) => seen.add(s.incoming.length));
+    addTearDown(stop);
+    // The old read still lists the request; the next one does not.
+    repository.afterRefresh = () =>
+        repository.cache[FriendListKind.incoming] = const <FriendConnection>[];
+    repository.refreshBarrier = null;
+    stale.complete();
+    await response;
+    await settle();
+
+    expect(seen, everyElement(0));
+    expect(
+      repository.refreshCalls.where((k) => k == FriendListKind.incoming),
+      hasLength(3),
+    );
   });
 
   test('realtime change invalidates both request directions', () async {

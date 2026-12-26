@@ -3,6 +3,7 @@ import 'package:capy_vocab/features/onboarding/data/repositories/onboarding_repo
 import 'package:capy_vocab/features/onboarding/domain/entities/onboarding_data.dart';
 import 'package:capy_vocab/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:capy_vocab/features/onboarding/presentation/screens/onboarding_wizard_screen.dart';
+import 'package:capy_vocab/features/onboarding/presentation/widgets/deery_note_taker.dart';
 import 'package:capy_vocab/features/onboarding/presentation/widgets/step2_language_selector.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -10,8 +11,72 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('progress nằm trên cùng và video onboarding được phóng lớn',
+  // Deery never stops moving, so tests that settle ask for a still picture.
+  setUp(() {
+    final dispatcher =
+        TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
+    dispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+  });
+
+  testWidgets('Deery ghi chép khi người dùng nhập, rồi dừng lại',
       (tester) async {
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    final repository = _WidgetTestRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onboardingRepositoryProvider.overrideWithValue(repository),
+          accountPhoneVerificationGatewayProvider.overrideWithValue(repository),
+        ],
+        child: const MaterialApp(home: OnboardingWizardScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    DeeryNoteTakerState deery() =>
+        tester.state<DeeryNoteTakerState>(find.byType(DeeryNoteTaker));
+    final before = deery().linesWritten;
+    await tester.pump(const Duration(seconds: 1));
+    expect(deery().isWriting, isFalse);
+    expect(deery().linesWritten, before);
+
+    await tester.enterText(
+      find.byKey(const Key('onboarding-username-field')),
+      'capy_may',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(deery().isWriting, isTrue);
+    expect(deery().linesWritten, greaterThan(before));
+
+    await tester.pump(const Duration(seconds: 1));
+    final after = deery().linesWritten;
+    await tester.pump(const Duration(seconds: 1));
+    expect(deery().isWriting, isFalse);
+    expect(deery().linesWritten, after);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('giảm chuyển động: tranh đứng yên nhưng vẫn thêm ghi chú',
+      (tester) async {
+    Widget note(int answers) => MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: DeeryNoteTaker(step: 0, answers: answers),
+        );
+    await tester.pumpWidget(note(0));
+    final state =
+        tester.state<DeeryNoteTakerState>(find.byType(DeeryNoteTaker));
+    final before = state.linesWritten;
+    await tester.pumpWidget(note(1));
+    expect(state.linesWritten, greaterThan(before));
+    expect(state.isWriting, isFalse);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('progress nằm trên cùng và tranh Deery đủ lớn', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(500, 1000);
     tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
@@ -40,8 +105,8 @@ void main() {
       greaterThan(47),
     );
     expect(
-      tester.getSize(find.byKey(const Key('onboarding-video-box'))),
-      const Size(63, 112),
+      tester.getSize(find.byKey(const Key('onboarding-picture-box'))),
+      const Size(170, 204),
     );
   });
 
@@ -68,7 +133,7 @@ void main() {
     await tester.tap(find.byKey(const Key('onboarding-next-button')));
     await tester.pumpAndSettle();
     expect(find.text('2. Chọn ngôn ngữ và trình độ 🌏'), findsOneWidget);
-    expect(find.text('Ngôn ngữ giao tiếp'), findsOneWidget);
+    expect(find.byKey(const Key('app-language-card')), findsOneWidget);
     expect(find.text('Ngôn ngữ muốn học'), findsOneWidget);
     expect(find.text('Trình độ hiện tại'), findsOneWidget);
 
@@ -82,16 +147,10 @@ void main() {
       'nhat ban',
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('language-country-JP')), findsNothing);
-    await tester.enterText(
-      find.byKey(const Key('onboarding-learning-language-search')),
-      'vuong quoc anh',
-    );
+    expect(find.byKey(const Key('language-country-KR')), findsNothing);
+    await tester.tap(find.byKey(const Key('language-country-JP')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('language-country-GB')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('language-country-GB')));
-    await tester.pumpAndSettle();
-    expect(find.text('Tiếng Anh'), findsWidgets);
+    expect(find.text('Tiếng Nhật'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('onboarding-next-button')));
     await tester.tap(find.byKey(const Key('onboarding-next-button')));
@@ -190,7 +249,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.byKey(const Key('onboarding-interface-language-selector')),
+      find.byKey(const Key('app-language-card')),
       findsOneWidget,
     );
     expect(

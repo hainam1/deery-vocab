@@ -28,10 +28,10 @@ final class LibraryCloudMediaRestoreException implements Exception {
   String toString() => 'LibraryCloudMediaRestoreException: $code';
 }
 
-/// Restores one explicitly requested display rendition into app-private media.
+/// Restores one display rendition into app-private media.
 ///
-/// Callers own the user gesture. This service must never be scheduled from
-/// startup, reconnect, Library list rendering or detail rendering.
+/// Runs on a user gesture, or when a picture is shown on a device whose owner
+/// turned photo sync on. It is never scheduled in bulk.
 final class LibraryCloudMediaRestoreService {
   const LibraryCloudMediaRestoreService({
     required LibraryCloudMediaSource remote,

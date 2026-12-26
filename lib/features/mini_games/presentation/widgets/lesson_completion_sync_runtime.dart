@@ -38,6 +38,12 @@ class _LessonCompletionSyncRuntimeState
 
   Future<void> _setUser(String? userId) async {
     _requestedUserId = userId;
+    // Nobody signed in yet: on the web, opening the database would download
+    // SQLite for a visitor who has nothing to sync.
+    if (userId == null &&
+        !ref.exists(lessonCompletionSyncCoordinatorProvider)) {
+      return;
+    }
     try {
       final coordinator =
           await ref.read(lessonCompletionSyncCoordinatorProvider.future);
@@ -58,6 +64,7 @@ class _LessonCompletionSyncRuntimeState
   }
 
   Future<void> _resumeSync() async {
+    if (!ref.exists(lessonCompletionSyncCoordinatorProvider)) return;
     final coordinator =
         await ref.read(lessonCompletionSyncCoordinatorProvider.future);
     coordinator?.triggerNow();

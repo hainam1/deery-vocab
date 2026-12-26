@@ -4,7 +4,12 @@ import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 const lessonAnswerNormalizerVersion = 'nfc-trim-lower-v1';
 
-enum LessonGameType { photoOrderQuiz, photoLetterFill }
+enum LessonGameType {
+  /// Matching words to objects. No longer played: it only appears in the
+  /// attempts of older sessions.
+  photoOrderQuiz,
+  photoLetterFill,
+}
 
 final class LessonWordHints {
   const LessonWordHints({this.meaningVi, this.phonetic});
@@ -90,8 +95,8 @@ final class LessonMasteryItem {
   final String sourceRevision;
 }
 
-final class PhotoOrderTarget {
-  PhotoOrderTarget({required this.marker, required this.itemId}) {
+final class PhotoMarkerTarget {
+  PhotoMarkerTarget({required this.marker, required this.itemId}) {
     if (marker < 1) {
       throw ArgumentError.value(marker, 'marker', 'must be positive');
     }
@@ -102,10 +107,11 @@ final class PhotoOrderTarget {
   final String itemId;
 }
 
-final class PhotoOrderQuestion {
-  PhotoOrderQuestion({
+/// Up to four numbered objects of one photo, asked together.
+final class PhotoMarkerQuestion {
+  PhotoMarkerQuestion({
     required this.id,
-    required Iterable<PhotoOrderTarget> targets,
+    required Iterable<PhotoMarkerTarget> targets,
   }) : targets = List.unmodifiable(targets) {
     _requireText(id, 'id');
     if (this.targets.isEmpty || this.targets.length > 4) {
@@ -129,22 +135,7 @@ final class PhotoOrderQuestion {
   }
 
   final String id;
-  final List<PhotoOrderTarget> targets;
-}
-
-final class PhotoOrderSubmission {
-  PhotoOrderSubmission({
-    required this.attemptId,
-    required this.questionId,
-    required Map<int, String> itemIdByMarker,
-  }) : itemIdByMarker = Map.unmodifiable(itemIdByMarker) {
-    _requireText(attemptId, 'attemptId');
-    _requireText(questionId, 'questionId');
-  }
-
-  final String attemptId;
-  final String questionId;
-  final Map<int, String> itemIdByMarker;
+  final List<PhotoMarkerTarget> targets;
 }
 
 final class PhotoLetterFillQuestion {
@@ -217,47 +208,6 @@ final class LessonGradedAttempt {
   final LessonGameType gameType;
   final String payloadFingerprint;
   final List<LessonItemVerdict> verdicts;
-}
-
-LessonGradedAttempt gradePhotoOrder(
-  PhotoOrderQuestion question,
-  PhotoOrderSubmission submission,
-) {
-  if (submission.questionId != question.id) {
-    throw ArgumentError('submission belongs to another question');
-  }
-  final expectedMarkers =
-      question.targets.map((target) => target.marker).toSet();
-  final expectedItems = question.targets.map((target) => target.itemId).toSet();
-  if (!_sameSet(submission.itemIdByMarker.keys.toSet(), expectedMarkers) ||
-      !_sameSet(submission.itemIdByMarker.values.toSet(), expectedItems) ||
-      submission.itemIdByMarker.length != question.targets.length) {
-    throw ArgumentError(
-      'order submission must be a full permutation of the question cards',
-    );
-  }
-
-  final canonicalByMarker = <int, String>{
-    for (final target in question.targets) target.marker: target.itemId,
-  };
-  final markers = expectedMarkers.toList()..sort();
-  return LessonGradedAttempt(
-    attemptId: submission.attemptId,
-    questionId: question.id,
-    gameType: LessonGameType.photoOrderQuiz,
-    payloadFingerprint: jsonEncode([
-      question.id,
-      for (final marker in markers) [marker, submission.itemIdByMarker[marker]],
-    ]),
-    verdicts: [
-      for (final marker in markers)
-        LessonItemVerdict(
-          itemId: canonicalByMarker[marker]!,
-          isCorrect:
-              canonicalByMarker[marker] == submission.itemIdByMarker[marker],
-        ),
-    ],
-  );
 }
 
 LessonGradedAttempt gradePhotoLetterFill(
@@ -369,10 +319,13 @@ final class LessonAttemptConflict implements Exception {
   String toString() => 'LessonAttemptConflict: $attemptId';
 }
 
+/// With [allOrNothing] an attempt masters its words only when all of them are
+/// right; otherwise they stay in place and are asked again together. Without
+/// it each word counts alone and a wrong one goes to the back of the queue.
 LessonApplyResult applyLessonAttempt(
   LessonMasteryState state,
   LessonGradedAttempt attempt, {
-  bool requireBothGames = false,
+  bool allOrNothing = false,
 }) {
   final existing = state.attempts[attempt.attemptId];
   if (existing != null) {
@@ -392,19 +345,8 @@ LessonApplyResult applyLessonAttempt(
     throw StateError('attempt references an item that is no longer pending');
   }
 
-  if (requireBothGames) {
-    final matchedItems = {
-      for (final previous in state.attempts.values)
-        if (previous.gameType == LessonGameType.photoOrderQuiz &&
-            previous.verdicts.every((verdict) => verdict.isCorrect))
-          for (final verdict in previous.verdicts) verdict.itemId,
-    };
-    if (attempt.gameType == LessonGameType.photoLetterFill &&
-        !matchedItems.containsAll(state.itemIds)) {
-      throw StateError('Complete all matching before filling words.');
-    }
-    final mastered = attempt.gameType == LessonGameType.photoLetterFill &&
-        attempt.verdicts.every((verdict) => verdict.isCorrect);
+  if (allOrNothing) {
+    final mastered = attempt.verdicts.every((verdict) => verdict.isCorrect);
     return LessonApplyResult(
       state: LessonMasteryState(
         itemIds: state.itemIds,
@@ -464,9 +406,6 @@ bool _sameAttempt(LessonGradedAttempt left, LessonGradedAttempt right) {
   }
   return true;
 }
-
-bool _sameSet<T>(Set<T> left, Set<T> right) =>
-    left.length == right.length && left.containsAll(right);
 
 void _requireText(String value, String name) {
   if (value.trim().isEmpty) {

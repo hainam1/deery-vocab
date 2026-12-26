@@ -27,11 +27,17 @@ final class LibraryMediaIntegrityAuditor {
   const LibraryMediaIntegrityAuditor({
     required ReferencedMediaPathsLoader loadReferencedPaths,
     required LibraryMediaInventory inventory,
+    ReferencedMediaPathsLoader? loadCloudBackedPaths,
   })  : _loadReferencedPaths = loadReferencedPaths,
+        _loadCloudBackedPaths = loadCloudBackedPaths,
         _inventory = inventory;
 
   final ReferencedMediaPathsLoader _loadReferencedPaths;
   final LibraryMediaInventory _inventory;
+
+  /// Pictures that come back from the cloud when shown. Their absence from
+  /// this device is expected and is not a finding.
+  final ReferencedMediaPathsLoader? _loadCloudBackedPaths;
 
   Future<LibraryMediaIntegrityReport> audit() async {
     final referenced = (await _loadReferencedPaths())
@@ -43,7 +49,12 @@ final class LibraryMediaIntegrityAuditor {
         .where((path) => path.isNotEmpty)
         .toSet();
     final missing = <String>{};
-    for (final path in referenced) {
+    final cloudBacked = {
+      for (final path
+          in await _loadCloudBackedPaths?.call() ?? const <String>{})
+        _canonicalize(path),
+    };
+    for (final path in referenced.difference(cloudBacked)) {
       if (!await _inventory.exists(path)) missing.add(path);
     }
 

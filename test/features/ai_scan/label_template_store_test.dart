@@ -47,6 +47,21 @@ void main() {
     expect(saved.single.style, replacement);
   });
 
+  test('mẫu lưu từ bản cũ còn khung vật thể vẫn dùng được', () async {
+    await store.save(name: 'Cũ', style: LabelVisualStyle.customDefault);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('saved_label_templates_v1')!;
+    await prefs.setString(
+      'saved_label_templates_v1',
+      saved.replaceFirst(
+        '"cardOpacity"',
+        '"showBoundingBox":true,"objectFillOpacity":0.22,"cardOpacity"',
+      ),
+    );
+
+    expect((await store.load()).single.style, LabelVisualStyle.customDefault);
+  });
+
   test('dữ liệu local hỏng được bỏ qua an toàn', () async {
     SharedPreferences.setMockInitialValues({
       'saved_label_templates_v1': '{not-json',
@@ -74,8 +89,6 @@ List<String> _styleDifferences(
       actual.connectorHaloColor,
       expected.connectorHaloColor,
     ),
-    ('objectBorderColor', actual.objectBorderColor, expected.objectBorderColor),
-    ('objectFillColor', actual.objectFillColor, expected.objectFillColor),
   ];
   return [
     for (final (name, actualValue, expectedValue) in values)

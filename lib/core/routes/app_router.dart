@@ -1,35 +1,58 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthChangeEvent, AuthState;
 
+import '../../features/admin/presentation/admin_screen.dart';
 import '../../features/ai_scan/data/datasources/scan_result_local_datasource.dart';
 import '../../features/ai_scan/presentation/screens/photo_scan_bottom_sheet.dart';
 import '../../features/ai_scan/presentation/screens/scan_result_overlay_screen.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/chat/presentation/operational_chat_overlay.dart';
+import '../../features/class_battle/class_battle_screen.dart';
+import '../../features/daily_hunt/daily_hunt_screen.dart';
+import '../../features/duo_pet/duo_pet_screen.dart';
+import '../../features/flashcards/flashcards_screen.dart';
 import '../../features/friends/presentation/screens/friends_leaderboard_screen.dart';
 import '../../features/groups/presentation/groups_screen.dart';
+import '../../features/home/presentation/providers/home_provider.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/library/presentation/screens/storage_album_screen.dart';
+import '../../features/my_words/my_words_screen.dart';
+import '../../features/my_words/word_game_screen.dart';
+import '../../features/solo_arena/domain/arena_models.dart' show ArenaGame;
 import '../../features/library/domain/entities/photo_note.dart';
+import '../../features/link_challenge/presentation/link_challenge_screen.dart';
+import '../../features/link_challenge/presentation/my_challenges_screen.dart';
 import '../../features/mini_games/application/lesson_session_controller.dart';
 import '../../features/mini_games/presentation/screens/lesson_session_screen.dart';
+import '../../features/monthly_recap/monthly_recap_screen.dart';
 import '../../features/notifications/presentation/screens/notification_center_screen.dart';
 import '../../features/onboarding/application/onboarding_status_store.dart';
 import '../../features/onboarding/presentation/screens/onboarding_wizard_screen.dart';
 import '../../features/pet_shop/presentation/screens/pet_shop_screen.dart';
+import '../../features/pet_shop/presentation/widgets/shop_shelves.dart';
+import '../../features/quests/presentation/screens/quest_screen.dart';
+import '../../features/settings/presentation/screens/avatar_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/solo_arena/domain/arena_models.dart';
 import '../../features/solo_arena/presentation/screens/arena_match_screen.dart';
 import '../../features/solo_arena/presentation/screens/solo_lobby_screen.dart';
+import '../../features/study_quiz/domain/study_quiz.dart';
+import '../../features/study_quiz/presentation/study_quiz_screen.dart';
+import '../../features/word_card/word_card_screen.dart';
+import '../../shared/navigation/bottom_nav_bar.dart';
+import '../../shared/navigation/popup_box.dart';
 import '../../shared/widgets/graph_paper_background.dart';
 import '../../shared/widgets/ink_card.dart';
 import '../../shared/widgets/sticker_button.dart';
+import '../../shared/widgets/web_update_bar.dart';
 import '../constants/app_colors.dart';
+import '../services/web_update/web_update.dart' show webUpdateRoutes;
 import '../theme/app_theme.dart';
 import '../i18n/tr.dart';
 
@@ -63,6 +86,9 @@ class AppRouter {
           return isOnResetPasswordScreen ? null : '/reset-password';
         }
 
+        // Pages behind a shared link work before anyone signs up.
+        if (isPublicPage(state.matchedLocation)) return null;
+
         if (userId == null) {
           return isOnAuthScreen || isOnResetPasswordScreen ? null : '/auth';
         }
@@ -84,7 +110,7 @@ class AppRouter {
       routes: [
         // The bare web address, also reached from a running session.
         GoRoute(path: '/', redirect: (_, __) => '/home'),
-        ...routes ?? _buildAppRoutes(_refreshListenable),
+        ...routes ?? _buildAppRoutes(_refreshListenable, currentUserId),
       ],
     );
   }
@@ -98,6 +124,11 @@ class AppRouter {
   }
 }
 
+/// Pages a visitor may open from a shared link without an account.
+@visibleForTesting
+bool isPublicPage(String location) =>
+    location == '/quiz' || location.startsWith('/c/');
+
 class _UnknownPage extends StatelessWidget {
   const _UnknownPage();
 
@@ -110,7 +141,6 @@ class _UnknownPage extends StatelessWidget {
             label: tr('Về Trang chủ'),
             onPressed: () => context.go('/home'),
             surfaceColor: AppColors.duoGreen,
-            textColor: Colors.white,
             minHeight: 48,
             fontSize: 15,
           ),
@@ -120,8 +150,26 @@ class _UnknownPage extends StatelessWidget {
 
 List<RouteBase> _buildAppRoutes(
   _RouterRefreshListenable refreshListenable,
+  String? Function() currentUserId,
 ) {
   return [
+    GoRoute(
+      path: '/c/:code',
+      pageBuilder: (context, state) => _softPage(
+        state,
+        child: LinkChallengeScreen(code: state.pathParameters['code']!),
+      ),
+    ),
+    GoRoute(
+      path: '/quiz',
+      pageBuilder: (context, state) => _softPage(
+        state,
+        child: StudyQuizScreen(
+          isSignedIn: currentUserId() != null,
+          friend: studyZodiacById(state.uri.queryParameters['from']),
+        ),
+      ),
+    ),
     GoRoute(
       path: '/lesson',
       pageBuilder: (context, state) {
@@ -138,6 +186,18 @@ List<RouteBase> _buildAppRoutes(
         );
       },
     ),
+    // Its own frame, without the menu and chat of the learning app.
+    GoRoute(path: '/admin', redirect: (_, __) => '/admin/overview'),
+    GoRoute(
+      path: '/admin/:tab',
+      pageBuilder: (context, state) => _softPage(
+        state,
+        child: AdminScreen(
+          tab: AdminTab.values.asNameMap()[state.pathParameters['tab']] ??
+              AdminTab.overview,
+        ),
+      ),
+    ),
     // Outside the shell so the chat bubble never covers a timed question.
     GoRoute(
       path: '/solo-arena/:matchId',
@@ -146,9 +206,41 @@ List<RouteBase> _buildAppRoutes(
         child: ArenaMatchScreen(matchId: state.pathParameters['matchId']!),
       ),
     ),
+    // Outside the shell as well: the bubble would cover the answer buttons.
+    GoRoute(
+      path: '/flashcards',
+      pageBuilder: (context, state) => _softPage(
+        state,
+        child: FlashcardsScreen(
+          photoNoteId: state.uri.queryParameters['photo'],
+          reviewTaskId: state.uri.queryParameters['review'],
+          ownLanguage: state.uri.queryParameters['mine'],
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '/word-game/:game',
+      redirect: (_, state) => ArenaGame.playable
+              .any((game) => game.name == state.pathParameters['game'])
+          ? null
+          : '/storage/words',
+      pageBuilder: (context, state) => _softPage(
+        state,
+        child: WordGameScreen(
+          game: ArenaGame.values.byName(state.pathParameters['game']!),
+          language: state.uri.queryParameters['lang'],
+        ),
+      ),
+    ),
     ShellRoute(
       builder: (context, state, child) => OperationalChatOverlay(
-        child: child,
+        showBubble: chatBubbleRoutes.contains(openRoutes(context).lastOrNull),
+        child: RouterNavShell(
+          child: WebUpdateBar(
+            show: webUpdateRoutes.contains(openRoutes(context).lastOrNull),
+            child: child,
+          ),
+        ),
       ),
       routes: [
         GoRoute(
@@ -156,6 +248,7 @@ List<RouteBase> _buildAppRoutes(
           pageBuilder: (context, state) => _softPage(
             state,
             child: AuthScreen(
+              startWithSignUp: state.uri.queryParameters['mode'] == 'signup',
               initialMessage:
                   state.uri.queryParameters['passwordReset'] == 'success'
                       ? tr('Đổi mật khẩu thành công. Hãy đăng nhập lại.')
@@ -210,6 +303,13 @@ List<RouteBase> _buildAppRoutes(
               child: StorageAlbumScreen(initialCapturedRange: range),
             );
           },
+        ),
+        GoRoute(
+          path: '/storage/words',
+          pageBuilder: (context, state) => _softPage(
+            state,
+            child: const MyWordsScreen(),
+          ),
         ),
         GoRoute(
           path: '/storage/vocabulary',
@@ -273,7 +373,8 @@ List<RouteBase> _buildAppRoutes(
         ),
         GoRoute(
           path: '/solo-arena',
-          pageBuilder: (context, state) => _softPage(
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
             state,
             child: SoloLobbyScreen(
               friend: state.extra is ArenaFriend
@@ -283,8 +384,76 @@ List<RouteBase> _buildAppRoutes(
           ),
         ),
         GoRoute(
+          path: '/challenge',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: const MyChallengesScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/word-card',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: WordCardScreen(
+              photoNoteId: state.uri.queryParameters['photo'],
+              word: state.uri.queryParameters['word'],
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/hunt',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: const DailyHuntScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/class',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: ClassBattleScreen(code: state.uri.queryParameters['code']),
+          ),
+        ),
+        GoRoute(
+          path: '/recap',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: const MonthlyRecapScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/avatar',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: const AvatarScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/duo',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: const DuoPetScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/quests',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: const QuestScreen(),
+          ),
+        ),
+        GoRoute(
           path: '/notifications',
-          pageBuilder: (context, state) => _softPage(
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
             state,
             child: const NotificationCenterScreen(),
           ),
@@ -293,7 +462,10 @@ List<RouteBase> _buildAppRoutes(
           path: '/pet-shop',
           pageBuilder: (context, state) => _softPage(
             state,
-            child: const PetShopScreen(),
+            child: PetShopScreen(
+              initialSection: ShopSection.values
+                  .asNameMap()[state.uri.queryParameters['tab']],
+            ),
           ),
         ),
         GoRoute(
@@ -305,14 +477,16 @@ List<RouteBase> _buildAppRoutes(
         ),
         GoRoute(
           path: '/groups',
-          pageBuilder: (context, state) => _softPage(
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
             state,
             child: const GroupsScreen(),
           ),
         ),
         GoRoute(
           path: '/settings',
-          pageBuilder: (context, state) => _softPage(
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
             state,
             child: const SettingsScreen(),
           ),
@@ -322,15 +496,85 @@ List<RouteBase> _buildAppRoutes(
   ];
 }
 
+/// Pages with the chat bubble. On the others it would cover buttons, and these
+/// are never more than two taps away.
+@visibleForTesting
+const chatBubbleRoutes = ['/home', '/friends'];
+
+/// Every open page, the one on top last.
+@visibleForTesting
+List<String> openRoutes(BuildContext context) {
+  Iterable<String> locations(List<RouteMatchBase> matches) sync* {
+    for (final match in matches) {
+      if (match is ShellRouteMatch) {
+        yield* locations(match.matches);
+      } else {
+        yield match.matchedLocation;
+      }
+    }
+  }
+
+  return locations(
+    GoRouter.of(context).routerDelegate.currentConfiguration.matches,
+  ).toList();
+}
+
+/// The router shell: the side menu knows the page and the box on top of it.
+@visibleForTesting
+class RouterNavShell extends ConsumerWidget {
+  const RouterNavShell({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = openRoutes(context);
+    final location = open.lastWhere(
+      (route) => !isOverlayRoute(route),
+      orElse: () => '/home',
+    );
+    final top = open.lastOrNull;
+    return AdaptiveNavShell(
+      location: location,
+      openBox: popupBoxRoutes.contains(top) ? top : null,
+      unread: AdaptiveNavShell.hasMenu(context, location)
+          ? ref.watch(homeUnreadNotificationsProvider).valueOrNull ?? 0
+          : 0,
+      child: child,
+    );
+  }
+}
+
+/// A page from [popupBoxRoutes]: a box with room around it, else full screen.
+@visibleForTesting
+CustomTransitionPage<void> popupBoxPage(
+  BuildContext context,
+  GoRouterState state, {
+  required Widget child,
+}) {
+  if (!popupBoxFits(context)) return _softPage(state, child: child);
+  return _softPage(
+    state,
+    // A new route when the window grows, as a route keeps its opacity.
+    key: ValueKey('${state.pageKey.value}-box'),
+    opaque: false,
+    barrierColor: const Color(0x66000000),
+    barrierDismissible: true,
+    child: PopupBox(backdrop: const HomeScreen(), child: child),
+  );
+}
+
 CustomTransitionPage<void> _softPage(
   GoRouterState state, {
   required Widget child,
+  LocalKey? key,
   bool opaque = true,
   Color? barrierColor,
   bool barrierDismissible = false,
 }) {
   return CustomTransitionPage<void>(
-    key: state.pageKey,
+    key: key ?? state.pageKey,
+    name: state.matchedLocation,
     transitionDuration: softPageTransitionDuration,
     reverseTransitionDuration: softPageReverseTransitionDuration,
     opaque: opaque,

@@ -11,11 +11,14 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/entitlements/entitlement_provider.dart';
 import '../../../../core/services/gemini_vision_service.dart';
+import '../../../../shared/widgets/ink_select.dart';
 import '../../../../shared/widgets/sticker_button.dart';
+import '../../../my_words/word_topics.dart' show wordTopicIcon;
 import '../../data/datasources/scan_result_local_datasource.dart';
 import '../../data/services/scan_image_compressor.dart';
 import '../../data/services/scan_image_picker.dart';
 import '../../data/services/scan_image_storage.dart';
+import '../../domain/scan_topic.dart';
 import '../controllers/scan_flow_controller.dart';
 import '../label_visual_style.dart';
 import '../providers/scan_provider.dart';
@@ -23,6 +26,7 @@ import '../widgets/camera_capture_view.dart';
 import '../widgets/neo_scan_decorations.dart';
 import '../widgets/note_template_selector.dart';
 import '../widgets/scan_paper_background.dart';
+import '../widgets/scan_quota_label.dart';
 import '../widgets/scan_loading_overlay.dart';
 import '../widgets/vocab_canvas_overlay.dart';
 import '../../../../core/i18n/tr.dart';
@@ -64,6 +68,13 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
   Uint8List? _previewBytes;
   double? _imageAspectRatio;
   ScanResultRecord? _scanRecord;
+
+  /// What to look for in the next photo; null leaves it to the scan.
+  ScanTopic? _topic;
+
+  /// What [_scanRecord] was scanned for, and where its photo came from.
+  ScanTopic? _scannedTopic;
+  ScanImageSource _scannedSource = ScanImageSource.gallery;
   bool _isProcessing = false;
   bool _showLabels = true;
   bool _showWord = true;
@@ -171,47 +182,88 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
         _processingStatus = tr('Đang nhận diện từ vựng...');
       });
 
-      final storage = ref.read(scanImageStorageProvider);
-      final String localPath;
-      try {
-        localPath = await storage.saveJpeg(compressedBytes);
-      } catch (error, stackTrace) {
-        await _handlePreparationError(
-          stage: 'store',
-          error: error,
-          stackTrace: stackTrace,
-          fallbackMessage: tr('Không thể lưu ảnh đã chọn. Vui lòng thử lại.'),
-        );
-        return;
-      }
-      var committed = false;
-      try {
-        if (!mounted) return;
-
-        final record = await ScanFlowController.scan(
-          context,
-          ref,
-          localPath: localPath,
-          imageBytes: compressedBytes,
-          captureSource: source,
-          templateId: _selectedTemplate.name,
-        );
-        committed = record != null;
-        if (!mounted || record == null) return;
-
-        setState(() {
-          _scanRecord = record;
-        });
-      } finally {
-        if (!committed) {
-          _scheduleFailedScanCleanup(storage, localPath);
-        }
-      }
+      await _storeAndScan(compressedBytes, source, _topic);
     } finally {
       if (mounted) {
         setState(() => _isProcessing = false);
       }
     }
+  }
+
+  /// A failed scan leaves the result that is shown as it is.
+  Future<void> _storeAndScan(
+    Uint8List compressedBytes,
+    ScanImageSource source,
+    ScanTopic? topic,
+  ) async {
+    final storage = ref.read(scanImageStorageProvider);
+    final String localPath;
+    try {
+      localPath = await storage.saveImage(compressedBytes);
+    } catch (error, stackTrace) {
+      await _handlePreparationError(
+        stage: 'store',
+        error: error,
+        stackTrace: stackTrace,
+        fallbackMessage: tr('Không thể lưu ảnh đã chọn. Vui lòng thử lại.'),
+      );
+      return;
+    }
+    var committed = false;
+    try {
+      if (!mounted) return;
+
+      final record = await ScanFlowController.scan(
+        context,
+        ref,
+        localPath: localPath,
+        imageBytes: compressedBytes,
+        captureSource: source,
+        templateId: _selectedTemplate.name,
+        topic: topic,
+      );
+      committed = record != null;
+      if (!mounted || record == null) return;
+
+      setState(() {
+        _scanRecord = record;
+        _scannedTopic = topic;
+        _scannedSource = source;
+      });
+    } finally {
+      if (!committed) {
+        _scheduleFailedScanCleanup(storage, localPath);
+      }
+    }
+  }
+
+  /// Scans the shown photo again for another topic. Its file is saved anew, so
+  /// that each entry of the album keeps its own when the other is deleted.
+  Future<void> _rescan() async {
+    final bytes = _previewBytes;
+    if (_isProcessing || bytes == null) return;
+    final topic = _topic;
+    setState(() {
+      _isProcessing = true;
+      _processingStatus = tr('Đang nhận diện từ vựng...');
+    });
+    try {
+      await _storeAndScan(bytes, _scannedSource, topic);
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  /// The scan told what its words are about, and none is of the chosen topic.
+  bool get _missedTopic {
+    final wanted = _scannedTopic?.wordTopics;
+    final found = {
+      for (final word in _scanRecord?.result.words ?? const <VocabDetection>[])
+        if (word.topic case final topic?) topic,
+    };
+    return wanted != null &&
+        found.isNotEmpty &&
+        found.intersection(wanted).isEmpty;
   }
 
   void _scheduleFailedScanCleanup(
@@ -256,7 +308,8 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
   }
 
   Future<PickedScanImage?> _captureWithWebCamera() async {
-    final image = await Navigator.of(context).push<XFile>(
+    // Above the app frame, so the chat bubble and menu do not cover it.
+    final image = await Navigator.of(context, rootNavigator: true).push<XFile>(
       MaterialPageRoute<XFile>(
         fullscreenDialog: true,
         builder: widget.webCameraCaptureBuilder,
@@ -361,10 +414,6 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
               backgroundColor: AppColors.yellow,
               foregroundColor: AppColors.ink,
               minimumSize: const Size(96, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(color: AppColors.ink, width: 2.4),
-              ),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(tr('Đóng')),
@@ -527,10 +576,119 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
         // 4 Action Buttons underneath when scan is DONE!
         if (isDone) ...[
           _buildScanControlBar(),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+          if (_missedTopic) ...[
+            Text(
+              tr('Không thấy gì thuộc chủ đề "{0}", nên Deery quét những vật rõ nhất.',
+                  [_scannedTopic!.label]),
+              key: const Key('scan-topic-missed'),
+              textAlign: TextAlign.center,
+              style: _noteStyle,
+            ),
+            const SizedBox(height: 12),
+          ],
         ],
       ],
     );
+  }
+
+  static const _noteStyle = TextStyle(
+    fontFamily: 'Nunito',
+    fontSize: 13.5,
+    fontWeight: FontWeight.w700,
+    color: AppColors.mutedInk,
+  );
+
+  /// One line: the list opens on a tap. Another topic than the one of the shown
+  /// photo offers to scan that photo again.
+  Widget _buildTopicChoice() {
+    final value = _topic?.label ?? tr('Tự động');
+    final canRescan =
+        _scanRecord != null && _previewBytes != null && _topic != _scannedTopic;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkTapBox(
+          tapKey: const Key('scan-topic-field'),
+          semanticLabel: '${tr('Chủ đề')}, $value',
+          radius: 10,
+          elevation: 0,
+          minHeight: 48,
+          padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+          onTap: _isProcessing ? null : _chooseTopic,
+          child: Row(
+            children: [
+              Text(
+                tr('Chủ đề'),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.mutedInk,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontSize: 15),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 24),
+            ],
+          ),
+        ),
+        if (canRescan) ...[
+          const SizedBox(height: 12),
+          StickerButton(
+            key: const Key('rescan-topic-button'),
+            label: tr('Quét lại ảnh này'),
+            icon: const Icon(Icons.refresh_rounded, size: 22),
+            minHeight: 48,
+            fontSize: 15,
+            expand: true,
+            surfaceColor: AppColors.softWhite,
+            onPressed: _isProcessing ? null : _rescan,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            tr('Tính thêm 1 lượt. Album giữ cả hai kết quả.'),
+            textAlign: TextAlign.center,
+            style: _noteStyle,
+          ),
+        ],
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  Future<void> _chooseTopic() async {
+    final picked = await showInkPicker<String>(
+      context,
+      title: tr('Bạn muốn học từ về gì?'),
+      selected: _topic?.name ?? '',
+      keyPrefix: 'scan-topic',
+      options: [
+        InkOption(
+          value: '',
+          label: tr('Tự động'),
+          icon: Icons.auto_awesome_rounded,
+          key: const Key('scan-topic-auto'),
+        ),
+        for (final topic in ScanTopic.values)
+          InkOption(
+            value: topic.name,
+            label: topic.label,
+            icon: topic == ScanTopic.vehicle
+                ? Icons.two_wheeler_rounded
+                : wordTopicIcon(topic.name),
+            key: Key('scan-topic-${topic.name}'),
+          ),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _topic = ScanTopic.values.asNameMap()[picked]);
   }
 
   Widget _buildScanControlBar() {
@@ -642,7 +800,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                   fontFamily: 'Nunito',
                   fontSize: 12.0,
                   fontWeight: FontWeight.w900,
-                  color: isActive ? AppColors.ink : const Color(0xFF64748B),
+                  color: isActive ? AppColors.ink : AppColors.mutedInk,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -782,17 +940,32 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                                 Stack(
                                   alignment: Alignment.center,
                                   children: [
-                                    Center(
-                                      child: Text(
-                                        tr('Quét từ vựng qua ảnh'),
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontFamily: 'Nunito',
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w900,
-                                          color: AppColors.ink,
-                                          letterSpacing: -0.2,
-                                        ),
+                                    // As high as the close button.
+                                    Container(
+                                      constraints:
+                                          const BoxConstraints(minHeight: 48),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 52,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            tr('Quét từ vựng qua ảnh'),
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              fontFamily: 'Nunito',
+                                              // On one line from a width of 360.
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w900,
+                                              color: AppColors.ink,
+                                              letterSpacing: -0.2,
+                                              height: 1.2,
+                                            ),
+                                          ),
+                                          const ScanQuotaLabel(),
+                                        ],
                                       ),
                                     ),
                                     Positioned(
@@ -807,23 +980,25 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 18),
+                                const SizedBox(height: 12),
 
                                 // Dynamic Image Preview & Labeled Result Widget
                                 _buildImagePreviewWidget(),
+                                _buildTopicChoice(),
 
-                                // 2 Main Action Cards: "CHỤP ẢNH THÔ" & "TẢI ẢNH LÊN"
+                                // 2 Main Action Cards: "CHỤP ẢNH" & "TẢI ẢNH LÊN"
                                 Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(2, 4, 8, 8),
+                                  // Room for the shadow of the buttons.
+                                  padding: const EdgeInsets.only(
+                                      right: 4, bottom: 8),
                                   child: Row(
                                     children: [
-                                      // Option 1: Chụp ảnh thô
+                                      // Option 1: Chụp ảnh
                                       Expanded(
                                         child: _buildMainActionButton(
                                           buttonKey:
                                               const Key('pick-camera-button'),
-                                          label: tr('CHỤP ẢNH THÔ'),
+                                          label: tr('CHỤP ẢNH'),
                                           backgroundColor: AppColors.yellow,
                                           iconWidget:
                                               const NeoCameraIcon(size: 38),
@@ -832,7 +1007,7 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                                               : _captureAndScan,
                                         ),
                                       ),
-                                      const SizedBox(width: 14),
+                                      const SizedBox(width: 16),
 
                                       // Option 2: Tải ảnh lên
                                       Expanded(
@@ -852,8 +1027,6 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 22),
-
                                 NoteTemplateSelector(
                                   selectedTemplate: _selectedTemplate,
                                   customStyle: _customLabelStyle,
@@ -895,39 +1068,36 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
     required Color backgroundColor,
     required VoidCallback? onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6, bottom: 8),
-      child: StickerButton(
-        key: buttonKey,
-        onPressed: onTap,
-        semanticLabel: label,
-        surfaceColor: backgroundColor,
-        textColor: AppColors.ink,
-        radius: 10,
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
-        expand: true,
-        icon: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              height: 42,
-              child: Center(child: iconWidget),
+    return StickerButton(
+      key: buttonKey,
+      onPressed: onTap,
+      semanticLabel: label,
+      surfaceColor: backgroundColor,
+      textColor: AppColors.ink,
+      radius: 10,
+      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+      expand: true,
+      icon: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            height: 42,
+            child: Center(child: iconWidget),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Nunito',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w900,
+              color: AppColors.ink,
+              letterSpacing: 0.4,
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Nunito',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w900,
-                color: AppColors.ink,
-                letterSpacing: 0.4,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

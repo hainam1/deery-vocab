@@ -13,6 +13,7 @@ import '../../library/domain/entities/photo_note_snapshot.dart';
 import '../../library/presentation/providers/library_provider.dart';
 import '../domain/operational_chat.dart';
 import '../../../core/i18n/tr.dart';
+import '../../../shared/widgets/ink_select.dart';
 
 const _allLibraryPhotos = '__all_library_photos__';
 
@@ -98,7 +99,7 @@ class _OperationalChatAlbumImagePickerState
                   const _PickerHeader(),
                   const SizedBox(height: 8),
                   Text(
-                    tr('Chọn trong tất cả ảnh hoặc lọc theo Album. Mỗi tin nhắn chỉ gửi một ảnh.'),
+                    tr('Chọn một ảnh trong tất cả ảnh hoặc lọc theo Album.'),
                     style: const TextStyle(
                       fontFamily: 'Nunito',
                       fontSize: 13.5,
@@ -300,67 +301,22 @@ class _AlbumSelector extends StatelessWidget {
             albums.any((row) => row.id == selectedId)
         ? selectedId
         : _allLibraryPhotos;
-    return DropdownButtonFormField<String>(
-      key: const Key('chat-album-selector'),
-      initialValue: value,
-      isExpanded: true,
-      icon: const Icon(Icons.keyboard_arrow_down_rounded),
-      dropdownColor: AppColors.softWhite,
-      borderRadius: BorderRadius.circular(14),
-      style: const TextStyle(
-        fontFamily: 'Nunito',
-        fontSize: 15,
-        fontWeight: FontWeight.w800,
-        color: AppColors.ink,
-      ),
-      decoration: InputDecoration(
-        labelText: tr('Nguồn ảnh trong Thư viện'),
-        labelStyle: const TextStyle(
-          fontFamily: 'Nunito',
-          fontWeight: FontWeight.w800,
-          color: AppColors.darkGreen,
-        ),
-        prefixIcon: const Icon(
-          Icons.collections_bookmark_rounded,
-          color: AppColors.duoOrange,
-        ),
-        filled: true,
-        fillColor: AppColors.softWhite,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.ink, width: 2),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.duoOrange, width: 3),
-        ),
-      ),
-      items: [
-        DropdownMenuItem(
+    return InkSelectField<String>(
+      fieldKey: const Key('chat-album-selector'),
+      label: tr('Nguồn ảnh trong Thư viện'),
+      value: value,
+      options: [
+        InkOption(
           value: _allLibraryPhotos,
-          child: Text(
-            allPhotoCount == null
-                ? tr('🖼️ Tất cả ảnh')
-                : tr('🖼️ Tất cả ảnh ({0})', [allPhotoCount]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          flag: '🖼️',
+          label: allPhotoCount == null
+              ? tr('Tất cả ảnh')
+              : tr('Tất cả ảnh ({0})', [allPhotoCount]),
         ),
         for (final album in albums)
-          DropdownMenuItem(
-            value: album.id,
-            child: Text(
-              '${album.icon} ${album.name}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          InkOption(value: album.id, flag: album.icon, label: album.name),
       ],
-      onChanged: (id) {
-        if (id != null) onSelected(id);
-      },
+      onChanged: onSelected,
     );
   }
 }
@@ -422,6 +378,7 @@ class _PhotoNoteTile extends ConsumerWidget {
                         width: double.infinity,
                         height: double.infinity,
                         fit: BoxFit.cover,
+                        cacheWidth: 640,
                         gaplessPlayback: true,
                       )
                     : VocabCanvasOverlay(

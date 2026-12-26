@@ -65,16 +65,38 @@ class LanguageProfileNotifier extends StateNotifier<LanguageProfileState> {
         super(LanguageProfileState(
           profile: userId == null ? null : store.profileFor(userId),
         )) {
-    if (userId != null) unawaited(refresh());
+    if (userId == null) return;
+    _store.addListener(_readStore);
+    unawaited(refresh());
   }
 
   final String? _userId;
   final LanguageProfileStore _store;
   final LanguageProfileRepository _repository;
 
-  Future<void> refresh() async {
+  /// Onboarding writes the first profile straight to the store.
+  void _readStore() {
+    final profile = _store.profileFor(_userId!);
+    if (profile != null && profile != state.profile) {
+      state = state.copyWith(profile: profile, clearError: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _store.removeListener(_readStore);
+    super.dispose();
+  }
+
+  Future<void>? _refresh;
+
+  /// Callers during a refresh wait for its result.
+  Future<void> refresh() =>
+      _refresh ??= _load().whenComplete(() => _refresh = null);
+
+  Future<void> _load() async {
     final userId = _userId;
-    if (userId == null || state.isRefreshing) return;
+    if (userId == null) return;
     state = state.copyWith(isRefreshing: true, clearError: true);
     try {
       final profile = await _repository.load(userId);

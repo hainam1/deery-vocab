@@ -6,12 +6,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/services/supabase_service.dart';
 import '../../../ai_scan/presentation/providers/scan_provider.dart';
+import '../../../settings/presentation/providers/cloud_backup_consent_provider.dart';
 import '../../application/library_sync_coordinator.dart';
 import '../providers/library_media_integrity_provider.dart';
 import '../providers/library_sync_provider.dart';
 
-/// Activates native Library sync for the signed-in account while keeping the
-/// child application available when the network is down.
+/// Keeps the signed-in account's photos and albums in step with its other
+/// devices while the child application stays available without a network.
 class LibrarySyncRuntime extends ConsumerStatefulWidget {
   const LibrarySyncRuntime({required this.child, super.key});
 
@@ -27,6 +28,9 @@ class _LibrarySyncRuntimeState extends ConsumerState<LibrarySyncRuntime>
   LibrarySyncCoordinator? _coordinator;
   String? _requestedUserId;
   bool _mediaAuditStarted = false;
+  RealtimeChannel? _changes;
+  String? _changesUserId;
+  Timer? _changeDebounce;
   final Map<String, Future<void>> _deletionMaintenance = {};
 
   @override
@@ -73,8 +77,65 @@ class _LibrarySyncRuntimeState extends ConsumerState<LibrarySyncRuntime>
     }
   }
 
+  /// Signals carry no content: each one only asks for a normal pull.
+  void _listenForChanges(String? userId) {
+    if (!librarySyncEnabled || _changesUserId == userId) return;
+    _changesUserId = userId;
+    _changeDebounce?.cancel();
+    final previous = _changes;
+    _changes = null;
+    if (previous != null) unawaited(previous.unsubscribe());
+    if (userId == null) return;
+    final channel = SupabaseService.client.channel('library:$userId');
+    for (final table in const [
+      'library_change_events',
+      'library_albums',
+      'library_album_photo_notes',
+    ]) {
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: table,
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: userId,
+        ),
+        callback: (_) => _scheduleCatchUp(userId),
+      );
+    }
+    _changes = channel.subscribe((status, _) {
+      // Also covers whatever happened while the connection was down.
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        _scheduleCatchUp(userId);
+      }
+    });
+  }
+
+  /// One saved photo sends many signals; they become one pull.
+  void _scheduleCatchUp(String userId) {
+    if (!mounted || _requestedUserId != userId) return;
+    _changeDebounce?.cancel();
+    _changeDebounce = Timer(
+      const Duration(milliseconds: 700),
+      () => unawaited(_catchUp(userId)),
+    );
+  }
+
+  Future<void> _catchUp(String userId) async {
+    if (librarySyncEnabled) {
+      try {
+        await ref.read(followAccountPhotoSyncProvider)(userId);
+      } catch (error) {
+        debugPrint('Account photo sync check failed (${error.runtimeType}).');
+      }
+    }
+    if (mounted && _requestedUserId == userId) _coordinator?.triggerNow();
+  }
+
   Future<void> _setUser(String? userId) async {
     _requestedUserId = userId;
+    _listenForChanges(userId);
     try {
       if (userId == null) {
         await _coordinator?.setUser(null);
@@ -86,7 +147,7 @@ class _LibrarySyncRuntimeState extends ConsumerState<LibrarySyncRuntime>
       if (!mounted || _requestedUserId != userId) return;
       _coordinator = coordinator;
       await coordinator?.setUser(userId);
-      coordinator?.triggerNow();
+      if (mounted) await _catchUp(userId);
     } catch (error, stackTrace) {
       debugPrint('Library sync runtime failed to start: $error');
       debugPrintStack(stackTrace: stackTrace);
@@ -123,8 +184,10 @@ class _LibrarySyncRuntimeState extends ConsumerState<LibrarySyncRuntime>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       final userId = SupabaseService.auth.currentUser?.id;
-      if (userId != null) unawaited(_maintainPhotoNoteDeletions(userId));
-      _coordinator?.triggerNow();
+      if (userId != null) {
+        unawaited(_maintainPhotoNoteDeletions(userId));
+        unawaited(_catchUp(userId));
+      }
     }
   }
 
@@ -132,6 +195,7 @@ class _LibrarySyncRuntimeState extends ConsumerState<LibrarySyncRuntime>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_authSubscription?.cancel());
+    _listenForChanges(null);
     super.dispose();
   }
 

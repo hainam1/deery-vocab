@@ -9,6 +9,7 @@ class AccountContactSettings {
     this.friendVisibilityAvailable = true,
   });
 
+  /// Empty for a Facebook account that shared none.
   final String email;
   final String? phone;
   final bool emailConfirmed;
@@ -19,6 +20,8 @@ class AccountContactSettings {
   /// False while the server has no contact-sharing contract yet; the account
   /// email can still be shown and changed.
   final bool friendVisibilityAvailable;
+
+  bool get hasEmail => email.isNotEmpty;
 
   factory AccountContactSettings.fromJson(Map<String, dynamic> json) {
     return AccountContactSettings(

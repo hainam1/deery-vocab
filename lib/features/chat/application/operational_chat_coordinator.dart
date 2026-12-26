@@ -21,9 +21,12 @@ final class OperationalChatCoordinator {
     DateTime Function()? clock,
     String Function()? idGenerator,
     this.repairInterval = const Duration(seconds: 30),
+    this.fullRepairInterval = const Duration(minutes: 5),
+    this.isHidden = _shown,
   })  : _clock = clock ?? DateTime.now,
         _idGenerator = idGenerator ?? createRandomUuidV4 {
-    if (repairInterval <= Duration.zero) {
+    if (repairInterval <= Duration.zero ||
+        fullRepairInterval < repairInterval) {
       throw ArgumentError('Invalid chat repair interval.');
     }
     _relay = _newRelay();
@@ -34,7 +37,18 @@ final class OperationalChatCoordinator {
   final bool Function() isCurrentSession;
   final Future<bool> Function() networkAvailable;
   final String? Function() cachedSourceLanguageCode;
+
+  /// How often to look for messages Realtime did not announce.
   final Duration repairInterval;
+
+  /// How often to read everything again, which also finds removed messages.
+  final Duration fullRepairInterval;
+
+  /// A web tab nobody looks at still gets announced messages, but looks for the
+  /// others only every [fullRepairInterval] and reads everything again when it
+  /// is shown.
+  final bool Function() isHidden;
+  static bool _shown() => false;
   final DateTime Function() _clock;
   final String Function() _idGenerator;
   late OperationalChatRelay _relay;
@@ -47,6 +61,18 @@ final class OperationalChatCoordinator {
   bool _started = false;
   bool _online = false;
   bool _refreshRequested = true;
+  bool _inboxRequested = false;
+
+  /// Conversations a full refresh still has to read. An interrupted refresh goes
+  /// on from here instead of starting again.
+  Set<String>? _remaining;
+
+  /// The last message time of each conversation when its history was last read.
+  /// When that message is removed later, the time stays on the server and the
+  /// message never arrives here, so there is nothing to read again.
+  final _historyReadAt = <String, DateTime?>{};
+  final _arrived = <String>{};
+  Future<void>? _arrival;
   bool _repairSocket = false;
   int _epoch = 0;
   int _invalidation = 0;
@@ -57,6 +83,7 @@ final class OperationalChatCoordinator {
   String _syncStage = 'idle';
   DateTime? _retryAt;
   DateTime? _nextRepairAt;
+  DateTime? _nextFullRepairAt;
   DateTime? _nextWakeAt;
   DateTime? get nextWakeAt => _nextWakeAt;
   bool get _active => !_closed && _foreground && isCurrentSession();
@@ -91,6 +118,7 @@ final class OperationalChatCoordinator {
     _refreshVersion++;
     if (supersede) _invalidation++;
     _refreshRequested = true;
+    _remaining = null;
     _scheduleSafely();
   }
 
@@ -121,7 +149,7 @@ final class OperationalChatCoordinator {
         conversationId: conversationId,
         rawText: rawText,
         sourceLanguageCode: code);
-    _scheduleSafely();
+    _retryNow();
     return message;
   }
 
@@ -147,7 +175,7 @@ final class OperationalChatCoordinator {
       imageByteSize: byteSize,
       imageLabels: labels,
     );
-    _scheduleSafely();
+    _retryNow();
     return message;
   }
 
@@ -162,12 +190,45 @@ final class OperationalChatCoordinator {
       retryAt: _now,
       isCurrent: () => _active,
     );
-    if (requeued) {
-      _retryAt = null;
-      _failures = 0;
-      _scheduleSafely();
-    }
+    if (requeued) _retryNow();
     return requeued;
+  }
+
+  /// The user is waiting on this message, so an old backoff must not delay it.
+  void _retryNow() {
+    _retryAt = null;
+    _failures = 0;
+    _scheduleSafely();
+    // A refresh in progress may still take seconds.
+    if (_flight != null && _online && _active) unawaited(_sendDuringRefresh());
+  }
+
+  Future<void> _sendDuringRefresh() async {
+    try {
+      // The first call may join a round that had already chosen its messages.
+      await _relay.synchronize();
+      await _relay.synchronize();
+    } catch (error) {
+      _debug('failed_outbox (${error.runtimeType})');
+    }
+  }
+
+  /// Clears the unread count here and on the owner's other devices.
+  Future<void> markRead(String conversationId) async {
+    await store.markConversationRead(conversationId);
+    final readAt = (await store.readPositions())[conversationId];
+    if (readAt == null || !_online || !_active) return;
+    // The screen does not wait: a message that comes in meanwhile is read too.
+    unawaited(_sendReadPosition(conversationId, readAt));
+  }
+
+  Future<void> _sendReadPosition(String conversationId, DateTime readAt) async {
+    try {
+      await remote.markRead(conversationId, readAt);
+    } catch (error) {
+      // The next look at the conversation list sends it again.
+      _debug('failed_mark_read (${error.runtimeType})');
+    }
   }
 
   Future<void> invalidateAlbumImageShares(String sourcePhotoNoteId) async {
@@ -400,6 +461,15 @@ final class OperationalChatCoordinator {
   }
 
   Future<ChatSyncOutcome> _run(int epoch) async {
+    var full = false;
+    void refreshAgain() {
+      if (full || _refreshRequested) {
+        _refreshRequested = true;
+      } else {
+        _inboxRequested = true;
+      }
+    }
+
     try {
       _syncStage = 'network';
       final available =
@@ -408,7 +478,8 @@ final class OperationalChatCoordinator {
       _online = available;
       if (!available) {
         await _detachRealtime();
-        _backoff();
+        // The probe is local and free, and nothing announces a reconnect.
+        _backoff(maxSeconds: 15);
         return ChatSyncOutcome.offline;
       }
       if (_subscription == null) {
@@ -436,14 +507,16 @@ final class OperationalChatCoordinator {
       _syncStage = 'annotation_outbox';
       await _drainAnnotations(epoch);
       if (!_valid(epoch)) return ChatSyncOutcome.idle;
-      if (_refreshRequested ||
-          _nextRepairAt == null ||
-          !_now.isBefore(_nextRepairAt!)) {
+      full = _refreshRequested || (!isHidden() && _due(_nextFullRepairAt));
+      if (full || _inboxRequested || _due(_nextRepairAt)) {
         final refreshVersion = _refreshVersion;
-        await _refresh(epoch);
+        _inboxRequested = false;
+        await _refresh(epoch, full: full);
         if (!_valid(epoch)) return ChatSyncOutcome.idle;
         _refreshRequested = refreshVersion != _refreshVersion;
-        _nextRepairAt = _now.add(repairInterval);
+        _nextRepairAt =
+            _now.add(isHidden() ? fullRepairInterval : repairInterval);
+        if (full) _nextFullRepairAt = _now.add(fullRepairInterval);
       }
       if (!_repairSocket) {
         _retryAt = null;
@@ -452,17 +525,19 @@ final class OperationalChatCoordinator {
       _syncStage = 'idle';
       return ChatSyncOutcome.synchronized;
     } on ChatRefreshSuperseded {
-      _refreshRequested = true;
+      refreshAgain();
       return ChatSyncOutcome.superseded;
     } catch (error) {
       _debug('failed_$_syncStage (${error.runtimeType})');
       if (_valid(epoch)) {
-        _refreshRequested = true;
+        refreshAgain();
         _backoff();
       }
       return ChatSyncOutcome.failed;
     }
   }
+
+  bool _due(DateTime? at) => at == null || !_now.isBefore(at);
 
   void _debug(String event) {
     assert(() {
@@ -471,7 +546,44 @@ final class OperationalChatCoordinator {
     }());
   }
 
-  Future<void> _refresh(int epoch) async {
+  /// Fetches the new messages of the conversations Realtime named, without waiting
+  /// for a refresh and without reading the rest of the history again.
+  Future<void> _receive() =>
+      _arrival ??= _receiveArrived(_epoch).whenComplete(() {
+        _arrival = null;
+        if (_arrived.isNotEmpty && _online && _active) unawaited(_receive());
+      });
+
+  Future<void> _receiveArrived(int epoch) async {
+    try {
+      while (_arrived.isNotEmpty) {
+        if (!_valid(epoch) || !_online) return;
+        final id = _arrived.first;
+        _arrived.remove(id);
+        if (!(await store.conversations()).any((c) => c.id == id)) {
+          _inboxRequested = true;
+          _scheduleSafely();
+          continue;
+        }
+        // Messages can become visible slightly out of order.
+        final after = (await store.newestSentAt())[id]
+            ?.subtract(const Duration(minutes: 1));
+        if (!_valid(epoch)) return;
+        final messages = await remote.fetchNewMessages(id, after);
+        if (!_valid(epoch)) return;
+        await store.mergeNewMessages(messages, isCurrent: () => _valid(epoch));
+      }
+    } catch (error) {
+      _debug('failed_new_messages (${error.runtimeType})');
+      if (!_valid(epoch)) return;
+      _arrived.clear();
+      requestRefresh(supersede: false);
+    }
+  }
+
+  /// Reads the conversation list, then the history of every conversation, or of
+  /// those with a message this device does not have when not [full].
+  Future<void> _refresh(int epoch, {required bool full}) async {
     final invalidation = _invalidation;
     bool current() => _valid(epoch) && invalidation == _invalidation;
     var revision = store.revision;
@@ -481,8 +593,9 @@ final class OperationalChatCoordinator {
     final inventory = await remote.fetchConversations();
     if (!current()) throw const ChatRefreshSuperseded();
     _syncStage = 'conversation_visibility';
-    final visible = await remote.visibleConversationIds(
-        captured.union(inventory.map((c) => c.id).toSet()));
+    final listed = inventory.map((c) => c.id).toSet();
+    final visible = await _stillVisible(
+        listed, captured, (ids) => remote.visibleConversationIds(ids));
     _syncStage = 'conversation_commit';
     await store.applyConversationRefresh(
         conversations: inventory,
@@ -490,7 +603,28 @@ final class OperationalChatCoordinator {
         visibleIds: visible,
         expectedRevision: revision,
         isCurrent: current);
+    await _syncReadPositions(epoch);
+    if (!current()) throw const ChatRefreshSuperseded();
+    final Set<String> pending;
+    if (full) {
+      pending = _remaining ??= {...visible};
+    } else {
+      final newest = await store.newestSentAt();
+      pending = {
+        for (final conversation in inventory)
+          if (!captured.contains(conversation.id) ||
+              conversation.lastMessageAt != null &&
+                  _historyReadAt[conversation.id] !=
+                      conversation.lastMessageAt &&
+                  (newest[conversation.id]
+                          ?.isBefore(conversation.lastMessageAt!) ??
+                      true))
+            conversation.id
+      };
+    }
+    final lastMessageAt = {for (final c in inventory) c.id: c.lastMessageAt};
     for (final conversation in await store.conversations()) {
+      if (!pending.contains(conversation.id)) continue;
       if (!current()) throw const ChatRefreshSuperseded();
       revision = store.revision;
       _syncStage = 'history_cache_read';
@@ -502,8 +636,8 @@ final class OperationalChatCoordinator {
       final history = await remote.fetchHistory(conversation.id);
       if (!current()) throw const ChatRefreshSuperseded();
       _syncStage = 'history_visibility';
-      final visibleIds = await remote.visibleCachedIds(
-          conversation.id, cachedIds.union(history.map((m) => m.id).toSet()));
+      final visibleIds = await _stillVisible(history.map((m) => m.id).toSet(),
+          cachedIds, (ids) => remote.visibleCachedIds(conversation.id, ids));
       _syncStage = 'history_commit';
       await store.applyHistoryRefresh(
           conversationId: conversation.id,
@@ -544,8 +678,36 @@ final class OperationalChatCoordinator {
               isCurrent: current);
         }
       }
+      _historyReadAt[conversation.id] = lastMessageAt[conversation.id];
+      pending.remove(conversation.id);
     }
     if (!current()) throw const ChatRefreshSuperseded();
+    if (full) _remaining = null;
+  }
+
+  /// What was just fetched is visible. Only what is cached and did not come along
+  /// needs a second look before it is removed here.
+  Future<Set<String>> _stillVisible(Set<String> fetched, Set<String> cached,
+      Future<Set<String>> Function(Set<String>) verify) async {
+    final missing = cached.difference(fetched);
+    return missing.isEmpty ? fetched : fetched.union(await verify(missing));
+  }
+
+  /// Unread counts are a convenience: without them messages still arrive.
+  Future<void> _syncReadPositions(int epoch) async {
+    _syncStage = 'read_positions';
+    try {
+      final known = await remote.fetchReadPositions();
+      if (!_valid(epoch)) return;
+      await store.applyReadPositions(known, isCurrent: () => _valid(epoch));
+      for (final MapEntry(key: id, value: at)
+          in (await store.readPositions()).entries) {
+        if (!_valid(epoch)) return;
+        if (known[id]?.isBefore(at) ?? true) await remote.markRead(id, at);
+      }
+    } on ChatRelayException catch (error) {
+      _debug('failed_read_positions (${error.kind.name})');
+    }
   }
 
   Future<void> _drainCorrections(int epoch) async {
@@ -628,21 +790,37 @@ final class OperationalChatCoordinator {
 
   void _onSignal(ChatRemoteSignal signal) {
     if (!_active || !_online) return;
-    if (signal == ChatRemoteSignal.disconnected) {
-      _socketRevision++;
-      _repairSocket = true;
-      _backoff();
-    } else if (signal == ChatRemoteSignal.connected) {
-      _repairSocket = false;
-      _retryAt = null;
-      _failures = 0;
+    switch (signal.kind) {
+      case ChatRemoteSignalKind.newMessage:
+        _arrived.add(signal.conversationId!);
+        unawaited(_receive());
+      case ChatRemoteSignalKind.read:
+        final epoch = _epoch;
+        store.applyReadPositions({signal.conversationId!: signal.readAt!},
+            isCurrent: () => _valid(epoch)).ignore();
+      case ChatRemoteSignalKind.inbox:
+        _inboxRequested = true;
+        _scheduleSafely();
+      case ChatRemoteSignalKind.disconnected:
+        _socketRevision++;
+        _repairSocket = true;
+        _backoff();
+        requestRefresh(supersede: false);
+      case ChatRemoteSignalKind.connected:
+        _repairSocket = false;
+        _retryAt = null;
+        _failures = 0;
+        requestRefresh(supersede: false);
+      case ChatRemoteSignalKind.translated:
+        requestRefresh(supersede: false);
+      case ChatRemoteSignalKind.changed:
+        requestRefresh();
     }
-    requestRefresh(supersede: signal == ChatRemoteSignal.changed);
   }
 
-  void _backoff() {
-    _retryAt =
-        _now.add(Duration(seconds: (2 << _failures.clamp(0, 7)).clamp(2, 300)));
+  void _backoff({int maxSeconds = 300}) {
+    _retryAt = _now.add(
+        Duration(seconds: (2 << _failures.clamp(0, 7)).clamp(2, maxSeconds)));
     _failures = (_failures + 1).clamp(0, 8);
   }
 
@@ -669,7 +847,7 @@ final class OperationalChatCoordinator {
     _nextWakeAt = null;
     if (!_started || !_active || _flight != null) return;
     final now = _now;
-    var deadline = _refreshRequested
+    var deadline = _refreshRequested || _inboxRequested
         ? now.add(const Duration(milliseconds: 150))
         : (_nextRepairAt ?? now);
     final source = _source;
@@ -709,6 +887,7 @@ final class OperationalChatCoordinator {
     _nextWakeAt = null;
     await _detachRealtime();
     await _flight;
+    await _arrival;
     await remote.dispose();
   }
 }

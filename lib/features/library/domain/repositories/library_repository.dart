@@ -62,6 +62,19 @@ final class LibraryStorageSummary {
       localMediaCount + cloudOnlyMediaCount + missingMediaCount;
 }
 
+/// A word found on a photo, with the owner's latest correction of it.
+typedef PhotoWord = ({
+  String photoNoteId,
+  String wordRaw,
+  String? exampleEn,
+  String? phonetic,
+  String? meaningVi,
+  String? partOfSpeech,
+  String? correctedWord,
+  String? correctedPhonetic,
+  String? correctedMeaningVi,
+});
+
 abstract interface class LibraryRepository {
   Stream<List<PhotoNote>> watchPhotoNotes(PhotoNoteQuery query);
 
@@ -73,6 +86,16 @@ abstract interface class LibraryRepository {
   Future<PhotoNoteSnapshot?> getPhotoNoteSnapshot({
     required String userId,
     required String photoNoteId,
+  });
+
+  /// The words of all photos that are not deleted: the newest photo first, and
+  /// the words in their order on the photo.
+  Future<List<PhotoWord>> getPhotoWords({required String userId});
+
+  /// The topic that the scan gave its words: by photo, then by the word as the
+  /// scan found it. Photos from before topics are missing.
+  Future<Map<String, Map<String, String>>> getScannedTopics({
+    required String userId,
   });
 
   /// Persists the local aggregate and its outbox operations atomically.

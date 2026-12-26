@@ -8,16 +8,17 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/word_reading.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../../../library/presentation/providers/library_provider.dart';
 import '../../application/lesson_question_builder.dart';
 import '../../application/lesson_session_controller.dart';
 import '../../application/lesson_source_builder.dart';
+import '../../domain/lesson_game.dart';
 import '../../domain/lesson_session.dart';
 import '../../photo_letter_fill/presentation/screens/photo_letter_fill_screen.dart';
 import '../../photo_letter_fill/presentation/screens/photo_multi_fill_screen.dart';
-import '../../photo_order_quiz/presentation/screens/photo_order_quiz_screen.dart';
 import '../providers/lesson_session_provider.dart';
 import '../providers/lesson_completion_sync_provider.dart';
 import '../../../../core/i18n/tr.dart';
@@ -40,6 +41,10 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
   String? _visibleQuestionId;
   bool _leaving = false;
   Object? _initializationError;
+
+  /// The plurals shown with [_pluralsOf], looked up once per question.
+  LessonGradedAttempt? _pluralsOf;
+  Future<List<String>>? _plurals;
 
   DailyLessonSessionKey? get _sessionKey {
     final request = widget.request;
@@ -384,23 +389,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
           enabled: enabled,
           onChanged: _onDraftChanged,
           onSubmit: _controller!.submitMultiFill,
-          loadHints: (item) async {
-            final repository = await ref.read(libraryRepositoryProvider.future);
-            final snapshot = await repository.getPhotoNoteSnapshot(
-                userId: session.userId, photoNoteId: item.photoNoteId);
-            return buildLessonWordHints(item, snapshot);
-          },
-        ),
-      BuiltPhotoOrderQuestion order => PhotoOrderQuizScreen(
-          key: ValueKey(order.id),
-          question: order,
-          sequential: session.requiresBothGames,
-          items: [for (final id in order.itemIds) itemById[id]!],
-          mediaLoader: mediaLoader,
-          initialDraftJson: draftJson ?? session.draftJson,
-          enabled: enabled,
-          onChanged: _onDraftChanged,
-          onSubmit: _controller!.submitOrder,
+          loadHints: (item) => _loadHints(session.userId, item),
         ),
       BuiltPhotoLetterFillQuestion fill => PhotoLetterFillScreen(
           key: ValueKey(fill.id),
@@ -416,12 +405,37 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
     return content;
   }
 
+  Future<LessonWordHints> _loadHints(
+      String userId, LessonMasteryItem item) async {
+    final repository = await ref.read(libraryRepositoryProvider.future);
+    final snapshot = await repository.getPhotoNoteSnapshot(
+        userId: userId, photoNoteId: item.photoNoteId);
+    return buildLessonWordHints(item, snapshot);
+  }
+
+  /// "der Stuhl · Số nhiều: die Stühle" for the answered words that have one.
+  Future<List<String>> _loadPlurals(
+      String userId, Iterable<LessonMasteryItem> items) async {
+    final hints =
+        await Future.wait([for (final item in items) _loadHints(userId, item)]);
+    return [
+      for (final (index, item) in items.indexed)
+        if (splitReading(hints[index].phonetic).plural case final plural?)
+          '${item.answer} · ${pluralLabel(plural)}',
+    ];
+  }
+
   Widget _feedbackBody(LessonFlowState state) {
     final attempt = state.feedbackAttempt!;
     final itemById = {
       for (final item in state.session!.items) item.id: item,
     };
     final correct = attempt.verdicts.where((item) => item.isCorrect).length;
+    if (_pluralsOf != attempt) {
+      _pluralsOf = attempt;
+      _plurals = _loadPlurals(state.session!.userId,
+          [for (final verdict in attempt.verdicts) itemById[verdict.itemId]!]);
+    }
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -470,36 +484,29 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                                 [itemById[verdict.itemId]!.answer]),
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
+                        FutureBuilder<List<String>>(
+                          future: _plurals,
+                          builder: (context, plurals) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final line in plurals.data ?? const [])
+                                Text(
+                                  line,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700),
+                                ),
+                            ],
+                          ),
+                        ),
                         const SizedBox(height: 12),
-                        if (_controller!.advancesToFill) ...[
-                          Text(
-                            tr('Đã xong game 1! Bạn muốn về Home hay tiếp tục game 2?'),
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          const SizedBox(height: 12),
-                          StickerButton(
-                            key: const Key('lesson-game-one-home'),
-                            text: tr('Về Home'),
-                            onPressed: () => _leave(toHome: true),
-                            surfaceColor: AppColors.softWhite,
-                            textColor: AppColors.ink,
-                            radius: 16,
-                            minHeight: 52,
-                            expand: true,
-                          ),
-                          const SizedBox(height: 12),
-                        ],
                         SizedBox(
                           width: double.infinity,
                           child: StickerButton(
                             key: const Key('lesson-feedback-continue'),
-                            text: _controller!.advancesToFill
-                                ? tr('Tiếp đến game điền từ')
-                                : tr('Tiếp tục'),
+                            text: tr('Tiếp tục'),
                             onPressed: _controller!.continueAfterFeedback,
                             surfaceColor: AppColors.duoGreen,
                             edgeColor: const Color(0xFF3A8F0A),
-                            textColor: Colors.white,
                             radius: 16,
                             fontSize: 16,
                             padding: const EdgeInsets.symmetric(
@@ -575,7 +582,6 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                   onPressed: onAction,
                   surfaceColor: AppColors.duoGreen,
                   edgeColor: const Color(0xFF3A8F0A),
-                  textColor: Colors.white,
                   radius: 16,
                   fontSize: 15,
                   padding: const EdgeInsets.symmetric(

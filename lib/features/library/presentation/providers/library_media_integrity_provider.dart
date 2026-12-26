@@ -15,6 +15,7 @@ final libraryMediaRecoveryServiceProvider =
   final store = await ref.watch(libraryStoreProvider.future);
   return LibraryMediaRecoveryService(
     loadReferencedPaths: store.listReferencedMediaPaths,
+    loadCloudBackedPaths: store.listCloudBackedMediaPaths,
     store: recoveryStore,
   );
 });

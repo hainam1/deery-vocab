@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../ai_scan/presentation/providers/scan_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../application/cloud_backed_library_media_loader.dart';
 import '../../application/library_media_loader.dart';
 import '../../data/local/library_media_loader_factory.dart';
 import '../../domain/entities/library_enums.dart';
@@ -13,6 +14,8 @@ import '../../domain/entities/photo_note_snapshot.dart';
 import '../../domain/repositories/album_repository.dart';
 import '../../domain/repositories/library_repository.dart';
 import '../../domain/repositories/local_vocabulary_lookup_repository.dart';
+import 'library_cloud_media_restore_provider.dart';
+import 'library_sync_provider.dart';
 
 final currentLibraryUserIdProvider = Provider<String?>((ref) {
   ref.watch(authProvider);
@@ -72,7 +75,23 @@ final libraryAlbumPhotoNotesProvider = StreamProvider.autoDispose
 });
 
 final libraryMediaLoaderProvider = Provider<LibraryMediaLoader>((ref) {
-  return createLibraryMediaLoader();
+  final local = createLibraryMediaLoader();
+  if (!librarySyncEnabled) return local;
+  return CloudBackedLibraryMediaLoader(
+    local: local,
+    findSyncedAsset: (relativePath) async {
+      final userId = ref.read(currentLibraryUserIdProvider);
+      if (userId == null) return null;
+      final store = await ref.read(libraryStoreProvider.future);
+      return store.findSyncedMediaAsset(
+        userId: userId,
+        relativePath: relativePath,
+      );
+    },
+    download: (asset) async => ref
+        .read(libraryCloudMediaRestoreServiceProvider)
+        ?.restoreDisplay(asset),
+  );
 });
 
 final libraryPhotoNotesProvider =

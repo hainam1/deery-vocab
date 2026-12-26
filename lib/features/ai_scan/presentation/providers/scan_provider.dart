@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/gemini_vision_service.dart';
+import '../../../language_profile/presentation/language_profile_provider.dart';
 import '../../../library/data/local/sqlite_library_store.dart';
 import '../../../library/data/local/sqlite_library_store_factory.dart';
 import '../../data/datasources/scan_result_local_datasource.dart';
@@ -11,6 +12,7 @@ import '../../data/services/scan_image_compressor.dart';
 import '../../data/services/scan_image_picker.dart';
 import '../../data/services/scan_image_storage.dart';
 import '../../data/services/scan_image_storage_factory.dart';
+import '../../domain/scan_topic.dart';
 
 final scanImagePickerProvider = Provider<ScanImagePicker>(
   (ref) => DeviceScanImagePicker(),
@@ -25,7 +27,10 @@ final scanImageStorageProvider = Provider<ScanImageStorage>(
 );
 
 final visionScanClientProvider = Provider<VisionScanClient>(
-  (ref) => GeminiVisionService(),
+  (ref) => GeminiVisionService(
+    learningLanguageProvider: () =>
+        ref.read(languageProfileProvider).profile?.learningLanguageCode,
+  ),
 );
 
 final libraryStoreProvider = FutureProvider<SqliteLibraryStore>((ref) async {
@@ -63,19 +68,25 @@ class ScanNotifier extends StateNotifier<AsyncValue<ScanResultRecord?>> {
   final DateTime Function() _clock;
   String? _retryLocalPath;
   String? _retryRequestId;
+  ScanTopic? _retryTopic;
 
   Future<ScanResultRecord> scanImage(
     String localPath, {
     Uint8List? imageBytes,
     ScanImageSource captureSource = ScanImageSource.gallery,
     String templateId = 'standard',
+    ScanTopic? topic,
   }) async {
     if (state.isLoading) {
       throw StateError('A scan is already in progress.');
     }
 
     state = const AsyncLoading();
-    final requestId = _retryLocalPath == localPath && _retryRequestId != null
+    // The server answers a known ID with its old result, so another topic needs
+    // another ID.
+    final requestId = _retryLocalPath == localPath &&
+            _retryTopic == topic &&
+            _retryRequestId != null
         ? _retryRequestId!
         : _requestIdGenerator();
     final startedAt = _clock().toUtc();
@@ -84,6 +95,7 @@ class ScanNotifier extends StateNotifier<AsyncValue<ScanResultRecord?>> {
       final result = await _visionClient.analyzeImageBytes(
         bytes,
         requestId: requestId,
+        topic: topic?.name,
       );
       final record = await _resultStore.save(ScanSaveRequest(
         localPath: localPath,
@@ -102,6 +114,7 @@ class ScanNotifier extends StateNotifier<AsyncValue<ScanResultRecord?>> {
     } catch (error, stackTrace) {
       _retryLocalPath = localPath;
       _retryRequestId = requestId;
+      _retryTopic = topic;
       state = AsyncError(error, stackTrace);
       rethrow;
     }

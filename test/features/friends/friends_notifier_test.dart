@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:capy_vocab/features/friends/data/datasources/friends_supabase_datasource.dart';
+import 'package:capy_vocab/core/services/social_backend.dart';
 import 'package:capy_vocab/features/friends/domain/entities/friend_entity.dart';
 import 'package:capy_vocab/features/friends/domain/repositories/friends_repository.dart';
 import 'package:capy_vocab/features/friends/presentation/providers/friends_provider.dart';
@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 const ownerId = '10000000-0000-4000-8000-000000000001';
 const peerId = '20000000-0000-4000-8000-000000000001';
 final owner = FriendOwner(
-  projectRef: FriendsSupabaseDataSource.stagingRef,
+  projectRef: SocialBackend.stagingRef,
   userId: ownerId,
 );
 
@@ -33,7 +33,7 @@ FriendConnection result({
 
 final class FakeFriendsRepository implements FriendsRepository {
   final signals = StreamController<FriendRemoteSignal>.broadcast();
-  final searchBarriers = <Completer<FriendConnection?>>[];
+  final searchBarriers = <Completer<List<FriendConnection>>>[];
   Completer<FriendMutationResult>? sendBarrier;
   int searchCalls = 0;
   int sendCalls = 0;
@@ -44,13 +44,13 @@ final class FakeFriendsRepository implements FriendsRepository {
   Stream<FriendRemoteSignal> get remoteSignals => signals.stream;
 
   @override
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   }) {
     searchCalls++;
     searches.add((method: method, query: query));
-    final barrier = Completer<FriendConnection?>();
+    final barrier = Completer<List<FriendConnection>>();
     searchBarriers.add(barrier);
     return barrier.future;
   }
@@ -120,7 +120,7 @@ void main() {
       normalizeFriendSearchQuery(FriendSearchMethod.phone, '+84 912.345.678'),
       '0912345678',
     );
-    expect(validateFriendSearchQuery(FriendSearchMethod.username, 'ab'),
+    expect(validateFriendSearchQuery(FriendSearchMethod.username, 'a_'),
         isNotNull);
     expect(
         validateFriendSearchQuery(FriendSearchMethod.email, 'a@b'), isNotNull);
@@ -140,7 +140,7 @@ void main() {
     addTearDown(notifier.dispose);
     addTearDown(repository.dispose);
 
-    notifier.queryChanged('ab');
+    notifier.queryChanged('a');
     await Future<void>.delayed(const Duration(milliseconds: 8));
     expect(repository.searchCalls, 0);
     expect(notifier.state.phase, FriendSearchPhase.invalid);
@@ -148,9 +148,23 @@ void main() {
     notifier.queryChanged('ban_nai');
     await Future<void>.delayed(const Duration(milliseconds: 8));
     expect(repository.searchCalls, 1);
-    repository.searchBarriers.single.complete(result());
+    repository.searchBarriers.single.complete([result()]);
     await Future<void>.delayed(Duration.zero);
     expect(notifier.state.phase, FriendSearchPhase.found);
+  });
+
+  test('a name with accents and spaces is searched, @ is dropped', () {
+    String? check(String value) =>
+        validateFriendSearchQuery(FriendSearchMethod.username, value);
+    expect(check('Hải Nam'), isNull);
+    expect(check('@hainam05'), isNull);
+    expect(check('李娜'), isNull);
+    expect(check(' @ '), isNotNull);
+    expect(check('_ _'), isNotNull);
+    expect(
+      normalizeFriendSearchQuery(FriendSearchMethod.username, ' @HaiNam05 '),
+      'hainam05',
+    );
   });
 
   test('sends normalized exact email and phone with the selected method',
@@ -172,7 +186,7 @@ void main() {
       repository.searches.single,
       (method: FriendSearchMethod.email, query: 'a@example.com'),
     );
-    repository.searchBarriers.single.complete(null);
+    repository.searchBarriers.single.complete(const []);
     await Future<void>.delayed(Duration.zero);
 
     notifier.selectMethod(FriendSearchMethod.phone);
@@ -201,10 +215,10 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 8));
     expect(repository.searchCalls, 2);
 
-    repository.searchBarriers.first.complete(result());
+    repository.searchBarriers.first.complete([result()]);
     await Future<void>.delayed(Duration.zero);
     expect(notifier.state.result, isNull);
-    repository.searchBarriers.last.complete(result());
+    repository.searchBarriers.last.complete([result()]);
     await Future<void>.delayed(Duration.zero);
     expect(notifier.state.result?.profile.id, peerId);
   });
@@ -273,7 +287,7 @@ void main() {
     addTearDown(repository.dispose);
     notifier.queryChanged('ban_nai');
     await Future<void>.delayed(const Duration(milliseconds: 8));
-    repository.searchBarriers.single.complete(result());
+    repository.searchBarriers.single.complete([result()]);
     await Future<void>.delayed(Duration.zero);
 
     final first = notifier.sendRequest();

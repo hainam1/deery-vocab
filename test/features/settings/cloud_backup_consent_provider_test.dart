@@ -7,6 +7,9 @@ import 'package:capy_vocab/features/library/data/local/sqlite_library_store.dart
 import 'package:capy_vocab/features/library/domain/entities/library_enums.dart';
 import 'package:capy_vocab/features/library/domain/entities/local_account.dart';
 import 'package:capy_vocab/features/settings/presentation/providers/cloud_backup_consent_provider.dart';
+import 'package:capy_vocab/features/ai_scan/presentation/providers/scan_provider.dart';
+import 'package:capy_vocab/features/library/presentation/providers/library_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -71,6 +74,31 @@ void main() {
     );
   });
 
+  test('the pending count appears once sync is on', () async {
+    final controller = CloudBackupConsentController(
+      userId: _userId,
+      store: store,
+      mediaLoader: const _AvailableMediaLoader(),
+      idGenerator: ids.next,
+      clock: () => _time,
+    );
+    await controller.setEnabled(true);
+    final container = ProviderContainer(overrides: [
+      currentLibraryUserIdProvider.overrideWithValue(_userId),
+      libraryStoreProvider.overrideWith((ref) async => store),
+    ]);
+    addTearDown(container.dispose);
+    final seen = <int?>[];
+    container.listen(
+      photoSyncPendingProvider,
+      (_, next) => next.whenData(seen.add),
+      fireImmediately: true,
+    );
+
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(seen.last, 0);
+  });
+
   test('disable appends a second audit event without changing other consent',
       () async {
     await store.saveLocalAccount(_account(cloudBackupEnabled: true));
@@ -91,6 +119,35 @@ void main() {
     expect(account.federatedContributionEnabled, isFalse);
     expect(history.single.oldValue, isTrue);
     expect(history.single.newValue, isFalse);
+  });
+
+  test('a new device follows the account; a device turned off stays off',
+      () async {
+    var minute = 0;
+    final controller = CloudBackupConsentController(
+      userId: _userId,
+      store: store,
+      mediaLoader: const _AvailableMediaLoader(),
+      idGenerator: ids.next,
+      clock: () => _time.add(Duration(minutes: minute++)),
+    );
+    Future<bool?> enabled() async =>
+        (await store.watchLocalAccount(userId: _userId).first)
+            ?.cloudBackupEnabled;
+
+    await controller.followAccountChoice(() async => false);
+    expect(await enabled(), isNot(isTrue));
+
+    await controller.followAccountChoice(() async => true);
+    expect(await enabled(), isTrue);
+    final history = await store.watchConsentHistory(userId: _userId).first;
+    expect(history.single.sourceAction, accountPhotoSyncSourceAction);
+
+    await controller.setEnabled(false);
+    await controller.followAccountChoice(
+      () async => fail('a decided device must not ask the account'),
+    );
+    expect(await enabled(), isFalse);
   });
 
   test('account bootstrap never overwrites existing consent', () async {

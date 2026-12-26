@@ -3,7 +3,7 @@ import 'package:capy_vocab/core/constants/app_colors.dart';
 import 'package:capy_vocab/core/services/local_storage_service.dart';
 import 'package:capy_vocab/features/auth/presentation/providers/auth_provider.dart';
 import 'package:capy_vocab/features/auth/presentation/screens/auth_screen.dart';
-import 'package:capy_vocab/features/auth/presentation/widgets/capy_video_header.dart';
+import 'package:capy_vocab/features/auth/presentation/widgets/auth_hero_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -202,7 +202,8 @@ void main() {
     expect(find.byKey(const Key('top-notification-banner')), findsOneWidget);
   });
 
-  testWidgets('video lớn và tên thương hiệu nằm phía trên trên mọi kích thước',
+  testWidgets(
+      'tranh Deery lớn và tên thương hiệu nằm phía trên trên mọi kích thước',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -217,7 +218,8 @@ void main() {
     expect(mobileBrandTitle.style?.fontFamily, contains('Nunito'));
     expect(
       tester.getTopLeft(find.text('Deery Vocab')).dy,
-      lessThan(tester.getTopLeft(find.text('🦌')).dy),
+      lessThan(
+          tester.getTopLeft(find.byKey(const Key('auth-hero-picture'))).dy),
     );
     tester.view.physicalSize = const Size(900, 1000);
     await tester.pumpAndSettle();
@@ -227,9 +229,9 @@ void main() {
     expect(wideBrandTitle.style?.fontSize, 42);
     expect(wideBrandTitle.style?.fontWeight, FontWeight.w900);
     expect(wideBrandTitle.style?.fontFamily, contains('Nunito'));
-    final videoCardSize = tester.getSize(find.byType(CapyVideoHeader));
-    expect(videoCardSize.width, 315);
-    expect(videoCardSize.height, greaterThan(500));
+    final heroSize = tester.getSize(find.byType(AuthHeroCard));
+    expect(heroSize.width, 380);
+    expect(heroSize.height, greaterThan(500));
   });
 
   testWidgets('nhập mật khẩu và toggle ẩn/hiện mật khẩu hoạt động chính xác',
@@ -488,6 +490,8 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
     await tester.pump();
+    // The message slides in; measure it where it comes to rest.
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(
       find.text('Email chưa đúng định dạng. Ví dụ: ban@example.com'),
@@ -505,7 +509,8 @@ void main() {
     expect(errorDecoration.color, AppColors.coral);
     expect(errorDecoration.border, isA<Border>());
     expect(errorDecoration.boxShadow?.single.offset, const Offset(3, 3));
-    expect(errorText.style?.color, AppColors.softWhite);
+    expect(AppColors.contrast(errorText.style!.color!, AppColors.coral),
+        greaterThan(4.5));
     expect(errorText.style?.fontWeight, FontWeight.w800);
     expect(
       find.descendant(
@@ -561,6 +566,12 @@ void main() {
       ),
     );
     expect(decoratorAfterDismiss.decoration.error, isNotNull);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(emailError), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('bấm quên mật khẩu mở dialog khôi phục và gửi email thành công',

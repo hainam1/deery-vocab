@@ -1,23 +1,33 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/motion/ambient_motion.dart';
+import '../../../../shared/motion/scroll_picture.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
 import '../../../../shared/widgets/gold_coin_icon.dart';
 import '../../../../shared/navigation/bottom_nav_bar.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
+import '../../../../shared/widgets/scene_button.dart';
 import '../../../../shared/widgets/sticker_button.dart';
+import '../../../announcements/announcement_card.dart';
 import '../../../pet_shop/presentation/providers/shop_provider.dart';
 import '../../../pet_shop/presentation/widgets/pet_stage.dart';
+import '../../../quests/presentation/widgets/home_quest_strip.dart';
+import '../../../scene_sound/scene_sound_button.dart';
+import '../../../scene_sound/scene_sounds.dart';
+import '../../../solo_arena/presentation/widgets/home_arena_card.dart';
 import '../../../settings/presentation/providers/current_user_profile_provider.dart';
 import '../providers/home_provider.dart';
 import '../providers/streak_flame_provider.dart';
-import '../providers/period_yuzu_leaderboard_provider.dart';
 import '../../../mini_games/presentation/providers/lesson_session_provider.dart';
+import '../widgets/home_fun_card.dart';
 import '../widgets/lesson_map_winding_path.dart';
-import '../widgets/mini_leaderboard_podium.dart';
 import '../../../../core/i18n/tr.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -27,6 +37,15 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboard = ref.watch(homeProvider);
     final state = dashboard.asData?.value;
+    // The wallet streams live; a balance the shop has not seen means the
+    // account changed elsewhere, so its pet and map may have changed too.
+    ref.listen(homeProvider.select((home) => home.asData?.value.yuzuBalance),
+        (_, balance) {
+      final shop = ref.read(shopProvider).valueOrNull;
+      if (balance != null && shop != null && shop.balance != balance) {
+        unawaited(ref.read(shopProvider.notifier).refresh());
+      }
+    });
     final flameAction = ref.watch(streakFlameProvider);
     final confirmedFlame = flameAction.valueOrNull;
     final streakDays = confirmedFlame != null &&
@@ -34,11 +53,10 @@ class HomeScreen extends ConsumerWidget {
             !confirmedFlame.updatedAt.isBefore(state!.updatedAt)
         ? confirmedFlame.streakDays
         : state?.streakDays ?? 0;
-    final period = ref.watch(selectedLeaderboardPeriodProvider);
-    final ranking = ref.watch(periodYuzuLeaderboardProvider(period));
-    final leaderboard = ranking.asData?.value;
+    final flameLit = ref.watch(flameLitTodayProvider);
     final unread =
         ref.watch(homeUnreadNotificationsProvider).asData?.value ?? 0;
+    final petLoadout = ref.watch(petLoadoutProvider);
     final localPendingYuzu = state == null
         ? 0
         : ref.watch(lessonPendingYuzuProvider(state.userId)).valueOrNull ?? 0;
@@ -61,7 +79,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           child: Center(
             child: SizedBox(
-              width: 760,
+              width: SideNavScope.of(context) ? null : 760,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -71,9 +89,12 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   _HomeTopBar(
                     unreadNotifications: unread,
+                    backgroundId: petLoadout['background'],
                   ),
                   const SizedBox(height: 12),
-                  _HomeWelcomeCard(
+                  const HomeAnnouncement(),
+                  ScrollPicture(
+                      child: _HomeWelcomeCard(
                     displayName: state?.displayName,
                     avatarUrl: ref
                         .watch(currentUserProfileProvider)
@@ -82,11 +103,12 @@ class HomeScreen extends ConsumerWidget {
                     balance: state?.yuzuBalance,
                     pendingYuzu: pendingYuzu,
                     streakDays: streakDays,
-                    petLoadout: ref.watch(petLoadoutProvider),
+                    petLoadout: petLoadout,
+                    flameLit: flameLit,
                     onLightFlame: state == null || flameAction.isLoading
                         ? null
                         : () => _lightFlame(context, ref),
-                  ),
+                  )),
                   if (state?.isOffline == true) ...[
                     const SizedBox(height: 14),
                     _OfflineNotice(updatedAt: state!.updatedAt),
@@ -105,22 +127,14 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 18),
+                  const HomeDailyTask(),
                   const SizedBox(height: 20),
-                  MiniLeaderboardPodium(
-                    entries: leaderboard?.entries ?? const [],
-                    period: period,
-                    onPeriodChanged: (value) => ref
-                        .read(selectedLeaderboardPeriodProvider.notifier)
-                        .state = value,
-                    isLoading: ranking.isLoading,
-                    hasError: ranking.hasError,
-                    ownerId: state?.userId,
-                    lastUpdatedAt: leaderboard?.updatedAt,
-                    isOffline: state?.isOffline ?? false,
-                    onTap: () => context.go('/friends'),
-                  ),
+                  const ScrollPicture(child: LessonMapWindingPath()),
                   const SizedBox(height: 20),
-                  const LessonMapWindingPath(),
+                  const ScrollPicture(child: HomeFunCard()),
+                  const SizedBox(height: 20),
+                  const ScrollPicture(child: HomeArenaCard()),
                 ],
               ),
             ),
@@ -157,9 +171,11 @@ Future<void> _lightFlame(BuildContext context, WidgetRef ref) async {
 class _HomeTopBar extends StatelessWidget {
   const _HomeTopBar({
     required this.unreadNotifications,
+    required this.backgroundId,
   });
 
   final int unreadNotifications;
+  final String? backgroundId;
 
   @override
   Widget build(BuildContext context) {
@@ -176,20 +192,30 @@ class _HomeTopBar extends StatelessWidget {
             ),
           ),
         ),
-        _NotificationButton(unread: unreadNotifications),
         const SizedBox(width: 8),
-        SizedBox.square(
-          dimension: 48,
-          child: StickerButton(
-            key: const Key('home-settings-button'),
-            onPressed: () => context.push('/settings'),
-            semanticLabel: tr('Cài đặt'),
-            icon: const Icon(Icons.settings_rounded, size: 24),
-            radius: 14,
-            padding: EdgeInsets.zero,
-            expand: true,
-          ),
+        SceneSoundButton(
+          key: const Key('home-pet-sound'),
+          kind: SceneSoundChoice.background,
+          sceneryId: backgroundId,
         ),
+        // The side menu already has both.
+        if (!SideNavScope.of(context)) ...[
+          const SizedBox(width: 8),
+          _NotificationButton(unread: unreadNotifications),
+          const SizedBox(width: 8),
+          SizedBox.square(
+            dimension: 48,
+            child: StickerButton(
+              key: const Key('home-settings-button'),
+              onPressed: () => context.push('/settings'),
+              semanticLabel: tr('Cài đặt'),
+              icon: const Icon(Icons.settings_rounded, size: 24),
+              radius: 14,
+              padding: EdgeInsets.zero,
+              expand: true,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -202,6 +228,7 @@ class _HomeWelcomeCard extends StatelessWidget {
     required this.balance,
     required this.pendingYuzu,
     required this.streakDays,
+    required this.flameLit,
     required this.onLightFlame,
     required this.petLoadout,
   });
@@ -211,6 +238,7 @@ class _HomeWelcomeCard extends StatelessWidget {
   final int? balance;
   final int pendingYuzu;
   final int streakDays;
+  final bool flameLit;
   final VoidCallback? onLightFlame;
   final Map<String, String> petLoadout;
 
@@ -230,6 +258,7 @@ class _HomeWelcomeCard extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 420;
+          final roomy = constraints.maxWidth >= 900;
           final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
           final balanceBadge = _CoinBalanceBadge(
             balance: balance,
@@ -239,7 +268,7 @@ class _HomeWelcomeCard extends StatelessWidget {
           final streakBadge = Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: Color.lerp(AppColors.softWhite, AppColors.coral, .16),
+              color: AppColors.softWhite,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: AppColors.ink, width: 2),
               boxShadow: const [
@@ -288,6 +317,7 @@ class _HomeWelcomeCard extends StatelessWidget {
           final button = _LightTheFlameButton(
             width: largeText ? constraints.maxWidth : constraints.maxWidth * .4,
             compact: compact,
+            lit: flameLit,
             onPressed: onLightFlame,
           );
           return Column(
@@ -295,18 +325,31 @@ class _HomeWelcomeCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  AppUserAvatar(
-                    key: const Key('home-welcome-avatar'),
-                    avatarUrl: avatarUrl,
-                    size: compact ? 48 : 80,
-                    backgroundColor: AppColors.paleGold,
-                    borderWidth: 2.5,
+                  Tooltip(
+                    message: tr('Đổi ảnh đại diện'),
+                    child: InkWell(
+                      key: const Key('home-change-avatar'),
+                      customBorder: const CircleBorder(),
+                      onTap: () => context.push('/avatar'),
+                      child: AppUserAvatar(
+                        key: const Key('home-welcome-avatar'),
+                        avatarUrl: avatarUrl,
+                        size: compact
+                            ? 48
+                            : roomy
+                                ? 104
+                                : 80,
+                        backgroundColor: AppColors.paleGold,
+                        borderWidth: 2.5,
+                      ),
+                    ),
                   ),
                   SizedBox(width: compact ? 10 : 14),
                   Expanded(
                     child: _HomeGreeting(
                       displayName: displayName,
                       compact: compact,
+                      roomy: roomy,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -324,6 +367,7 @@ class _HomeWelcomeCard extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               _HomePet(loadout: petLoadout),
+              const HomeQuestStrip(),
               const SizedBox(height: 16),
               if (largeText) ...[
                 streakBadge,
@@ -350,51 +394,57 @@ class _HomePet extends StatelessWidget {
 
   final Map<String, String> loadout;
 
+  /// The rest of the card and the chat button below it.
+  static const _roomBelow = 496.0;
+
+  /// The stage grows with the window, but the buttons under it stay in view.
+  static double _height(BuildContext context, double width) =>
+      (width * .42).clamp(
+        170,
+        SideNavScope.of(context)
+            ? (MediaQuery.sizeOf(context).height - _roomBelow).clamp(270, 480)
+            : 270,
+      );
+
   @override
-  Widget build(BuildContext context) => Container(
-        key: const Key('home-pet'),
-        height: 170,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.ink, width: 2),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            PetStage(loadout: loadout),
-            // Practice matches work without friends, so the arena must be
-            // reachable even where the Friends tab is not available.
-            Positioned(
-              left: 10,
-              top: 10,
-              child: StickerButton(
-                key: const Key('home-pet-arena'),
-                label: tr('Đấu trường'),
-                minHeight: 48,
-                fontSize: 14,
-                surfaceColor: AppColors.softWhite,
-                borderColor: AppColors.ink,
-                icon: const Icon(Icons.sports_esports_rounded),
-                onPressed: () => context.push('/solo-arena'),
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => Container(
+          key: const Key('home-pet'),
+          height: _height(context, box.maxWidth),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.ink, width: 2),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PetStage(loadout: loadout),
+              // Practice matches work without friends, so the arena must be
+              // reachable even where the Friends tab is not available.
+              Positioned(
+                left: 10,
+                top: 10,
+                child: SceneButton(
+                  key: const Key('home-pet-arena'),
+                  label: tr('Đấu trường'),
+                  icon: Icons.sports_esports_rounded,
+                  onPressed: () => context.push('/solo-arena'),
+                ),
               ),
-            ),
-            Positioned(
-              right: 10,
-              bottom: 10,
-              child: StickerButton(
-                key: const Key('home-pet-wardrobe'),
-                label: tr('Thay đồ'),
-                minHeight: 48,
-                fontSize: 14,
-                surfaceColor: AppColors.softWhite,
-                borderColor: AppColors.ink,
-                icon: const Icon(Icons.checkroom_rounded),
-                onPressed: () => context.go('/pet-shop'),
+              Positioned(
+                right: 12,
+                bottom: 14,
+                child: SceneButton(
+                  key: const Key('home-pet-wardrobe'),
+                  label: tr('Thay đồ'),
+                  icon: Icons.checkroom_rounded,
+                  onPressed: () => context.go('/pet-shop'),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
 }
@@ -403,10 +453,12 @@ class _HomeGreeting extends StatelessWidget {
   const _HomeGreeting({
     required this.displayName,
     required this.compact,
+    required this.roomy,
   });
 
   final String? displayName;
   final bool compact;
+  final bool roomy;
 
   @override
   Widget build(BuildContext context) {
@@ -424,7 +476,11 @@ class _HomeGreeting extends StatelessWidget {
             style: TextStyle(
               color: AppColors.ink,
               fontFamily: 'Nunito',
-              fontSize: compact ? 17 : 22,
+              fontSize: compact
+                  ? 17
+                  : roomy
+                      ? 30
+                      : 22,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -434,8 +490,12 @@ class _HomeGreeting extends StatelessWidget {
           ExcludeSemantics(
             child: Icon(
               Icons.waving_hand_rounded,
-              color: const Color(0xFFFFA51F),
-              size: compact ? 20 : 25,
+              color: AppColors.orangeText,
+              size: compact
+                  ? 20
+                  : roomy
+                      ? 34
+                      : 25,
             ),
           ),
         ],
@@ -518,32 +578,67 @@ class _LightTheFlameButton extends StatelessWidget {
   const _LightTheFlameButton({
     required this.width,
     required this.compact,
+    required this.lit,
     required this.onPressed,
   });
 
   final double width;
   final bool compact;
+
+  /// Today is already in the streak: grey until the next day.
+  final bool lit;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
+    const litPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 4);
+    final done = tr('Đã thắp hôm nay');
     return SizedBox(
       key: const Key('home-light-the-flame-button'),
       width: width,
       height: compact ? 48 : 58,
-      child: StickerButton(
-        label: tr('Thắp lửa'),
-        onPressed: onPressed,
-        surfaceColor: AppColors.duoGreen,
-        textColor: Colors.white,
-        borderColor: AppColors.ink,
-        edgeColor: const Color(0xFF46A302),
-        showShadow: true,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        fontSize: compact ? 14 : 16,
-        radius: 999,
-        expand: true,
-      ),
+      child: lit
+          ? StickerButton(
+              semanticLabel: done,
+              surfaceColor: const Color(0xFFDEDBD3),
+              borderColor: const Color(0xFF8A857B),
+              edgeColor: const Color(0xFFBDB8AD),
+              showShadow: false,
+              padding: litPadding,
+              radius: 999,
+              expand: true,
+              // Not a label: those stay on one line, too long for a phone.
+              icon: SizedBox(
+                width: math.max(0, width - litPadding.horizontal),
+                child: Text(
+                  // On a phone it breaks as "Đã thắp / hôm nay", never
+                  // before the last word.
+                  done.replaceFirst(RegExp(r' (?=\S+$)'), '\u00a0'),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    color: const Color(0xFF4A4A4A),
+                    fontSize: compact ? 13 : 16,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            )
+          : StickerButton(
+              label: tr('Thắp lửa'),
+              onPressed: onPressed,
+              surfaceColor: AppColors.duoGreen,
+              borderColor: AppColors.ink,
+              edgeColor: const Color(0xFF46A302),
+              showShadow: true,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              fontSize: compact ? 14 : 16,
+              radius: 999,
+              expand: true,
+            ),
     );
   }
 }
@@ -561,27 +656,17 @@ class _BobbingFlameIcon extends StatefulWidget {
 }
 
 class _BobbingFlameIconState extends State<_BobbingFlameIcon>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 850),
-  );
+    with AmbientMotion {
+  static const _secondsUpAndDown = 1.7;
+  final _bob = ValueNotifier<double>(0);
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion) {
-      if (_controller.isAnimating) _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    }
-  }
+  void onAmbientTick(double seconds) =>
+      _bob.value = (_bob.value + seconds / _secondsUpAndDown) % 1;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _bob.dispose();
     super.dispose();
   }
 
@@ -589,25 +674,21 @@ class _BobbingFlameIconState extends State<_BobbingFlameIcon>
   Widget build(BuildContext context) {
     return Semantics(
       label: tr('Lửa chuỗi học'),
-      child: AnimatedBuilder(
-        animation: _controller,
-        child: Image.asset(
-          'assets/images/fluent_fire_3d.png',
-          width: widget.size,
-          height: widget.size,
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-        ),
-        builder: (context, child) {
-          if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
-            return child!;
-          }
-          final offset = 1.5 - (_controller.value * 3);
-          return Transform.translate(
-            offset: Offset(0, offset),
+      child: RepaintBoundary(
+        child: ValueListenableBuilder(
+          valueListenable: _bob,
+          child: Image.asset(
+            'assets/images/fluent_fire_3d.png',
+            width: widget.size,
+            height: widget.size,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+          ),
+          builder: (context, bob, child) => Transform.translate(
+            offset: Offset(0, 1.5 * math.cos(bob * 2 * math.pi)),
             child: child,
-          );
-        },
+          ),
+        ),
       ),
     );
   }

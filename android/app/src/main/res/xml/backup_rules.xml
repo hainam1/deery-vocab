@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Shared preferences hold the signed-in session: a copy
+     of it in a backup would open the account without a password. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

@@ -1,5 +1,5 @@
 // UC-SETT-01: profile, theme, PRO paywall, đăng xuất
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,21 +7,32 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_version.dart';
 import '../../../../core/i18n/app_language_provider.dart';
+import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/app_language_picker.dart';
+import '../../../../shared/widgets/ink_select.dart';
 import '../../../../core/entitlements/entitlement_provider.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
+import '../../../../shared/widgets/copy_username_button.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../../../../shared/widgets/top_notification.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../onboarding/domain/entities/language_country_option.dart';
 import '../../../language_profile/domain/entities/language_profile.dart';
 import '../../../language_profile/presentation/language_profile_provider.dart';
 import '../../../onboarding/application/onboarding_status_store.dart';
 import '../../../onboarding/presentation/providers/onboarding_status_provider.dart';
+import '../../../library/presentation/providers/library_sync_provider.dart';
+import '../../../admin/data/admin_data.dart';
 import '../providers/cloud_backup_consent_provider.dart';
 import '../providers/current_user_profile_provider.dart';
 import '../widgets/account_contact_section.dart';
+import '../widgets/device_notification_tiles.dart';
+import '../widgets/feedback_dialog.dart';
+import '../widgets/gift_code_dialog.dart';
+import '../widgets/photo_storage_tile.dart';
+import '../widgets/pro_plan_card.dart';
 import '../widgets/settings_dialog.dart';
 import '../widgets/settings_toggle.dart';
 import '../../../../core/i18n/tr.dart';
@@ -53,6 +64,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isUpdatingCloudBackup = false;
   bool _isBackfillingCloudBackup = false;
 
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) ref.read(entitlementProvider.notifier).refreshQuietly();
+    });
+  }
+
   Future<void> _editLanguageProfile(LanguageProfile? profile) async {
     final saved = await showDialog<bool>(
       context: context,
@@ -66,16 +85,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _openFeedback() async {
+    final sent = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const FeedbackDialog(),
+    );
+    if (sent == true && mounted) {
+      showTopNotification(
+        context,
+        SnackBar(
+          content: Text(tr('Đã gửi tới nhà phát hành. Cảm ơn bạn nhiều nhé!')),
+        ),
+      );
+    }
+  }
+
   Future<void> _changeCloudBackupConsent(bool enabled) async {
     if (enabled) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => SettingsDialog(
-          title: tr('Bật sao lưu đám mây?'),
+          title: tr('Bật đồng bộ ảnh?'),
           icon: Icons.cloud_upload_rounded,
           accentColor: AppColors.blue,
           content: Text(
-            tr('Ảnh và dữ liệu của các bài quét mới sẽ được tải lên vùng riêng tư trên Supabase. Bản trong máy vẫn dùng được khi mất mạng.\n\nBài đã lưu trước đó chỉ được tải lên khi bạn chọn “Sao lưu bài đã có”. Đồng ý này không cho phép dùng dữ liệu để huấn luyện AI trên thiết bị.'),
+            tr(photoSyncExplanation),
           ),
           actions: [
             SettingsDialogAction(
@@ -107,8 +142,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         SnackBar(
           content: Text(
             enabled
-                ? tr('Đã bật sao lưu. Bài cũ chỉ tải lên khi bạn chọn.')
-                : tr('Đã tắt tải lên. Dữ liệu cloud hiện có chưa bị xóa.'),
+                ? tr('Đã bật đồng bộ ảnh.')
+                : tr(
+                    'Đã tắt đồng bộ trên thiết bị này. Ảnh đã tải lên chưa bị xóa.'),
           ),
         ),
       );
@@ -119,7 +155,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       showTopNotification(
         context,
         SnackBar(
-          content: Text(tr('Không thể cập nhật sao lưu. Vui lòng thử lại.')),
+          content: Text(tr('Chưa đổi được đồng bộ ảnh. Vui lòng thử lại.')),
         ),
       );
     } finally {
@@ -200,7 +236,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         icon: Icons.logout_rounded,
         accentColor: AppColors.coral,
         content: Text(
-          tr('Bạn có chắc chắn muốn đăng xuất khỏi DeerVocab?'),
+          tr('Bạn có chắc chắn muốn đăng xuất khỏi Deery Vocab?'),
           style: const TextStyle(
             color: AppColors.mutedInk,
             fontSize: 15,
@@ -326,7 +362,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final languageProfile = languageState.profile;
     final libraryUserId = ref.watch(currentLibraryUserIdProvider);
     final cloudBackupConsent = ref.watch(cloudBackupConsentProvider);
-    const cloudBackupAvailable = !kIsWeb;
+    const cloudBackupAvailable = librarySyncEnabled;
     final cloudBackupEnabled = cloudBackupConsent.maybeWhen(
       data: (account) => account?.cloudBackupEnabled ?? false,
       orElse: () => false,
@@ -334,6 +370,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final cloudBackupLoading = cloudBackupConsent.isLoading;
     final cloudBackupError = cloudBackupConsent.hasError;
     final metadata = user?.userMetadata;
+    final accountEmail = user?.email ?? '';
+    final hasEmail = accountEmail.isNotEmpty;
     final databaseDisplayName = databaseProfile?.displayName.trim() ?? '';
     final metadataDisplayName =
         (metadata?['display_name'] as String?)?.trim() ?? '';
@@ -341,8 +379,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ? databaseDisplayName
         : metadataDisplayName.isNotEmpty
             ? metadataDisplayName
-            : (user?.email?.split('@').first ?? tr('Học viên'));
-    final email = user?.email ?? tr('Chưa liên kết email');
+            : hasEmail
+                ? accountEmail.split('@').first
+                : tr('Học viên');
+    final username = databaseProfile?.username ?? '';
+    final email = hasEmail ? accountEmail : tr('Chưa liên kết email');
 
     return GraphPaperScaffold(
       body: SafeArea(
@@ -360,26 +401,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Row(
                 children: [
                   // Back Button
-                  SizedBox.square(
-                    dimension: 48,
-                    child: StickerButton(
-                      semanticLabel: tr('Quay lại'),
-                      onPressed: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/home');
-                        }
-                      },
-                      surfaceColor: AppColors.yellow,
-                      borderColor: AppColors.ink,
-                      radius: 14,
-                      padding: EdgeInsets.zero,
-                      expand: true,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      fontSize: 22,
-                    ),
-                  ),
+                  const AppBackButton(),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
@@ -425,12 +447,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: Row(
                       children: [
                         // Avatar
-                        AppUserAvatar(
-                          key: const Key('settings-user-avatar'),
-                          avatarUrl: databaseProfile?.avatarUrl,
-                          size: 64,
-                          backgroundColor: AppColors.yellow,
-                          borderWidth: 2.2,
+                        Tooltip(
+                          message: tr('Đổi ảnh đại diện'),
+                          child: InkWell(
+                            key: const Key('settings-change-avatar'),
+                            customBorder: const CircleBorder(),
+                            onTap: () => context.push('/avatar'),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                AppUserAvatar(
+                                  key: const Key('settings-user-avatar'),
+                                  avatarUrl: databaseProfile?.avatarUrl,
+                                  size: 72,
+                                  backgroundColor: AppColors.yellow,
+                                  borderWidth: 2.2,
+                                ),
+                                Positioned(
+                                  right: -4,
+                                  bottom: -4,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.yellow,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                          color: AppColors.ink, width: 2),
+                                    ),
+                                    child: const Icon(
+                                      Icons.edit_rounded,
+                                      size: 14,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -483,7 +536,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   ],
                                 ],
                               ),
-                              const SizedBox(height: 4),
+                              if (username.isNotEmpty)
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'Username: @$username',
+                                        key: const Key('settings-username'),
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          color: AppColors.ink,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    CopyUsernameButton(
+                                      key: const Key('settings-copy-username'),
+                                      username: username,
+                                    ),
+                                  ],
+                                )
+                              else
+                                const SizedBox(height: 4),
                               Text(
                                 email,
                                 style: const TextStyle(
@@ -502,6 +576,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
 
                   const SizedBox(height: 16),
+
+                  if (user != null) ...[
+                    _buildSectionHeading(
+                      title: tr('Tài khoản'),
+                      accent: AppColors.coral,
+                    ),
+                    const SizedBox(height: 8),
+                    const AccountContactSection(),
+                    const SizedBox(height: 16),
+                  ],
+
+                  if (!entitlements.isLoading) ...[
+                    if (entitlements.isPro)
+                      ProActiveCard(until: entitlements.subscriptionEndDate!)
+                    else
+                      const ProPlanCard(),
+                    const SizedBox(height: 16),
+                  ],
 
                   // General Settings Section
                   _buildSectionHeading(
@@ -532,8 +624,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           icon: Icons.translate_rounded,
                           iconColor: AppColors.yellow,
                           title: tr('Ngôn ngữ giao diện'),
-                          subtitle: appLanguageSummary(
-                              ref.watch(appLanguageProvider)),
+                          subtitle: ref.watch(appLanguageProvider).nativeName,
                           onTap: () => showAppLanguagePicker(context),
                           trailing: const Icon(Icons.chevron_right_rounded),
                         ),
@@ -576,6 +667,55 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           indent: 56,
                           color: Color(0x241A1A1A),
                         ),
+                        DeviceNotificationTiles(iconBadge: _buildIconBadge),
+                        _buildSettingTile(
+                          icon: Icons.card_giftcard_rounded,
+                          iconColor: AppColors.pink,
+                          title: tr('Nhập mã quà'),
+                          subtitle: languageUserId == null
+                              ? tr('Đăng nhập để nhận quà')
+                              : tr('Nhận xu hoặc Deery Pro từ mã của bạn'),
+                          onTap: languageUserId == null
+                              ? null
+                              : () => openGiftCode(context, ref),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                        ),
+                        const Divider(
+                          height: 1,
+                          indent: 56,
+                          color: Color(0x241A1A1A),
+                        ),
+                        _buildSettingTile(
+                          icon: Icons.mail_rounded,
+                          iconColor: AppColors.coral,
+                          title: tr('Góp ý và báo lỗi'),
+                          subtitle: languageUserId == null
+                              ? tr('Đăng nhập để gửi cho nhà phát hành')
+                              : tr('Gửi thẳng tới nhà phát hành'),
+                          onTap: languageUserId == null ? null : _openFeedback,
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                        ),
+                        const Divider(
+                          height: 1,
+                          indent: 56,
+                          color: Color(0x241A1A1A),
+                        ),
+                        if (ref.watch(isAdminProvider).valueOrNull ??
+                            false) ...[
+                          _buildSettingTile(
+                            icon: Icons.space_dashboard_rounded,
+                            iconColor: AppColors.yellow,
+                            title: tr('Trang quản trị'),
+                            subtitle: tr('Số liệu, người dùng, mã quà'),
+                            onTap: () => context.go('/admin'),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                          ),
+                          const Divider(
+                            height: 1,
+                            indent: 56,
+                            color: Color(0x241A1A1A),
+                          ),
+                        ],
                         _buildSettingTile(
                           icon: Icons.info_outline_rounded,
                           iconColor: AppColors.lime,
@@ -587,7 +727,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
 
                   const SizedBox(height: 16),
-
                   _buildSectionHeading(
                     title: tr('Dữ liệu và quyền riêng tư'),
                     accent: AppColors.mint,
@@ -657,7 +796,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        tr('Sao lưu đám mây'),
+                                        tr('Đồng bộ ảnh'),
                                         style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w900,
@@ -668,17 +807,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       Text(
                                         !cloudBackupAvailable
                                             ? tr(
-                                                'Web đang lưu cục bộ; đồng bộ cloud chưa được bật')
+                                                'Bản này chỉ lưu ảnh trên thiết bị')
                                             : libraryUserId == null
-                                                ? tr('Đăng nhập để bật sao lưu')
+                                                ? tr('Đăng nhập để đồng bộ ảnh')
                                                 : cloudBackupError
                                                     ? tr(
                                                         'Không đọc được trạng thái trên máy')
                                                     : cloudBackupEnabled
                                                         ? tr(
-                                                            'Bài mới tự sao lưu; bài cũ chỉ khi bạn chọn')
+                                                            'Ảnh hiện trên mọi thiết bị bạn đăng nhập')
                                                         : tr(
-                                                            'Chỉ lưu trên thiết bị'),
+                                                            'Ảnh chỉ lưu trên thiết bị này'),
                                         style: const TextStyle(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w700,
@@ -692,7 +831,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 SettingsToggle(
                                   key: const Key('cloud-backup-switch'),
                                   value: cloudBackupEnabled,
-                                  semanticLabel: tr('Sao lưu đám mây'),
+                                  semanticLabel: tr('Đồng bộ ảnh'),
                                   onChanged: !cloudBackupAvailable ||
                                           libraryUserId == null ||
                                           cloudBackupLoading ||
@@ -720,7 +859,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 10,
                               ),
                               title: Text(
-                                tr('Sao lưu bài đã có'),
+                                tr('Đồng bộ lại ảnh cũ'),
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
@@ -728,7 +867,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ),
                               ),
                               subtitle: Text(
-                                tr('Chỉ sao lưu bài đủ ảnh sau khi bạn xác nhận'),
+                                tr('Dùng khi thiết bị khác còn thiếu ảnh'),
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -749,6 +888,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               onTap: _isBackfillingCloudBackup
                                   ? null
                                   : _backfillExistingPhotoNotes,
+                            ),
+                          if (libraryUserId != null)
+                            PhotoStorageTile(
+                              syncEnabled:
+                                  cloudBackupAvailable && cloudBackupEnabled,
+                              leading: _buildIconBadge(
+                                icon: Icons.sd_storage_outlined,
+                                color: AppColors.yellow,
+                              ),
                             ),
                           if (cloudBackupError)
                             Align(
@@ -776,18 +924,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
 
                   const SizedBox(height: 16),
-
-                  // Account Actions Section
-                  _buildSectionHeading(
-                    title: tr('Tài khoản'),
-                    accent: AppColors.coral,
-                  ),
-                  const SizedBox(height: 8),
-
-                  if (user != null) ...[
-                    const AccountContactSection(),
-                    const SizedBox(height: 16),
-                  ],
 
                   // Logout Button
                   Container(
@@ -852,7 +988,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w900,
-                                    color: AppColors.coral,
+                                    color: AppColors.redText,
                                   ),
                                 ),
                               ),
@@ -885,7 +1021,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         surfaceColor: _isResettingOnboarding
                             ? AppColors.mutedInk
                             : AppColors.coral,
-                        textColor: Colors.white,
                         borderColor: AppColors.ink,
                         radius: 16,
                         padding: const EdgeInsets.symmetric(
@@ -1088,11 +1223,6 @@ class _LanguageProfileDialogState
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(languageProfileProvider);
-    final languageItems = <DropdownMenuItem<String>>[
-      DropdownMenuItem(value: 'vi', child: Text(tr('Tiếng Việt'))),
-      DropdownMenuItem(value: 'en', child: Text(tr('Tiếng Anh'))),
-    ];
-
     return SettingsDialog(
       title: tr('Ngôn ngữ giao tiếp và học'),
       icon: Icons.translate_rounded,
@@ -1104,17 +1234,14 @@ class _LanguageProfileDialogState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              tr('Ngôn ngữ giao tiếp được dùng khi nhắn tin và góp ý bản dịch. Ngôn ngữ muốn học được dùng cho bản dịch và bài luyện tập.'),
+              tr('Khi quét ảnh, từ vựng hiện bằng ngôn ngữ muốn học kèm nghĩa tiếng Việt.'),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: const Key('settings-native-language-field'),
-              isExpanded: true,
-              initialValue: _nativeLanguageCode,
-              decoration: settingsInputDecoration(
-                label: tr('Ngôn ngữ giao tiếp'),
-              ),
-              items: languageItems,
+            InkSelectField<String>(
+              fieldKey: const Key('settings-native-language-field'),
+              label: tr('Ngôn ngữ giao tiếp'),
+              options: languageOptions(nativeLanguageCodes),
+              value: _nativeLanguageCode,
               onChanged: state.isSaving
                   ? null
                   : (value) => setState(() {
@@ -1122,15 +1249,12 @@ class _LanguageProfileDialogState
                         _validationError = null;
                       }),
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: const Key('settings-learning-language-field'),
-              isExpanded: true,
-              initialValue: _learningLanguageCode,
-              decoration: settingsInputDecoration(
-                label: tr('Ngôn ngữ muốn học'),
-              ),
-              items: languageItems,
+            const SizedBox(height: 14),
+            InkSelectField<String>(
+              fieldKey: const Key('settings-learning-language-field'),
+              label: tr('Ngôn ngữ muốn học'),
+              options: languageOptions({'vi', ...learningLanguageCodes}),
+              value: _learningLanguageCode,
               onChanged: state.isSaving
                   ? null
                   : (value) => setState(() {
@@ -1138,29 +1262,18 @@ class _LanguageProfileDialogState
                         _validationError = null;
                       }),
             ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: const Key('settings-proficiency-level-field'),
-              isExpanded: true,
-              initialValue: _proficiencyLevel,
-              decoration: settingsInputDecoration(
-                label: tr('Trình độ hiện tại'),
-              ),
-              items: supportedProficiencyLevels
-                  .map(
-                    (level) => DropdownMenuItem(
-                      value: level,
-                      child: Text(proficiencyLabel(level)),
-                    ),
-                  )
-                  .toList(growable: false),
+            const SizedBox(height: 14),
+            InkSelectField<String>(
+              fieldKey: const Key('settings-proficiency-level-field'),
+              label: tr('Trình độ hiện tại'),
+              options: [
+                for (final level in supportedProficiencyLevels)
+                  InkOption(value: level, label: proficiencyLabel(level)),
+              ],
+              value: _proficiencyLevel,
               onChanged: state.isSaving
                   ? null
-                  : (value) {
-                      if (value != null) {
-                        setState(() => _proficiencyLevel = value);
-                      }
-                    },
+                  : (value) => setState(() => _proficiencyLevel = value),
             ),
             if (_validationError != null || state.errorMessage != null) ...[
               const SizedBox(height: 12),

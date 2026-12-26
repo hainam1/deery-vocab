@@ -19,7 +19,7 @@ class SocialAuthButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isGoogle = provider == SocialProvider.google;
 
-    final bgColor = isGoogle ? Colors.white : const Color(0xFF1877F2);
+    final bgColor = isGoogle ? Colors.white : const Color(0xFF0866FF);
     final textColor = isGoogle ? AppColors.ink : Colors.white;
     final text =
         isGoogle ? tr('Đăng nhập bằng Google') : tr('Đăng nhập bằng Facebook');
@@ -103,7 +103,7 @@ class _FacebookIcon extends StatelessWidget {
       ),
       child: const Icon(
         Icons.facebook,
-        color: Color(0xFF1877F2),
+        color: Color(0xFF0866FF),
         size: 28,
       ),
     );

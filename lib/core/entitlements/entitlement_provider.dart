@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -125,6 +126,10 @@ class EntitlementNotifier extends StateNotifier<AppEntitlements> {
 
   Future<void> refresh() => _load(_currentUserId);
 
+  /// Looks again without locking anything meanwhile: days of Pro can be given
+  /// while the app is open. Without an answer the known plan stays.
+  Future<void> refreshQuietly() => _load(_currentUserId, quietly: true);
+
   void _handleAuthUser(String? userId) {
     if (userId == _currentUserId) return;
     _currentUserId = userId;
@@ -137,20 +142,21 @@ class EntitlementNotifier extends StateNotifier<AppEntitlements> {
     state = AppEntitlements.failed(error);
   }
 
-  Future<void> _load(String? userId) async {
+  Future<void> _load(String? userId, {bool quietly = false}) async {
     final loadVersion = ++_loadVersion;
     if (userId == null) {
       if (!_disposed) state = AppEntitlements.free;
       return;
     }
 
-    state = AppEntitlements.loading;
+    final keepsPlan = quietly && !state.isLoading && !state.hasError;
+    if (!keepsPlan) state = AppEntitlements.loading;
     try {
       final subscription = await _loadActiveSubscription(userId);
       if (_disposed || loadVersion != _loadVersion) return;
       state = _resolve(subscription, _now().toUtc());
     } catch (error) {
-      if (_disposed || loadVersion != _loadVersion) return;
+      if (_disposed || loadVersion != _loadVersion || keepsPlan) return;
       state = AppEntitlements.failed(error);
     }
   }
@@ -183,7 +189,7 @@ final entitlementProvider =
     StateNotifierProvider<EntitlementNotifier, AppEntitlements>((ref) {
   DateTime now() => DateTime.now().toUtc();
 
-  return EntitlementNotifier(
+  final notifier = EntitlementNotifier(
     initialUserId: SupabaseService.auth.currentUser?.id,
     authUserIds: SupabaseService.auth.onAuthStateChange.map(
       (authState) => authState.session?.user.id,
@@ -195,4 +201,7 @@ final entitlementProvider =
     ),
     now: now,
   );
+  final lifecycle = AppLifecycleListener(onResume: notifier.refreshQuietly);
+  ref.onDispose(lifecycle.dispose);
+  return notifier;
 });

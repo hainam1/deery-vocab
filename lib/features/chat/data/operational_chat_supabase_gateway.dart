@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/social_backend.dart';
 import '../domain/operational_chat.dart';
 
 export '../domain/operational_chat.dart' show ChatRemoteSignal;
@@ -12,7 +13,6 @@ export '../domain/operational_chat.dart' show ChatRemoteSignal;
 /// client's mutable auth headers: an in-flight A request must not become B's.
 /// Runtime must dispose/recreate this gateway on token refresh/account change.
 final class OperationalChatSupabaseGateway implements OperationalChatGateway {
-  static const stagingRef = 'nxteaznowkfennxpqjmt';
   static const _messageColumns =
       'id,conversation_id,sender_id,raw_text,source_language_code,'
       'client_generated_id,client_created_at,sent_at,deleted_at,moderation_state,'
@@ -23,6 +23,7 @@ final class OperationalChatSupabaseGateway implements OperationalChatGateway {
       'id,kind,participant_low,participant_high,learning_group_id,'
       'last_message_at';
   static const _socialKind = 'social';
+  static const _newMessagePage = 100;
   static const _translationColumns =
       'id,message_id,target_language_code,translated_text,provider,model,'
       'prompt_version,translator_version,status,attempt_count,next_attempt_at,'
@@ -37,26 +38,27 @@ final class OperationalChatSupabaseGateway implements OperationalChatGateway {
       'tag_type,normalized_source,annotator_role,status,created_at,'
       'chat_operational_messages!inner(conversation_id)';
 
-  factory OperationalChatSupabaseGateway.staging({
+  factory OperationalChatSupabaseGateway.connect({
     required ChatOwner owner,
     required Session session,
     required String publishableKey,
     required bool Function() isCurrentSession,
+    SocialBackend backend = SocialBackend.staging,
     Duration requestTimeout = const Duration(seconds: 12),
     http.Client? httpClient,
     RealtimeClientOptions realtimeOptions = const RealtimeClientOptions(),
     Future<Uint8List> Function(String relativePath)? loadLocalMedia,
   }) {
-    if (owner.projectRef != stagingRef ||
+    if (owner.projectRef != backend.projectRef ||
         session.user.id != owner.userId ||
         session.accessToken.isEmpty ||
         publishableKey.isEmpty ||
         requestTimeout <= Duration.zero) {
-      throw const FormatException('Invalid Staging chat session.');
+      throw const FormatException('Invalid chat session.');
     }
     final token = session.accessToken;
     final client = SupabaseClient(
-      'https://$stagingRef.supabase.co',
+      backend.url,
       publishableKey,
       accessToken: () async => token,
       headers: {'Authorization': 'Bearer $token'},
@@ -572,6 +574,66 @@ final class OperationalChatSupabaseGateway implements OperationalChatGateway {
     return result;
   }
 
+  @override
+  Future<List<OperationalChatMessage>> fetchNewMessages(
+      String conversationId, DateTime? after) async {
+    validateChatUuid(conversationId);
+    final result = <OperationalChatMessage>[];
+    final ids = <String>{};
+    var from = after?.toUtc();
+    for (var page = 0; page < 1000; page++) {
+      final rows = await _request(() {
+        var query = _client
+            .from('chat_operational_messages')
+            .select(_messageColumns)
+            .eq('conversation_id', conversationId)
+            .isFilter('deleted_at', null)
+            .eq('moderation_state', 'visible');
+        final start = from;
+        if (start != null) {
+          query = query.gte('sent_at', start.toIso8601String());
+        }
+        return query
+            .order('sent_at', ascending: true)
+            .order('id', ascending: true)
+            .limit(_newMessagePage);
+      });
+      final fresh = rows
+          .map(OperationalChatMessage.fromRemote)
+          .where((m) => ids.add(m.id))
+          .toList();
+      if (fresh.any((m) => m.conversationId != conversationId)) {
+        throw const FormatException('Message outside requested chat.');
+      }
+      result.addAll(fresh);
+      if (rows.length < _newMessagePage || fresh.isEmpty) return result;
+      from = fresh.last.sentAt;
+    }
+    throw const ChatRelayException(ChatRelayFailureKind.retryable);
+  }
+
+  @override
+  Future<Map<String, DateTime>> fetchReadPositions() async {
+    final rows = await _request(() => _client
+        .from('chat_read_positions')
+        .select('conversation_id,last_read_at')
+        .eq('user_id', owner.userId));
+    return {
+      for (final row in rows)
+        row['conversation_id'] as String:
+            _conversationTime(row['last_read_at'])!
+    };
+  }
+
+  @override
+  Future<void> markRead(String conversationId, DateTime readAt) {
+    validateChatUuid(conversationId);
+    return _request(() => _client.rpc('mark_chat_read', params: {
+          'p_conversation_id': conversationId,
+          'p_read_at': readAt.toUtc().toIso8601String(),
+        }));
+  }
+
   /// Merge-only paged pull. C4F must apply raw history before these rows.
   @override
   Future<List<OperationalChatTranslation>> fetchTranslations(
@@ -869,6 +931,7 @@ final class OperationalChatSupabaseGateway implements OperationalChatGateway {
         'chat_translations',
         'chat_corrections',
         'chat_slang_annotations',
+        'chat_read_positions',
         'learning_groups',
         'learning_group_members'
       ]) {
@@ -876,16 +939,59 @@ final class OperationalChatSupabaseGateway implements OperationalChatGateway {
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: table,
-            callback: (_) => _emit(ChatRemoteSignal.changed, generation));
+            callback: (change) {
+              final signal = _signalFor(change);
+              if (signal != null) _emit(signal, generation);
+            });
       }
-      channel.subscribe((status, _) => _emit(
-          status == RealtimeSubscribeStatus.subscribed
-              ? ChatRemoteSignal.connected
-              : ChatRemoteSignal.disconnected,
-          generation));
+      channel.subscribe((status, _) {
+        final joined = status == RealtimeSubscribeStatus.subscribed;
+        // What happened in between was not announced.
+        if (joined) _announced.clear();
+        _emit(
+            joined ? ChatRemoteSignal.connected : ChatRemoteSignal.disconnected,
+            generation);
+      });
     }).catchError((Object _) {
       _emit(ChatRemoteSignal.disconnected, generation);
     });
+  }
+
+  /// The last message time of each conversation, as Realtime announced it.
+  final _announced = <String, Object?>{};
+
+  /// Null for a change that nothing on the screen depends on.
+  ChatRemoteSignal? _signalFor(PostgresChangePayload change) {
+    final row = change.newRecord;
+    final inserted = change.eventType == PostgresChangeEvent.insert;
+    final updated = change.eventType == PostgresChangeEvent.update;
+    switch (change.table) {
+      case 'chat_operational_messages':
+        final id = row['conversation_id'];
+        if (inserted && id is String) return ChatRemoteSignal.newMessage(id);
+      case 'chat_conversations':
+        final id = row['id'];
+        if (!updated || id is! String) break;
+        // Every message also moves its conversation to the top of the list. Only
+        // an update that leaves the time alone is about the title or status.
+        final at = row['last_message_at'];
+        final moved = _announced.containsKey(id) && _announced[id] != at;
+        _announced[id] = at;
+        return moved ? ChatRemoteSignal.newMessage(id) : ChatRemoteSignal.inbox;
+      case 'chat_read_positions':
+        final id = row['conversation_id'];
+        final at = DateTime.tryParse('${row['last_read_at']}');
+        return id is String && at != null
+            ? ChatRemoteSignal.read(id, at)
+            : null;
+      case 'chat_translations':
+        // Every message also queues its translation.
+        return switch (row['status']) {
+          'queued' || 'processing' => null,
+          _ => ChatRemoteSignal.translated,
+        };
+    }
+    return ChatRemoteSignal.changed;
   }
 
   void _emit(ChatRemoteSignal signal, int generation) {

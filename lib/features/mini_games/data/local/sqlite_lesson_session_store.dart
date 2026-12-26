@@ -335,44 +335,38 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
     });
   }
 
-  /// Adopt the two-game rule for unfinished daily or opted-in replay snapshots,
-  /// preserving photo sources, attempt history and in-progress matching drafts.
-  Future<LessonSession> enableTwoGameSequence(LessonSession session,
+  /// Moves an unfinished lesson from before game sequences (version 1) to the
+  /// photo by photo flow. Photos, attempts, the open question and its draft
+  /// stay. Words that were filled in correctly stay mastered; words that were
+  /// only matched are asked again.
+  Future<LessonSession> adoptGameSequence(LessonSession session,
       {bool includeReview = false}) async {
-    if (session.requiresBothGames ||
+    if (session.usesGameSequence ||
         (!includeReview && session.mode != LessonSessionMode.daily) ||
-        {
-          LessonSessionStatus.completed,
-          LessonSessionStatus.abandoned,
-          LessonSessionStatus.expired
-        }.contains(session.status)) {
+        _isClosed(session)) {
       return session;
     }
     return _database.transaction((transaction) async {
       await LibraryDatabaseSchema.ensureLessonGameSequenceColumn(transaction);
       final current = (await _getSession(transaction,
           userId: session.userId, sessionId: session.id))!;
-      if (current.requiresBothGames ||
-          {
-            LessonSessionStatus.completed,
-            LessonSessionStatus.abandoned,
-            LessonSessionStatus.expired
-          }.contains(current.status)) {
-        return current;
-      }
-      final question = current.currentQuestionJson;
-      final retainDraft = question != null &&
-          (jsonDecode(question) as Map)['type'] == 'photo_order_quiz';
+      if (current.usesGameSequence || _isClosed(current)) return current;
+      final filled = {
+        for (final attempt in current.mastery.attempts.values)
+          if (attempt.gameType == LessonGameType.photoLetterFill)
+            for (final verdict in attempt.verdicts)
+              if (verdict.isCorrect) verdict.itemId,
+      }.intersection(current.mastery.masteredItemIds);
       await transaction.update(
           'lesson_sessions',
           {
             'game_sequence_version': 2,
-            'completed_items': 0,
-            'pending_queue_json':
-                jsonEncode(current.items.map((item) => item.id).toList()),
-            'mastered_item_ids_json': '[]',
-            'current_question_json': retainDraft ? question : null,
-            'draft_json': retainDraft ? current.draftJson : null,
+            'completed_items': filled.length,
+            'pending_queue_json': jsonEncode([
+              for (final item in current.items)
+                if (!filled.contains(item.id)) item.id,
+            ]),
+            'mastered_item_ids_json': jsonEncode(filled.toList()..sort()),
           },
           where: 'id = ? AND user_id = ?',
           whereArgs: [current.id, current.userId]);
@@ -380,6 +374,12 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
           userId: current.userId, sessionId: current.id))!;
     });
   }
+
+  static bool _isClosed(LessonSession session) => {
+        LessonSessionStatus.completed,
+        LessonSessionStatus.abandoned,
+        LessonSessionStatus.expired,
+      }.contains(session.status);
 
   Future<PersistedLessonAttemptResult> applyAttempt({
     required String userId,
@@ -403,7 +403,7 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
       }
 
       final application = applyLessonAttempt(session.mastery, attempt,
-          requireBothGames: session.requiresBothGames);
+          allOrNothing: session.usesGameSequence);
       if (application.isReplay) {
         return PersistedLessonAttemptResult(
           session: session,
@@ -843,7 +843,7 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
         attempts: decodedAttempts,
       ),
       currentQuestionJson: row['current_question_json'] as String?,
-      twoGameSequence: row['game_sequence_version'] == 2,
+      usesGameSequence: row['game_sequence_version'] == 2,
       draftJson: row['draft_json'] as String?,
       sourceRevisionHash: row['source_revision_hash']! as String,
       ruleVersion: row['rule_version']! as String,
@@ -980,7 +980,7 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
         'draft_json': session.draftJson,
         'source_revision_hash': session.sourceRevisionHash,
         'rule_version': session.ruleVersion,
-        'game_sequence_version': session.requiresBothGames ? 2 : 1,
+        'game_sequence_version': session.usesGameSequence ? 2 : 1,
         'normalizer_version': session.normalizerVersion,
         'reward_eligible': session.rewardEligible ? 1 : 0,
         'starts_at': session.startsAt.toIso8601String(),

@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../../../core/utils/word_reading.dart';
+import '../../application/library_album_sync.dart';
 import '../../domain/entities/domain_validation.dart';
 import '../../domain/library_domain.dart';
 import 'library_sqlite_codec.dart';
@@ -28,6 +31,7 @@ final class SqliteLibraryStore
         SyncRepository,
         LibrarySyncSource,
         LibraryCloudPullStore,
+        LibraryAlbumMergeStore,
         PhotoNoteDeletionRepository,
         TrainingRepository,
         ConsentRepository {
@@ -67,6 +71,18 @@ final class SqliteLibraryStore
       }
     }
     return paths;
+  }
+
+  /// Pictures the cloud can give back, so they may be absent from this device.
+  /// Only the display file is downloadable; a separate original or model input
+  /// stays device-only and is therefore not listed.
+  Future<Set<String>> listCloudBackedMediaPaths() async {
+    final rows = await _database.query(
+      'media_assets',
+      columns: const ['display_relative_path'],
+      where: 'remote_display_path IS NOT NULL',
+    );
+    return {for (final row in rows) row['display_relative_path']! as String};
   }
 
   /// Fail-closes on-device training when any persisted rendition for a media
@@ -332,6 +348,65 @@ final class SqliteLibraryStore
   }
 
   @override
+  Future<List<PhotoWord>> getPhotoWords({required String userId}) async {
+    userId = requireUuid(userId, 'userId');
+    final rows = await _database.rawQuery('''
+      SELECT p.id AS photo_note_id, d.word_raw, d.example_en, d.phonetic,
+        d.meaning_vi, d.part_of_speech, a.corrected_word, a.corrected_phonetic,
+        a.corrected_meaning_vi
+      FROM photo_notes p
+      JOIN media_assets m ON m.id = p.media_asset_id AND m.user_id = p.user_id
+      JOIN scan_runs s ON s.id = p.primary_scan_run_id AND s.user_id = p.user_id
+      JOIN vocab_detections d ON d.scan_run_id = s.id
+      LEFT JOIN vocab_annotations a ON a.id = (
+        SELECT latest.id FROM vocab_annotations latest
+        WHERE latest.detection_id = d.id AND latest.user_id = p.user_id
+          AND latest.deleted_at IS NULL
+        ORDER BY latest.revision DESC
+        LIMIT 1
+      )
+      WHERE p.user_id = ? AND p.deleted_at IS NULL
+      ORDER BY COALESCE(m.captured_at, p.created_at) DESC, p.id,
+        d.display_order, d.id
+    ''', [userId]);
+    return [
+      for (final row in rows)
+        (
+          photoNoteId: row['photo_note_id']! as String,
+          wordRaw: row['word_raw']! as String,
+          exampleEn: row['example_en'] as String?,
+          phonetic: row['phonetic'] as String?,
+          meaningVi: row['meaning_vi'] as String?,
+          partOfSpeech: row['part_of_speech'] as String?,
+          correctedWord: row['corrected_word'] as String?,
+          correctedPhonetic: row['corrected_phonetic'] as String?,
+          correctedMeaningVi: row['corrected_meaning_vi'] as String?,
+        ),
+    ];
+  }
+
+  @override
+  Future<Map<String, Map<String, String>>> getScannedTopics({
+    required String userId,
+  }) async {
+    userId = requireUuid(userId, 'userId');
+    // The answer of the scan is kept and synced as it came, so the topics need
+    // no column of their own.
+    final rows = await _database.rawQuery('''
+      SELECT p.id AS photo_note_id, s.raw_response_json
+      FROM photo_notes p
+      JOIN scan_runs s ON s.id = p.primary_scan_run_id AND s.user_id = p.user_id
+      WHERE p.user_id = ? AND p.deleted_at IS NULL
+        AND s.raw_response_json LIKE '%"topic"%'
+    ''', [userId]);
+    return {
+      for (final row in rows)
+        row['photo_note_id']! as String:
+            _readScannedTopics(row['raw_response_json']! as String),
+    };
+  }
+
+  @override
   Future<List<LocalVocabularyMatch>> lookupLocalVocabulary({
     required String userId,
     required String query,
@@ -389,7 +464,7 @@ final class SqliteLibraryStore
       )
       SELECT
         word,
-        phonetic,
+        MAX(matches.phonetic) AS phonetic,
         meaning_vi,
         part_of_speech,
         example_en,
@@ -398,7 +473,13 @@ final class SqliteLibraryStore
         COUNT(DISTINCT photo_note_id) AS occurrence_count,
         MAX(updated_at) AS last_seen_at
       FROM matches
-      GROUP BY word, phonetic, meaning_vi, part_of_speech, example_en, example_vi
+      GROUP BY word,
+        -- Older photos have the same reading without the plural.
+        CASE WHEN instr(matches.phonetic, '$readingPluralMark') > 0
+          THEN substr(matches.phonetic, 1,
+            instr(matches.phonetic, '$readingPluralMark') - 1)
+          ELSE matches.phonetic END,
+        meaning_vi, part_of_speech, example_en, example_vi
       ORDER BY corrected DESC, last_seen_at DESC, word COLLATE NOCASE
       LIMIT ?
     ''', [userId, normalizedQuery, limit]);
@@ -1757,6 +1838,108 @@ final class SqliteLibraryStore
       }
     });
     _notify({'album:$userId', 'photo:$userId', 'sync:$userId'});
+  }
+
+  @override
+  Future<LibraryAlbumState> mergeAlbumState({
+    required String userId,
+    required LibraryAlbumState cloud,
+  }) async {
+    userId = requireUuid(userId, 'userId');
+    var changed = false;
+    final newer = await _database.transaction((transaction) async {
+      final albums = {
+        for (final row in await transaction
+            .query('albums', where: 'user_id = ?', whereArgs: [userId]))
+          row['id']! as String: LibrarySqliteCodec.albumFromMap(row),
+      };
+      for (final album in cloud.albums) {
+        final local = albums[album.id];
+        if (local != null && !album.updatedAt.isAfter(local.updatedAt)) {
+          if (!local.updatedAt.isAfter(album.updatedAt)) {
+            albums.remove(album.id);
+          }
+          continue;
+        }
+        await _upsert(transaction, 'albums',
+            LibrarySqliteCodec.albumToMap(album), const ['id']);
+        albums.remove(album.id);
+        changed = true;
+      }
+
+      // Only photos the server already has can be placed in an album there.
+      final memberships = {
+        for (final row in await transaction.rawQuery('''
+          SELECT apn.* FROM album_photo_notes apn
+          JOIN albums a ON a.id = apn.album_id
+          JOIN photo_notes p ON p.id = apn.photo_note_id
+          WHERE a.user_id = ? AND p.user_id = ? AND p.sync_status = 'synced'
+            AND NOT EXISTS (
+              SELECT 1 FROM sync_tombstones t
+              WHERE t.user_id = p.user_id AND t.entity_type = 'photo_note'
+                AND t.entity_id = p.id
+            )
+        ''', [userId, userId]))
+          (row['album_id']! as String, row['photo_note_id']! as String):
+              LibrarySqliteCodec.albumPhotoNoteFromMap(row),
+      };
+      for (final item in cloud.memberships) {
+        final key = (item.albumId, item.photoNoteId);
+        final local = memberships[key];
+        if (local != null && !_changedAt(item).isAfter(_changedAt(local))) {
+          if (!_changedAt(local).isAfter(_changedAt(item))) {
+            memberships.remove(key);
+          }
+          continue;
+        }
+        if (local == null) {
+          final known = await transaction.rawQuery('''
+            SELECT 1 FROM photo_notes p, albums a
+            WHERE p.id = ? AND p.user_id = ? AND p.sync_status = 'synced'
+              AND a.id = ? AND a.user_id = ?
+          ''', [item.photoNoteId, userId, item.albumId, userId]);
+          if (known.isEmpty) continue;
+        }
+        await _upsert(
+          transaction,
+          'album_photo_notes',
+          {
+            ...LibrarySqliteCodec.albumPhotoNoteToMap(item),
+            'operation_id': _nextId(),
+          },
+          const ['album_id', 'photo_note_id'],
+        );
+        memberships.remove(key);
+        changed = true;
+      }
+      return (
+        albums: albums.values.toList(growable: false),
+        memberships: memberships.values.toList(growable: false),
+      );
+    });
+    if (changed) _notify({'album:$userId', 'photo:$userId'});
+    return newer;
+  }
+
+  static DateTime _changedAt(AlbumPhotoNote item) =>
+      item.removedAt ?? item.addedAt;
+
+  /// The synced picture shown at [relativePath], when this device syncs.
+  Future<MediaAsset?> findSyncedMediaAsset({
+    required String userId,
+    required String relativePath,
+  }) async {
+    userId = requireUuid(userId, 'userId');
+    final rows = await _database.rawQuery('''
+      SELECT m.* FROM media_assets m
+      JOIN local_accounts a ON a.user_id = m.user_id
+      WHERE m.user_id = ? AND m.display_relative_path = ?
+        AND m.remote_display_path IS NOT NULL AND a.cloud_backup_enabled = 1
+      LIMIT 1
+    ''', [userId, relativePath]);
+    return rows.isEmpty
+        ? null
+        : LibrarySqliteCodec.mediaAssetFromMap(rows.single);
   }
 
   @override
@@ -3156,6 +3339,14 @@ final class SqliteLibraryStore
       throw StateError('$table cannot change owner or creation timestamp');
     }
   }
+
+  static Map<String, String> _readScannedTopics(String response) => {
+        if (jsonDecode(response) case {'words': final List<Object?> words})
+          for (final item in words)
+            if (item
+                case {'word': final String word, 'topic': final String topic})
+              word.trim(): topic,
+      };
 
   static String _placeholders(int count) => List.filled(count, '?').join(', ');
 

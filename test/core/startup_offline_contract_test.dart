@@ -26,6 +26,7 @@ void main() {
     expect(routerSource, isNot(contains('redirect: (context, state) async')));
     expect(routerSource, contains('Unknown intentionally fails open'));
     expect(syncProviderSource, contains("'LIBRARY_SYNC_ENABLED'"));
-    expect(syncProviderSource, contains('defaultValue: false'));
+    // On in every build; the account's own choice decides what is uploaded.
+    expect(syncProviderSource, contains('defaultValue: true'));
   });
 }

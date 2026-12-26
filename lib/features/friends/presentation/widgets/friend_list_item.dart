@@ -56,7 +56,8 @@ class FriendListItem extends StatelessWidget {
                   '#$rank',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: rank == 1 ? AppColors.duoOrange : AppColors.mutedInk,
+                    color:
+                        rank == 1 ? AppColors.orangeText : AppColors.mutedInk,
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
                   ),
@@ -150,10 +151,10 @@ class FriendListItem extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.softWhite,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFF3C2A21), width: 2.2),
+              border: Border.all(color: AppColors.ink, width: 2.2),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0xFF3C2A21),
+                  color: AppColors.ink,
                   offset: Offset(0, 4),
                 ),
               ],
@@ -213,7 +214,7 @@ class _FriendCardAction extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           boxShadow: const [
             BoxShadow(
-              color: Color(0xFF3C2A21),
+              color: AppColors.ink,
               offset: Offset(0, 3),
             ),
           ],
@@ -232,14 +233,7 @@ class _FriendCardAction extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF3C2A21),
-                  side: const BorderSide(
-                    color: Color(0xFF3C2A21),
-                    width: 2,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  foregroundColor: AppColors.ink,
                   textStyle: const TextStyle(fontSize: 10),
                 ),
               )
@@ -251,14 +245,7 @@ class _FriendCardAction extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   backgroundColor: fillColor,
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(
-                    color: Color(0xFF3C2A21),
-                    width: 2,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  foregroundColor: AppColors.ink,
                   textStyle: const TextStyle(fontSize: 10),
                 ),
               ),

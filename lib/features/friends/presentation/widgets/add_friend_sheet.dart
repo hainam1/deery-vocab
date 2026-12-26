@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
+import '../../../../shared/widgets/copy_username_button.dart';
+import '../../../../shared/widgets/ink_card.dart';
+import '../../../../shared/widgets/sticker_button.dart';
+import '../../../settings/presentation/providers/current_user_profile_provider.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../providers/friends_provider.dart';
 import '../../../../core/i18n/tr.dart';
@@ -71,7 +75,11 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
     final notifier = ref.read(friendsSearchProvider(widget.owner).notifier);
     final result = state.result;
     final isSearching = state.phase == FriendSearchPhase.searching;
+    final mustChoose = result == null && state.matches.length > 1;
+    final myUsername =
+        ref.watch(currentUserProfileProvider).valueOrNull?.username ?? '';
     final canSubmit = state.ready &&
+        !mustChoose &&
         !state.isSending &&
         !isSearching &&
         state.validationMessage == null &&
@@ -143,7 +151,7 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
               ),
               const SizedBox(height: 14),
               Text(
-                tr('Nhập username của bạn bè để kết nối học chung nhé!'),
+                tr('Nhập tên hoặc username của bạn bè để kết nối học chung nhé!'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 14,
@@ -162,7 +170,7 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                 textInputAction: TextInputAction.search,
                 autocorrect: false,
                 enableSuggestions: false,
-                maxLength: 20,
+                maxLength: 40,
                 maxLengthEnforcement: MaxLengthEnforcement.enforced,
                 onChanged: (value) {
                   if (_emptyQueryError) {
@@ -172,9 +180,10 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                 },
                 onSubmitted: (_) => notifier.searchNow(),
                 decoration: InputDecoration(
-                  labelText: 'Username',
-                  hintText: tr('Ví dụ: deer_friend'),
-                  prefixIcon: const Icon(Icons.alternate_email_rounded),
+                  labelText: tr('Tên hoặc username'),
+                  hintText: tr('Ví dụ: Hải Nam'),
+                  counterText: '',
+                  prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: state.phase == FriendSearchPhase.searching
                       ? const Padding(
                           padding: EdgeInsets.all(14),
@@ -197,7 +206,7 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                           : null,
                   errorText: state.validationMessage ??
                       (_emptyQueryError
-                          ? tr('Hãy nhập username bạn muốn tìm.')
+                          ? tr('Hãy nhập tên hoặc username bạn muốn tìm.')
                           : null),
                   filled: true,
                   fillColor: Colors.white,
@@ -242,7 +251,9 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                 _StatusPanel(
                   key: const Key('friend-search-empty'),
                   icon: Icons.person_search_rounded,
-                  text: tr('Không tìm thấy tài khoản phù hợp.'),
+                  text: tr(
+                    'Không tìm thấy ai. Hãy hỏi username của bạn ấy, xem được ở cuối ô Thêm bạn này.',
+                  ),
                 )
               else if (state.phase == FriendSearchPhase.failure)
                 _StatusPanel(
@@ -262,6 +273,31 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                   connection: result,
                   message: state.message,
                 ),
+                if (state.matches.length > 1) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    key: const Key('friend-search-back'),
+                    onPressed:
+                        state.isSending ? null : () => notifier.choose(null),
+                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                    label: Text(tr('Chọn người khác')),
+                  ),
+                ],
+              ] else if (mustChoose) ...[
+                const SizedBox(height: 10),
+                Text(
+                  tr('Có {0} người phù hợp. Bạn muốn kết bạn với ai?',
+                      [state.matches.length]),
+                  style: const TextStyle(
+                    color: AppColors.mutedInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                for (final match in state.matches)
+                  _FriendMatchTile(
+                    connection: match,
+                    onTap: () => notifier.choose(match),
+                  ),
               ],
               const SizedBox(height: 18),
               Row(
@@ -269,77 +305,159 @@ class _AddFriendSheetState extends ConsumerState<AddFriendSheet> {
                   Expanded(
                     child: SizedBox(
                       height: 52,
-                      child: FilledButton(
+                      child: StickerButton(
                         key: const Key('cancel-add-friend'),
                         onPressed: state.isSending
                             ? null
                             : () => Navigator.of(context).pop(),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.ink,
-                          elevation: 3,
-                          shadowColor: AppColors.ink,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: const BorderSide(
-                              color: AppColors.ink,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          tr('Hủy'),
-                          style: const TextStyle(fontWeight: FontWeight.w900),
-                        ),
+                        label: tr('Hủy'),
+                        surfaceColor: AppColors.softWhite,
+                        fontSize: 15,
+                        radius: 14,
+                        expand: true,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
                     flex: 2,
-                    child: SizedBox(
-                      height: 52,
-                      child: FilledButton.icon(
-                        key: const Key('friend-result-action'),
-                        onPressed: canSubmit ? submit : null,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.lime,
-                          foregroundColor: AppColors.ink,
-                          disabledBackgroundColor:
-                              AppColors.mutedInk.withValues(alpha: 0.12),
-                          disabledForegroundColor: AppColors.mutedInk,
-                          elevation: 3,
-                          shadowColor: AppColors.ink,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: const BorderSide(
-                              color: AppColors.ink,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                        icon: state.isSending || isSearching
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                    child: Opacity(
+                      opacity: canSubmit || state.isSending || isSearching
+                          ? 1
+                          : 0.55,
+                      child: SizedBox(
+                        height: 52,
+                        child: StickerButton(
+                          key: const Key('friend-result-action'),
+                          onPressed: canSubmit ? submit : null,
+                          surfaceColor: AppColors.lime,
+                          textColor: AppColors.ink,
+                          fontSize: 15,
+                          radius: 14,
+                          expand: true,
+                          icon: state.isSending || isSearching
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Icon(
+                                  result == null
+                                      ? Icons.person_search_rounded
+                                      : _actionIcon(result.state),
+                                  size: 20,
                                 ),
-                              )
-                            : Icon(
-                                result == null
-                                    ? Icons.person_search_rounded
-                                    : _actionIcon(result.state),
-                              ),
-                        label: Text(
-                          actionLabel,
-                          style: const TextStyle(fontWeight: FontWeight.w900),
+                          label: actionLabel,
                         ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 4),
                 ],
               ),
+              if (myUsername.isNotEmpty) _MyUsername(myUsername),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What to tell a friend who is looking for you.
+class _MyUsername extends StatelessWidget {
+  const _MyUsername(this.username);
+
+  final String username;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                tr('Username của bạn: @{0}', [username]),
+                key: const Key('my-username'),
+                style: const TextStyle(
+                  color: AppColors.mutedInk,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            CopyUsernameButton(
+              key: const Key('copy-my-username'),
+              username: username,
+            ),
+          ],
+        ),
+      );
+}
+
+class _FriendMatchTile extends StatelessWidget {
+  const _FriendMatchTile({required this.connection, required this.onTap});
+
+  final FriendConnection connection;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = connection.profile;
+    final name = profile.displayName.trim();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Material(
+        color: AppColors.cream,
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: AppColors.ink, width: 2),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('friend-match-${profile.username}'),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                AppUserAvatar(
+                  avatarUrl: profile.avatarUrl?.trim(),
+                  size: 40,
+                  backgroundColor: AppColors.paleGold,
+                  borderColor: AppColors.ink,
+                  borderWidth: 2,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name.isEmpty ? '@${profile.username}' : name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      Text(
+                        '@${profile.username}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.mutedInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.ink),
+              ],
+            ),
           ),
         ),
       ),
@@ -372,16 +490,8 @@ class _FriendResultCard extends StatelessWidget {
         profile.streakDays,
         profile.userLevel
       ]),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF9F2),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.ink, width: 2.2),
-          boxShadow: const [
-            BoxShadow(color: AppColors.ink, offset: Offset(3, 3)),
-          ],
-        ),
+      child: InkCard(
+        color: AppColors.cream,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -390,8 +500,9 @@ class _FriendResultCard extends StatelessWidget {
                 AppUserAvatar(
                   avatarUrl: avatar,
                   size: 52,
-                  backgroundColor: AppColors.mint,
-                  borderWidth: 0,
+                  backgroundColor: AppColors.paleGold,
+                  borderColor: AppColors.ink,
+                  borderWidth: 2,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

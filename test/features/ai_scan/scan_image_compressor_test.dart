@@ -5,6 +5,23 @@ import 'package:capy_vocab/features/ai_scan/data/services/scan_image_compressor.
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  final jpeg = Uint8List.fromList(List.filled(40, 0xff));
+  Uint8List webp(int length) => Uint8List.fromList(
+      [...'RIFF0000WEBP'.codeUnits, ...List.filled(length - 12, 0)]);
+
+  test('stores WebP when the device writes a smaller one', () async {
+    expect(await smallerWebpOr(jpeg, () async => webp(20)), webp(20));
+    expect(await smallerWebpOr(jpeg, () async => webp(60)), jpeg);
+  });
+
+  test('keeps the JPEG where WebP cannot be written', () async {
+    final png = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
+    expect(await smallerWebpOr(jpeg, () async => png), jpeg,
+        reason: 'Safari answers with a PNG');
+    expect(
+        await smallerWebpOr(jpeg, () => throw UnsupportedError('webp')), jpeg);
+  });
+
   test('reuses an already bounded JPEG instead of encoding it again', () {
     final jpeg = Uint8List.fromList([0xff, 0xd8, 0x01, 0x02, 0xff, 0xd9]);
 

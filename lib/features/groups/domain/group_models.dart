@@ -279,19 +279,33 @@ final class LearningGroupAnnouncement {
   final DateTime updatedAt;
 }
 
+/// An invite code: eight clear letters and digits. Older app versions made 64
+/// hexadecimal characters, which stay valid until they end.
 final class LearningGroupInviteSecret {
   LearningGroupInviteSecret(
       {required String token, required DateTime expiresAt})
-      : token = token.trim().toLowerCase(),
+      : token = normalize(token) ?? '',
         expiresAt = expiresAt.toUtc() {
-    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(this.token) ||
-        !this.expiresAt.isAfter(DateTime.now().toUtc())) {
+    if (this.token.isEmpty || !this.expiresAt.isAfter(DateTime.now().toUtc())) {
       throw const GroupDataException('Invalid group invite secret.');
     }
   }
 
   final String token;
   final DateTime expiresAt;
+
+  /// How the code is shown and copied: `ABCD-EFGH`.
+  String get text => token.length == 8
+      ? '${token.substring(0, 4)}-${token.substring(4)}'
+      : token;
+
+  /// The code in what a person typed, or null when it cannot be one.
+  static String? normalize(String typed) {
+    final code = typed.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
+    if (RegExp(r'^[A-HJKMNP-Z2-9]{8}$').hasMatch(code)) return code;
+    if (RegExp(r'^[0-9A-F]{64}$').hasMatch(code)) return code.toLowerCase();
+    return null;
+  }
 }
 
 final class LearningGroupInviteStatus {
@@ -458,6 +472,8 @@ final class LearningGroupSystemTask {
     required this.sharingEnabled,
     required this.assignedStudentCount,
     required this.completedStudentCount,
+    this.reviewWords = const [],
+    this.photoTopic,
   })  : id = requireGroupUuid(id, 'id'),
         title = title.trim(),
         dueAt = dueAt.toUtc(),
@@ -508,6 +524,9 @@ final class LearningGroupSystemTask {
       sharingEnabled: sharing,
       assignedStudentCount: assigned.toInt(),
       completedStudentCount: completed.toInt(),
+      reviewWords: List.unmodifiable(
+          (row['review_words'] as List? ?? const []).cast<String>()),
+      photoTopic: row['photo_topic'] as String?,
     );
   }
 
@@ -533,6 +552,52 @@ final class LearningGroupSystemTask {
   final bool sharingEnabled;
   final int assignedStudentCount;
   final int completedStudentCount;
+
+  /// The words of a review, which is done with flashcards. Empty for a task
+  /// that counts new words.
+  final List<String> reviewWords;
+  bool get isReview => reviewWords.isNotEmpty;
+
+  /// The topic of a homework done with photos in the class chat. Null for the
+  /// other kinds.
+  final String? photoTopic;
+  bool get isPhoto => photoTopic != null;
+}
+
+/// A word several students of a group got wrong lately. Never says who.
+final class LearningGroupHardWord {
+  LearningGroupHardWord({
+    required this.word,
+    required this.language,
+    required this.wrongStudentCount,
+    required this.studentCount,
+    required this.inDictionary,
+  }) {
+    if (word.trim().isEmpty ||
+        wrongStudentCount < 1 ||
+        wrongStudentCount > studentCount) {
+      throw const GroupDataException('Invalid hard word.');
+    }
+  }
+
+  factory LearningGroupHardWord.fromRemote(Map<String, dynamic> row) =>
+      LearningGroupHardWord(
+        word: row['word'] as String,
+        language: row['language'] as String,
+        wrongStudentCount: row['wrong_student_count'] as int,
+        studentCount: row['student_count'] as int,
+        inDictionary: row['in_dictionary'] as bool,
+      );
+
+  final String word;
+  final String language;
+  final int wrongStudentCount;
+
+  /// Everybody who shares progress and has learned this word.
+  final int studentCount;
+
+  /// Only these words have a card, so only they can be reviewed.
+  final bool inDictionary;
 }
 
 final class LearningGroupStudentOverview {

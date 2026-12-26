@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/server_error_message.dart';
+import '../../../../core/utils/day_text.dart';
+import '../../../../shared/navigation/popup_box.dart';
+import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/ink_card.dart';
+import '../../../../shared/widgets/sticker_button.dart';
 import '../../../../shared/widgets/top_notification.dart';
+import '../../../announcements/announcement_card.dart';
+import '../../../announcements/announcement_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../settings/data/gift_code_repository.dart';
+import '../../../settings/presentation/widgets/gift_code_dialog.dart';
+import '../providers/my_gifts_provider.dart';
 import '../providers/notification_provider.dart';
 import '../../../../core/i18n/tr.dart';
 
@@ -18,6 +26,9 @@ class NotificationCenterScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(notificationsProvider);
     final items = notifications.valueOrNull;
+    // Messages to everyone stay on top until they end, also once put away.
+    final news = ref.watch(announcementsProvider).valueOrNull ?? const [];
+    final gifts = ref.watch(myGiftsProvider);
     final source = ref.read(notificationSourceProvider);
 
     Future<bool> run(Future<void> Function() action) async {
@@ -44,12 +55,7 @@ class NotificationCenterScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
               child: Row(
                 children: [
-                  IconButton(
-                    tooltip: tr('Quay lại'),
-                    onPressed: () =>
-                        context.canPop() ? context.pop() : context.go('/home'),
-                    icon: const Icon(Icons.arrow_back_rounded, size: 28),
-                  ),
+                  const AppBackButton(),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
@@ -90,7 +96,7 @@ class NotificationCenterScreen extends ConsumerWidget {
                           ),
                         )
                       : const Center(child: CircularProgressIndicator())
-                  : items.isEmpty
+                  : items.isEmpty && news.isEmpty
                       ? InkMessage(
                           icon: Icons.notifications_none_rounded,
                           title: tr('Chưa có thông báo nào'),
@@ -99,11 +105,36 @@ class NotificationCenterScreen extends ConsumerWidget {
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                          itemCount: items.length,
+                          itemCount: news.length + items.length,
                           itemBuilder: (_, index) {
-                            final item = items[index];
+                            if (index < news.length) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 11),
+                                child: AnnouncementCard(item: news[index]),
+                              );
+                            }
+                            final item = items[index - news.length];
+                            final gift = gifts.valueOrNull?[item.id];
+                            // Deleting it would throw the gift away.
+                            final canDelete = item.type != 'gift' ||
+                                gifts.hasValue &&
+                                    gift?.state != MyGiftState.open;
+                            Future<void> receive() async {
+                              await openGiftCode(
+                                context,
+                                ref,
+                                code: gift!.code,
+                              );
+                              if (context.mounted) {
+                                ref.invalidate(myGiftsProvider);
+                              }
+                            }
+
                             return Dismissible(
                               key: ValueKey('notification-${item.id}'),
+                              direction: canDelete
+                                  ? DismissDirection.horizontal
+                                  : DismissDirection.none,
                               background: const ColoredBox(
                                 color: AppColors.coral,
                                 child: Center(
@@ -116,18 +147,29 @@ class NotificationCenterScreen extends ConsumerWidget {
                                   ref.invalidate(notificationsProvider),
                               child: _NotificationTile(
                                 item: item,
+                                gift: gift,
+                                onReceive: receive,
                                 onTap: () {
+                                  if (gift?.state == MyGiftState.open) {
+                                    receive();
+                                    return;
+                                  }
                                   if (!item.isRead) {
                                     run(() => source.markAsRead(item.id));
                                   }
                                   final route = item.route;
-                                  if (route != null) context.push(route);
-                                },
-                                onDelete: () async {
-                                  if (await run(() => source.delete(item.id))) {
-                                    ref.invalidate(notificationsProvider);
+                                  if (route != null) {
+                                    openFromPopupBox(context, route);
                                   }
                                 },
+                                onDelete: !canDelete
+                                    ? null
+                                    : () async {
+                                        if (await run(
+                                            () => source.delete(item.id))) {
+                                          ref.invalidate(notificationsProvider);
+                                        }
+                                      },
                               ),
                             );
                           },
@@ -143,20 +185,35 @@ class NotificationCenterScreen extends ConsumerWidget {
 class _NotificationTile extends StatelessWidget {
   const _NotificationTile({
     required this.item,
+    required this.gift,
+    required this.onReceive,
     required this.onTap,
     required this.onDelete,
   });
 
   final AppNotification item;
+
+  /// Only for a gift that has to be taken here.
+  final MyGift? gift;
+  final VoidCallback onReceive;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
+
+  /// Null while the notification still holds a gift.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
+    final gift = this.gift;
+    final isFresh = !item.isRead || gift?.state == MyGiftState.open;
     final (icon, color) = switch (item.type) {
       'friend' => (Icons.group_rounded, AppColors.mint),
       'arena' => (Icons.sports_esports_rounded, AppColors.duoOrange),
+      'hunt' => (Icons.photo_camera_rounded, AppColors.lavender),
+      'class' => (Icons.emoji_events_rounded, AppColors.yellow),
+      'duo' => (Icons.egg_rounded, AppColors.pink),
+      'challenge' => (Icons.bolt_rounded, AppColors.coral),
       'streak' => (Icons.local_fire_department_rounded, AppColors.coral),
+      'gift' => (Icons.card_giftcard_rounded, AppColors.pink),
       _ => (Icons.notifications_rounded, AppColors.blue),
     };
     return Padding(
@@ -165,8 +222,8 @@ class _NotificationTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: InkCard(
-          color: item.isRead ? AppColors.softWhite : AppColors.paleGold,
-          elevation: item.isRead ? 1 : 3,
+          color: isFresh ? AppColors.paleGold : AppColors.softWhite,
+          elevation: isFresh ? 3 : 1,
           padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,11 +248,16 @@ class _NotificationTile extends StatelessWidget {
                       style: TextStyle(
                         color: AppColors.ink,
                         fontSize: 16,
-                        fontWeight:
-                            item.isRead ? FontWeight.w800 : FontWeight.w900,
+                        fontWeight: isFresh ? FontWeight.w900 : FontWeight.w800,
                       ),
                     ),
-                    if (item.body.isNotEmpty)
+                    if (gift != null)
+                      _GiftLines(
+                        key: ValueKey('notification-gift-${item.id}'),
+                        gift: gift,
+                        onReceive: onReceive,
+                      )
+                    else if (item.body.isNotEmpty)
                       Text(
                         trServer(item.body),
                         style: const TextStyle(
@@ -216,15 +278,69 @@ class _NotificationTile extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: tr('Xóa thông báo'),
-                onPressed: onDelete,
-                icon: const Icon(Icons.close_rounded, size: 20),
-              ),
+              if (onDelete == null)
+                const SizedBox(width: 8)
+              else
+                IconButton(
+                  tooltip: tr('Xóa thông báo'),
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What is in the gift, and the button that takes it like a typed code.
+class _GiftLines extends StatelessWidget {
+  const _GiftLines({super.key, required this.gift, required this.onReceive});
+
+  final MyGift gift;
+  final VoidCallback onReceive;
+
+  @override
+  Widget build(BuildContext context) {
+    const text = TextStyle(
+      color: AppColors.ink,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          gift.kind == GiftKind.coins
+              ? tr('+{0} xu vàng', [gift.amount])
+              : tr('{0} ngày Deery Pro', [gift.amount]),
+          style: text.copyWith(fontSize: 18, fontWeight: FontWeight.w900),
+        ),
+        ...switch (gift.state) {
+          MyGiftState.open => [
+              Text(
+                tr('Nhận trước ngày {0}', [dayText(gift.expiresAt)]),
+                style: text,
+              ),
+              const SizedBox(height: 8),
+              StickerButton(
+                label: tr('Nhận quà'),
+                minHeight: 44,
+                fontSize: 15,
+                surfaceColor: AppColors.yellow,
+                onPressed: onReceive,
+              ),
+              const SizedBox(height: 4),
+            ],
+          MyGiftState.received => [
+              GiftStateLabel(Icons.check_circle_rounded, tr('Đã nhận quà')),
+            ],
+          MyGiftState.over => [
+              GiftStateLabel(Icons.block_rounded, tr('Quà đã hết hạn')),
+            ],
+        },
+      ],
     );
   }
 }

@@ -18,6 +18,9 @@ class StreakFlameResult {
 
 abstract interface class StreakFlameGateway {
   Future<StreakFlameResult> light({required String ownerId});
+
+  /// The last days of the streak as `2026-12-25`, in the account's time zone.
+  Future<Set<String>> recentDays({required String ownerId});
 }
 
 class SupabaseStreakFlameGateway implements StreakFlameGateway {
@@ -29,6 +32,24 @@ class SupabaseStreakFlameGateway implements StreakFlameGateway {
   @override
   Future<StreakFlameResult> light({required String ownerId}) async {
     return streakFlameFromRpc(await _client.rpc('light_streak_flame'), ownerId);
+  }
+
+  /// The two tables behind private.streak_activity_days on the server.
+  @override
+  Future<Set<String>> recentDays({required String ownerId}) async {
+    final tables = await Future.wait([
+      for (final table in ['manual_streak_days', 'lesson_streak_days'])
+        _client
+            .from(table)
+            .select('mission_date')
+            .eq('user_id', ownerId)
+            .order('mission_date', ascending: false)
+            .limit(3),
+    ]);
+    return {
+      for (final rows in tables)
+        for (final row in rows) row['mission_date'] as String,
+    };
   }
 }
 

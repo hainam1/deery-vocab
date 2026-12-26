@@ -313,6 +313,9 @@ final class LibrarySyncWorker {
         return;
       case SyncEntityType.album:
       case SyncEntityType.albumPhotoNote:
+        // This row only wakes the sync up; syncLibraryAlbums, which follows
+        // every pass, compares and sends the albums themselves.
+        return;
       case SyncEntityType.learningEvent:
       case SyncEntityType.srsProgress:
         throw const LibrarySyncFailure.contract(
@@ -366,6 +369,9 @@ SyncOperation _withState(
     nextAttemptAt: nextAttemptAt,
     lastErrorCode: lastErrorCode,
     createdAt: operation.createdAt,
-    updatedAt: updatedAt,
+    // A row queued while a pass is running is younger than that pass's clock.
+    updatedAt: updatedAt.isBefore(operation.createdAt)
+        ? operation.createdAt
+        : updatedAt,
   );
 }

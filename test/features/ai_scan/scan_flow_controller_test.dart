@@ -141,6 +141,7 @@ class _FakeVisionScanClient implements VisionScanClient {
   Future<GeminiVisionResult> analyzeImageBytes(
     Uint8List compressedImageBytes, {
     required String requestId,
+    String? topic,
   }) {
     return onAnalyze(compressedImageBytes, requestId);
   }
@@ -154,7 +155,7 @@ class _FakeScanImageStorage implements ScanImageStorage {
   Future<Uint8List> readBytes(String localPath) async => Uint8List(1);
 
   @override
-  Future<String> saveJpeg(Uint8List bytes) => throw UnimplementedError();
+  Future<String> saveImage(Uint8List bytes) => throw UnimplementedError();
 }
 
 class _FakeScanResultStore implements ScanResultStore {

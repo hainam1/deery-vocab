@@ -116,7 +116,7 @@ final class GroupsStore {
       if (parent.isEmpty) {
         throw GroupException(
           GroupFailureKind.notFound,
-          tr('Nhóm không còn trong danh sách trên máy.'),
+          tr('Lớp không còn trong danh sách trên máy.'),
         );
       }
       for (final table in const [

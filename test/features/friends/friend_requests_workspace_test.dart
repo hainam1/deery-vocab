@@ -10,6 +10,7 @@ import 'package:capy_vocab/features/friends/presentation/widgets/accepted_friend
 import 'package:capy_vocab/features/friends/presentation/widgets/friend_requests_workspace.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:capy_vocab/shared/widgets/sticker_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -94,11 +95,11 @@ final class WorkspaceFriendsRepository implements FriendsRepository {
   }
 
   @override
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   }) async =>
-      null;
+      const [];
 
   @override
   Future<FriendDiscoverySettings> getDiscoverySettings() async =>
@@ -200,6 +201,11 @@ Future<ProviderContainer> pumpWorkspace(
   return container;
 }
 
+StickerButton stickerIn(WidgetTester tester, Finder row) =>
+    tester.widget<StickerButton>(
+      find.descendant(of: row, matching: find.byType(StickerButton)),
+    );
+
 void main() {
   tearDown(() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.clearAllTestValues();
@@ -263,22 +269,16 @@ void main() {
 
     expect(repository.responses, [FriendDecision.accept]);
     expect(
-      tester.widget<FilledButton>(accept).onPressed,
+      stickerIn(tester, accept).onPressed,
       isNull,
     );
     expect(
-      tester
-          .widget<FilledButton>(
-            find.byKey(const ValueKey('friend-accept-$peerTwoId')),
-          )
+      stickerIn(tester, find.byKey(const ValueKey('friend-accept-$peerTwoId')))
           .onPressed,
       isNotNull,
     );
     expect(
-      tester
-          .widget<OutlinedButton>(
-            find.byKey(const ValueKey('friend-reject-$peerId')),
-          )
+      stickerIn(tester, find.byKey(const ValueKey('friend-reject-$peerId')))
           .onPressed,
       isNull,
     );

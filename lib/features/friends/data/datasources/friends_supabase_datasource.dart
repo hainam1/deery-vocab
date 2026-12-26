@@ -6,31 +6,31 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/repositories/friends_repository.dart';
 import '../../../../core/i18n/tr.dart';
+import '../../../../core/services/social_backend.dart';
 
 /// Uses a private Supabase client whose access token cannot change while a
 /// request is in flight. Recreate this gateway after token or account changes.
 final class FriendsSupabaseDataSource implements FriendsRemoteGateway {
-  static const stagingRef = 'nxteaznowkfennxpqjmt';
-
-  factory FriendsSupabaseDataSource.staging({
+  factory FriendsSupabaseDataSource.connect({
     required FriendOwner owner,
     required Session session,
     required String publishableKey,
     required bool Function() isCurrentSession,
+    SocialBackend backend = SocialBackend.staging,
     Duration requestTimeout = const Duration(seconds: 12),
     http.Client? httpClient,
     RealtimeClientOptions realtimeOptions = const RealtimeClientOptions(),
   }) {
-    if (owner.projectRef != stagingRef ||
+    if (owner.projectRef != backend.projectRef ||
         session.user.id != owner.userId ||
         session.accessToken.isEmpty ||
         publishableKey.trim().isEmpty ||
         requestTimeout <= Duration.zero) {
-      throw const FormatException('Invalid Staging friends session.');
+      throw const FormatException('Invalid friends session.');
     }
     final token = session.accessToken;
     final client = SupabaseClient(
-      'https://$stagingRef.supabase.co',
+      backend.url,
       publishableKey,
       accessToken: () async => token,
       headers: {'Authorization': 'Bearer $token'},
@@ -101,7 +101,7 @@ final class FriendsSupabaseDataSource implements FriendsRemoteGateway {
   }
 
   @override
-  Future<FriendConnection?> searchFriend({
+  Future<List<FriendConnection>> searchFriend({
     required FriendSearchMethod method,
     required String query,
   }) {
@@ -113,18 +113,17 @@ final class FriendsSupabaseDataSource implements FriendsRemoteGateway {
       );
     }
     return _request(() async {
-      final rows = _rows(await _client.rpc('search_friend', params: {
-        'p_method': method.wireValue,
-        'p_query': normalizedQuery,
-      }));
-      if (rows.length > 1) {
-        throw const FriendDataException(
-          'The friends service returned more than one search result.',
-        );
-      }
-      return rows.isEmpty
-          ? null
-          : FriendConnection.fromSearchRemote(rows.single);
+      final rows = _rows(
+        // By username means by shown name too: that is the one friends know.
+        method == FriendSearchMethod.username
+            ? await _client
+                .rpc('search_people', params: {'p_query': normalizedQuery})
+            : await _client.rpc('search_friend', params: {
+                'p_method': method.wireValue,
+                'p_query': normalizedQuery,
+              }),
+      );
+      return [for (final row in rows) FriendConnection.fromSearchRemote(row)];
     });
   }
 

@@ -1,51 +1,5 @@
 part of 'storage_album_screen.dart';
 
-class _LibraryStorageSummaryCard extends ConsumerWidget {
-  const _LibraryStorageSummaryCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final summary = ref.watch(libraryStorageSummaryProvider);
-    return summary.maybeWhen(
-      data: (value) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Container(
-          key: const Key('library-storage-summary'),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF5EFE7),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.sd_storage_outlined, color: Color(0xFF786A61)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  tr('{0}/{1} ảnh trên máy • {2}', [
-                    value.localMediaCount,
-                    value.totalMediaCount,
-                    _formatBytes(value.localMediaBytes)
-                  ]),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-              Text(
-                _storageSecondarySummary(value),
-                textAlign: TextAlign.right,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF786A61),
-                    ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      orElse: () => const SizedBox.shrink(),
-    );
-  }
-}
-
 class _MediaRecoveryBanner extends StatelessWidget {
   const _MediaRecoveryBanner({
     required this.recovery,
@@ -208,7 +162,7 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
                       onPressed:
                           _busy ? null : () => _restore(entry.relativePath),
                       surfaceColor: const Color(0xFFEAF9DF),
-                      textColor: AppColors.duoGreen,
+                      textColor: AppColors.greenText,
                       icon: const Icon(Icons.restore_rounded, size: 14),
                       text: tr('Khôi phục'),
                       fontSize: 12,
@@ -316,7 +270,6 @@ class _MediaRecoverySheetState extends ConsumerState<_MediaRecoverySheet> {
                 onPressed: () => Navigator.pop(dialogContext, true),
                 surfaceColor:
                     destructive ? const Color(0xFFE55353) : AppColors.duoGreen,
-                textColor: Colors.white,
                 text: actionLabel,
                 fontSize: 13,
                 padding: const EdgeInsets.symmetric(

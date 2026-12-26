@@ -1,14 +1,21 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/web_update/web_update.dart';
+import '../../../core/widgets/responsive_layout.dart';
 import '../../../shared/widgets/app_user_avatar.dart';
 import '../../../shared/widgets/sticker_button.dart';
 import '../../ai_scan/presentation/widgets/scan_paper_background.dart';
+import '../../groups/domain/group_models.dart' show GroupOwner;
+import '../../groups/presentation/photo_homework_banner.dart';
+import '../../language_profile/presentation/language_profile_provider.dart';
+import '../../pet_shop/presentation/art/pet_avatar.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_message_body.dart';
 import 'operational_chat_correction_panel.dart';
@@ -19,21 +26,38 @@ import 'operational_social_group_sheet.dart';
 import 'operational_social_group_creator.dart';
 import '../../../core/i18n/tr.dart';
 
-const _bubbleSize = 64.0;
+const _bubbleSize = 54.0;
+
+/// Next to the side menu the bubble is larger. It rests in the edge, beside the
+/// page, and comes out for the mouse and for unread messages.
+const _desktopBubbleSize = 64.0;
+const _desktopBubbleInset = 20.0;
+
+/// What stays in sight of a bubble tucked into the edge.
+const _peekWidth = 30.0;
 const _edgeInset = 8.0;
 const _idleDelay = Duration(seconds: 5);
 // AppColors.cream blended 30% toward white.
 const _conversationPaperColor = Color(0xFFFCF9F0);
+const _messageStyle = TextStyle(
+  color: AppColors.ink,
+  fontSize: 14,
+  fontWeight: FontWeight.w600,
+);
 
 /// Global AssistiveTouch-style entry point for operational chat.
 class OperationalChatOverlay extends ConsumerStatefulWidget {
   const OperationalChatOverlay({
     required this.child,
     this.openConversation,
+    this.showBubble = true,
     super.key,
   });
 
   final Widget child;
+
+  /// False where the bubble would cover the buttons of a page.
+  final bool showBubble;
   final ValueChanged<String>? openConversation;
 
   @override
@@ -47,6 +71,7 @@ class _OperationalChatOverlayState
   Timer? _idleTimer;
   bool _panelOpen = false;
   bool _peeking = false;
+  bool _hovered = false;
   bool _dockRight = true;
   bool _isDraggingBubble = false;
   Offset _mailboxDragOffset = Offset.zero;
@@ -61,7 +86,12 @@ class _OperationalChatOverlayState
     _idleTimer?.cancel();
     if (_panelOpen || _isDraggingBubble) return;
     _idleTimer = Timer(_idleDelay, () {
-      if (mounted) setState(() => _peeking = true);
+      // A desktop has room for it; there only a scroll tucks it away.
+      if (!mounted ||
+          MediaQuery.sizeOf(context).width >= ResponsiveBreakpoints.tabletMax) {
+        return;
+      }
+      setState(() => _peeking = true);
     });
   }
 
@@ -78,6 +108,19 @@ class _OperationalChatOverlayState
         ),
       );
 
+  /// The bubble makes way for a page that is being read, until it is used.
+  bool _tuckAway(ScrollUpdateNotification notification) {
+    if (!_peeking &&
+        !_panelOpen &&
+        !_isDraggingBubble &&
+        notification.metrics.axis == Axis.vertical &&
+        (notification.scrollDelta ?? 0) != 0) {
+      _idleTimer?.cancel();
+      setState(() => _peeking = true);
+    }
+    return false;
+  }
+
   void _openPanel() {
     _idleTimer?.cancel();
     unawaited(HapticFeedback.selectionClick());
@@ -89,8 +132,10 @@ class _OperationalChatOverlayState
   }
 
   void _closePanel() {
+    ref.read(operationalChatMailboxControllerProvider.notifier).clear();
     setState(() {
       _panelOpen = false;
+      _hovered = false;
       _isDraggingBubble = false;
       _mailboxDragOffset = Offset.zero;
     });
@@ -145,17 +190,23 @@ class _OperationalChatOverlayState
       final size = constraints.biggest;
       final safe = MediaQuery.paddingOf(context);
       final viewInsets = MediaQuery.viewInsetsOf(context);
+      final desktop = size.width >= ResponsiveBreakpoints.tabletMax;
       final initial = Offset(
-        size.width - safe.right - _bubbleSize - 14,
+        size.width - safe.right - _bubbleSize - _edgeInset,
         size.height - safe.bottom - _bubbleSize - 116,
       );
       final position = _clamp(_position ?? initial, size, safe);
       final hiddenOffset = _peeking
-          ? Offset(_dockRight ? _bubbleSize - 25 : -(_bubbleSize - 25), 0)
+          ? Offset(
+              (_bubbleSize + _edgeInset - _peekWidth) * (_dockRight ? 1 : -1),
+              0)
           : Offset.zero;
 
       return Stack(clipBehavior: Clip.none, children: [
-        widget.child,
+        NotificationListener<ScrollUpdateNotification>(
+          onNotification: _tuckAway,
+          child: widget.child,
+        ),
         if (_panelOpen) ...[
           Positioned.fill(
             child: Semantics(
@@ -177,10 +228,14 @@ class _OperationalChatOverlayState
                 minimum: const EdgeInsets.all(12),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final width = math.min(410.0, constraints.maxWidth);
-                    final height = math.min(620.0, constraints.maxHeight);
+                    final width =
+                        math.min(desktop ? 460.0 : 410.0, constraints.maxWidth);
+                    final height = math.min(
+                        desktop ? 720.0 : 620.0, constraints.maxHeight);
                     final initialLeft = constraints.maxWidth - width;
-                    final initialTop = (constraints.maxHeight - height) / 2;
+                    final spareHeight = constraints.maxHeight - height;
+                    // On a desktop the box opens where the bubble was.
+                    final initialTop = desktop ? spareHeight : spareHeight / 2;
 
                     final left = (initialLeft + _mailboxDragOffset.dx)
                         .clamp(0.0, initialLeft)
@@ -196,19 +251,21 @@ class _OperationalChatOverlayState
                           top: top,
                           width: width,
                           height: height,
-                          child: _ChatMailbox(
-                            key: ValueKey(owner.scope),
-                            owner: owner,
-                            request: mailboxRequest?.owner == owner
-                                ? mailboxRequest
-                                : null,
-                            onClose: _closePanel,
-                            onOpenConversation: widget.openConversation,
-                            onDragUpdate: (details) {
-                              setState(() {
-                                _mailboxDragOffset += details.delta;
-                              });
-                            },
+                          child: HoldWebUpdate(
+                            child: _ChatMailbox(
+                              key: ValueKey(owner.scope),
+                              owner: owner,
+                              request: mailboxRequest?.owner == owner
+                                  ? mailboxRequest
+                                  : null,
+                              onClose: _closePanel,
+                              onOpenConversation: widget.openConversation,
+                              onDragUpdate: (details) {
+                                setState(() {
+                                  _mailboxDragOffset += details.delta;
+                                });
+                              },
+                            ),
                           ),
                         ),
                       ],
@@ -218,7 +275,40 @@ class _OperationalChatOverlayState
               ),
             ),
           ),
-        ] else
+        ] else if (!widget.showBubble)
+          const SizedBox.shrink()
+        else if (desktop)
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            right: safe.right +
+                (!_peeking && unread > 0
+                    ? _desktopBubbleInset
+                    // Up to the edge, so it stays under the mouse.
+                    : _hovered
+                        ? 0
+                        : _peekWidth - _desktopBubbleSize),
+            bottom: safe.bottom + _desktopBubbleInset,
+            width: _desktopBubbleSize,
+            height: _desktopBubbleSize,
+            child: _bubbleSemantics(
+              unread,
+              Tooltip(
+                message: tr('Mở hộp thư chat'),
+                excludeFromSemantics: true,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: _openPanel,
+                    onHover: (over) => setState(() => _hovered = over),
+                    customBorder: const CircleBorder(),
+                    child: _ChatBubble(unread: unread),
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
           AnimatedPositioned(
             duration: _isDraggingBubble
                 ? Duration.zero
@@ -228,13 +318,9 @@ class _OperationalChatOverlayState
             top: position.dy + (_isDraggingBubble ? 0 : hiddenOffset.dy),
             width: _bubbleSize,
             height: _bubbleSize,
-            child: Semantics(
-              key: const Key('operational-chat-bubble'),
-              button: true,
-              label: unread == 0
-                  ? tr('Mở hộp thư chat')
-                  : tr('Mở hộp thư chat, {0} tin nhắn chưa đọc', [unread]),
-              child: MouseRegion(
+            child: _bubbleSemantics(
+              unread,
+              MouseRegion(
                 cursor: _isDraggingBubble
                     ? SystemMouseCursors.grabbing
                     : SystemMouseCursors.grab,
@@ -287,10 +373,22 @@ class _OperationalChatOverlayState
       ]);
     });
   }
+
+  Widget _bubbleSemantics(int unread, Widget child) => Semantics(
+        key: const Key('operational-chat-bubble'),
+        button: true,
+        label: unread == 0
+            ? tr('Mở hộp thư chat')
+            : tr('Mở hộp thư chat, {0} tin nhắn chưa đọc', [unread]),
+        child: child,
+      );
 }
 
 class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({required this.unread, this.isDragging = false});
+  const _ChatBubble({
+    required this.unread,
+    this.isDragging = false,
+  });
   final int unread;
   final bool isDragging;
 
@@ -302,7 +400,7 @@ class _ChatBubble extends StatelessWidget {
         child: Stack(clipBehavior: Clip.none, children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              color: AppColors.capyBrown,
+              color: AppColors.mint,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.ink, width: 3),
               boxShadow: [
@@ -313,11 +411,13 @@ class _ChatBubble extends StatelessWidget {
                 )
               ],
             ),
-            child: const Center(
-              child: Icon(
-                Icons.forum_rounded,
-                color: AppColors.softWhite,
-                size: 31,
+            child: const Padding(
+              padding: EdgeInsets.all(3),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _DeeryChatPainter(),
+                  size: Size.infinite,
+                ),
               ),
             ),
           ),
@@ -330,7 +430,7 @@ class _ChatBubble extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE94141),
+                  color: AppColors.redText,
                   border: Border.all(color: AppColors.softWhite, width: 2),
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -345,6 +445,51 @@ class _ChatBubble extends StatelessWidget {
             ),
         ]),
       );
+}
+
+class _DeeryChatPainter extends CustomPainter {
+  const _DeeryChatPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..save()
+      ..scale(size.shortestSide / 100)
+      ..save()
+      ..clipPath(Path()..addOval(const Rect.fromLTWH(0, 0, 100, 100)));
+    paintPetPortrait(canvas, 'pet_deery', const Rect.fromLTWH(0, 5, 92, 96));
+    canvas.restore();
+
+    // Keep the speech balloon opposite the unread count, across the rim.
+    canvas.translate(2, 14);
+    final balloon = Path()
+      ..moveTo(64, 57)
+      ..lineTo(92, 57)
+      ..arcToPoint(const Offset(92, 95), radius: const Radius.circular(19))
+      ..lineTo(80, 95)
+      ..quadraticBezierTo(73, 104, 59, 105)
+      ..quadraticBezierTo(64, 100, 64, 95)
+      ..arcToPoint(const Offset(64, 57), radius: const Radius.circular(19))
+      ..close();
+    final ink = Paint()..color = AppColors.ink;
+    canvas
+      ..drawPath(balloon, Paint()..color = AppColors.softWhite)
+      ..drawPath(
+        balloon,
+        Paint()
+          ..color = AppColors.ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeJoin = StrokeJoin.round,
+      );
+    for (final x in const [63.0, 78.0, 93.0]) {
+      canvas.drawCircle(Offset(x, 76), 4.5, ink);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_DeeryChatPainter oldDelegate) => false;
 }
 
 class _ChatMailbox extends ConsumerStatefulWidget {
@@ -397,6 +542,19 @@ class _ChatMailboxState extends ConsumerState<_ChatMailbox> {
     super.dispose();
   }
 
+  /// The box is not a route, so without this the system Back button would act
+  /// on the screen underneath it.
+  Future<bool> _onSystemBack() async {
+    // A sheet or dialog above the box handles its own Back.
+    if (ModalRoute.of(context)?.isCurrent == false) return false;
+    if (_activeConversationId == null) {
+      widget.onClose();
+    } else {
+      setState(() => _activeConversationId = null);
+    }
+    return true;
+  }
+
   Future<void> _createGroup() async {
     final conversation =
         await showOperationalSocialGroupCreator(context, owner: widget.owner);
@@ -419,7 +577,18 @@ class _ChatMailboxState extends ConsumerState<_ChatMailbox> {
       return;
     }
     setState(() => _openingPeer = peerId);
+    var problem = tr('Chưa kết nối được. Kiểm tra mạng rồi thử lại.');
     try {
+      final profiles = ref.read(languageProfileStoreProvider);
+      if (profiles.profileFor(widget.owner.userId) == null) {
+        // It may have failed to load, or have been created since.
+        await ref.read(languageProfileProvider.notifier).refresh();
+        if (!mounted) return;
+        final state = ref.read(languageProfileProvider);
+        if (state.profile == null && state.errorMessage == null) {
+          problem = tr('Cần cấu hình ngôn ngữ trong Cài đặt.');
+        }
+      }
       final coordinator =
           ref.read(operationalChatCoordinatorProvider).asData?.value;
       if (coordinator == null) throw StateError('Chat unavailable.');
@@ -430,12 +599,15 @@ class _ChatMailboxState extends ConsumerState<_ChatMailbox> {
           _activeConversationId = opened.id;
         });
       }
-    } catch (_) {
+    } catch (error) {
+      if (error is ChatRelayException &&
+          error.kind == ChatRelayFailureKind.denied) {
+        problem = tr(
+            'Chưa nhắn được: hai bạn cần đang là bạn bè và bạn ấy đã chọn ngôn ngữ học.');
+      }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(tr(
-              'Chưa mở được cuộc trò chuyện. Kiểm tra mạng và hồ sơ ngôn ngữ.')),
-        ));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(problem)));
       }
     } finally {
       if (mounted) setState(() => _openingPeer = null);
@@ -522,12 +694,6 @@ class _ChatMailboxState extends ConsumerState<_ChatMailbox> {
       );
     } else {
       content = Column(children: [
-        TextButton.icon(
-          key: const Key('chat-mailbox-create-group'),
-          onPressed: () => _createGroup(),
-          icon: const Icon(Icons.group_add_outlined),
-          label: Text(tr('Tạo nhóm chat')),
-        ),
         _MailboxHeader(
           activeCount: peerIds.length + groupConversations.length,
           unreadCount: totalUnread,
@@ -544,7 +710,8 @@ class _ChatMailboxState extends ConsumerState<_ChatMailbox> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: tr('Tìm nhóm hoặc bạn bè...'),
-                  prefixIcon: const Icon(Icons.search, color: AppColors.blue),
+                  prefixIcon:
+                      const Icon(Icons.search, color: AppColors.blueText),
                   suffixIcon: _search.text.isEmpty
                       ? null
                       : Padding(
@@ -566,29 +733,48 @@ class _ChatMailboxState extends ConsumerState<_ChatMailbox> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
                     borderSide:
-                        const BorderSide(color: Color(0xFF3E322E), width: 2),
+                        const BorderSide(color: AppColors.ink, width: 2),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
                     borderSide:
-                        const BorderSide(color: Color(0xFF3E322E), width: 2),
+                        const BorderSide(color: AppColors.ink, width: 2),
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  tr('NHÓM VÀ BẠN BÈ'),
-                  style: const TextStyle(
-                    color: Color(0xFF9B877D),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: .5,
-                  ),
-                ),
+              // Wraps onto two lines when the text is enlarged.
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.only(right: 6),
+                child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Text(
+                        tr('NHÓM VÀ BẠN BÈ'),
+                        style: const TextStyle(
+                          color: AppColors.mutedInk,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: .5,
+                        ),
+                      ),
+                      StickerButton(
+                        key: const Key('chat-mailbox-create-group'),
+                        onPressed: _createGroup,
+                        icon: const Icon(Icons.group_add_rounded, size: 18),
+                        label: tr('Tạo nhóm chat'),
+                        surfaceColor: AppColors.yellow,
+                        edgeColor: AppColors.duoOrange,
+                        fontSize: 13,
+                        minHeight: 48,
+                      ),
+                    ]),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               Expanded(
                 child: _MailboxList(
                   loading: inbox.isLoading && friends.isLoading,
@@ -613,15 +799,15 @@ class _ChatMailboxState extends ConsumerState<_ChatMailbox> {
       ]);
     }
 
-    return Material(
+    final frame = Material(
       color: Colors.transparent,
       child: Container(
         key: const Key('chat-mailbox-frame'),
         decoration: BoxDecoration(
-          color: const Color(0xFF3E322E),
+          color: AppColors.ink,
           borderRadius: BorderRadius.circular(24),
           boxShadow: const [
-            BoxShadow(color: Color(0xFF3E322E), offset: Offset(0, 10))
+            BoxShadow(color: AppColors.ink, offset: Offset(0, 10))
           ],
         ),
         padding: const EdgeInsets.all(3),
@@ -644,6 +830,11 @@ class _ChatMailboxState extends ConsumerState<_ChatMailbox> {
           ),
         ),
       ),
+    );
+    if (Router.maybeOf(context)?.backButtonDispatcher == null) return frame;
+    return BackButtonListener(
+      onBackButtonPressed: _onSystemBack,
+      child: frame,
     );
   }
 }
@@ -670,8 +861,8 @@ class _MailboxHeader extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
             decoration: const BoxDecoration(
               color: Color(0xFFFFF1C7),
-              border: Border(
-                  bottom: BorderSide(color: Color(0xFF3E322E), width: 3)),
+              border:
+                  Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
             ),
             child: Row(children: [
               Container(
@@ -683,7 +874,7 @@ class _MailboxHeader extends StatelessWidget {
                   border: Border.all(color: AppColors.ink, width: 2),
                 ),
                 child: const Icon(Icons.forum_rounded,
-                    color: AppColors.blue, size: 24),
+                    color: AppColors.ink, size: 24),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -703,7 +894,7 @@ class _MailboxHeader extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           const Icon(Icons.drag_indicator_rounded,
-                              size: 14, color: Color(0xFF9B877D)),
+                              size: 14, color: AppColors.mutedInk),
                         ],
                       ),
                       Text(
@@ -831,9 +1022,9 @@ class _GroupRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF3E322E), width: 2),
+        border: Border.all(color: AppColors.ink, width: 2),
         boxShadow: const [
-          BoxShadow(color: Color(0xFF3E322E), offset: Offset(0, 4))
+          BoxShadow(color: AppColors.ink, offset: Offset(0, 4))
         ],
       ),
       child: Material(
@@ -856,7 +1047,7 @@ class _GroupRow extends StatelessWidget {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Color(0xFF9B877D), fontSize: 12),
+            style: const TextStyle(color: AppColors.mutedInk, fontSize: 12),
           ),
           trailing: conversation.unreadCount == 0
               ? const Icon(Icons.chevron_right)
@@ -899,9 +1090,9 @@ class _FriendRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF3E322E), width: 2),
+        border: Border.all(color: AppColors.ink, width: 2),
         boxShadow: const [
-          BoxShadow(color: Color(0xFF3E322E), offset: Offset(0, 4))
+          BoxShadow(color: AppColors.ink, offset: Offset(0, 4))
         ],
       ),
       child: Material(
@@ -918,7 +1109,7 @@ class _FriendRow extends StatelessWidget {
           subtitle: Text(subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFF9B877D), fontSize: 12)),
+              style: const TextStyle(color: AppColors.mutedInk, fontSize: 12)),
           trailing: opening
               ? const SizedBox(
                   width: 24,
@@ -928,23 +1119,27 @@ class _FriendRow extends StatelessWidget {
                   if (conversation?.lastMessageAt != null)
                     Text(_relativeTime(conversation!.lastMessageAt!),
                         style: const TextStyle(
-                            color: Color(0xFF9B877D), fontSize: 12)),
+                            color: AppColors.mutedInk, fontSize: 12)),
                   if (unread > 0) ...[
                     const SizedBox(width: 7),
                     Container(
                       constraints:
                           const BoxConstraints(minWidth: 22, minHeight: 22),
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE94141),
+                        color: AppColors.redText,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(unread > 99 ? '99+' : '$unread',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900)),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(unread > 99 ? '99+' : '$unread',
+                            key: ValueKey('chat-unread-${conversation!.id}'),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900)),
+                      ),
                     ),
                   ],
                 ]),
@@ -1031,7 +1226,9 @@ class _MailboxConversationView extends ConsumerStatefulWidget {
 class _MailboxConversationViewState
     extends ConsumerState<_MailboxConversationView> {
   final _text = TextEditingController();
+  late final _textFocus = FocusNode(onKeyEvent: _onComposeKey);
   bool _saving = false;
+  bool _canSend = false;
   bool _markingRead = false;
   String? _zoomedImageMessageId;
   OperationalChatAlbumImageSelection? _selectedImage;
@@ -1040,7 +1237,33 @@ class _MailboxConversationViewState
   @override
   void dispose() {
     _text.dispose();
+    _textFocus.dispose();
     super.dispose();
+  }
+
+  /// With a real keyboard Enter sends and Shift+Enter starts a new line. The
+  /// Enter of a phone keyboard always starts a new line.
+  KeyEventResult _onComposeKey(FocusNode node, KeyEvent event) {
+    final desktop = switch (defaultTargetPlatform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux =>
+        true,
+      _ => false,
+    };
+    final enter = event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter;
+    final composing = _text.value.composing;
+    if (!desktop ||
+        !enter ||
+        event is KeyUpEvent ||
+        HardwareKeyboard.instance.isShiftPressed ||
+        // This Enter only accepts the word an input method is building.
+        composing.isValid && !composing.isCollapsed) {
+      return KeyEventResult.ignored;
+    }
+    if (event is KeyDownEvent && _canSend) unawaited(_send());
+    return KeyEventResult.handled;
   }
 
   Future<void> _send() async {
@@ -1054,9 +1277,16 @@ class _MailboxConversationViewState
     final coordinator =
         ref.read(operationalChatCoordinatorProvider).asData?.value;
     if (coordinator == null) return;
-    setState(() => _saving = true);
+    final selected = _selectedImage;
+    if (selected == null) {
+      // Cleared at once and never locked: what is typed next is a new message,
+      // even while this one still waits for the database.
+      _text.clear();
+      setState(() {});
+    } else {
+      setState(() => _saving = true);
+    }
     try {
-      final selected = _selectedImage;
       if (selected == null) {
         await coordinator.enqueue(
             conversationId: widget.conversation.id, rawText: raw);
@@ -1073,18 +1303,28 @@ class _MailboxConversationViewState
       if (!mounted || ref.read(operationalChatOwnerProvider) != widget.owner) {
         return;
       }
-      if (selected == null) _text.clear();
-      _selectedImage = null;
-      setState(() {});
+      if (selected != null) setState(() => _selectedImage = null);
     } catch (_) {
       if (mounted && ref.read(operationalChatOwnerProvider) == widget.owner) {
+        if (selected == null) _text.text = '$raw${_text.text}';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(
                 tr('Chưa lưu được tin nhắn. Nội dung nhập vẫn được giữ.'))));
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted && selected != null) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _sendFromButton() async {
+    // With a screen reader on, the browser moves its focus to the button and the
+    // field no longer receives what is typed. Focus it anew.
+    final refocus = kIsWeb &&
+        WidgetsBinding.instance.semanticsEnabled &&
+        _textFocus.hasFocus;
+    if (refocus) _textFocus.unfocus();
+    await _send();
+    if (refocus && mounted) _textFocus.requestFocus();
   }
 
   Future<void> _pickAlbumImage() async {
@@ -1122,6 +1362,12 @@ class _MailboxConversationViewState
     }
     _markingRead = true;
     try {
+      final coordinator =
+          ref.read(operationalChatCoordinatorProvider).asData?.value;
+      if (coordinator != null) {
+        await coordinator.markRead(widget.conversation.id);
+        return;
+      }
       final store =
           await ref.read(operationalChatStoreProvider(widget.owner).future);
       await store?.markConversationRead(widget.conversation.id);
@@ -1157,13 +1403,16 @@ class _MailboxConversationViewState
         runtime.asData?.value != null &&
         current.canSend &&
         !_saving;
+    _canSend = ready;
     final messages =
         ref.watch(operationalChatMessagesProvider((widget.owner, current.id)));
-    final translations = ref
-        .watch(operationalChatTranslationsProvider((widget.owner, current.id)));
+    final translations = ref.watch(operationalChatTranslationEnabledProvider)
+        ? ref.watch(
+            operationalChatTranslationsProvider((widget.owner, current.id)))
+        : null;
     final translationsByMessage = {
       for (final row
-          in translations.asData?.value ?? <OperationalChatTranslation>[])
+          in translations?.asData?.value ?? <OperationalChatTranslation>[])
         row.messageId: row,
     };
 
@@ -1180,6 +1429,7 @@ class _MailboxConversationViewState
           peerName: peerName,
           isGroup: current.isGroup,
           memberCount: current.memberCount,
+          translated: translations != null,
           onGroupInfo: current.isSocialGroup
               ? () => showOperationalSocialGroupSheet(
                     context,
@@ -1191,6 +1441,21 @@ class _MailboxConversationViewState
           onClose: widget.onClose,
           onDragUpdate: widget.onDragUpdate,
         ),
+        if (current.isLearningGroup && !current.groupArchived)
+          PhotoHomeworkBanner(
+            owner: GroupOwner(
+              projectRef: widget.owner.projectRef,
+              userId: widget.owner.userId,
+            ),
+            groupId: current.groupId!,
+            photoCount: [
+              for (final message
+                  in messages.valueOrNull ?? const <OperationalChatMessage>[])
+                if (message.albumImage != null &&
+                    message.sendStatus == ChatSendStatus.sent)
+                  message,
+            ].length,
+          ),
         Expanded(
           child: messages.when(
             skipLoadingOnRefresh: false,
@@ -1206,7 +1471,7 @@ class _MailboxConversationViewState
                         ? tr('Chưa có tin nhắn trong nhóm.')
                         : tr('Bắt đầu trò chuyện với bạn.'),
                     style: const TextStyle(
-                      color: Color(0xFF9B877D),
+                      color: AppColors.mutedInk,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1261,11 +1526,10 @@ class _MailboxConversationViewState
                           decoration: BoxDecoration(
                             color: mine ? AppColors.mint : Colors.white,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                                color: const Color(0xFF3E322E), width: 2),
+                            border: Border.all(color: AppColors.ink, width: 2),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0xFF3E322E),
+                                color: AppColors.ink,
                                 offset: Offset(0, 3),
                               ),
                             ],
@@ -1277,20 +1541,23 @@ class _MailboxConversationViewState
                                   onZoom: () => setState(
                                       () => _zoomedImageMessageId = message.id),
                                 )
-                              : OperationalChatMessageBody(
-                                  message: message,
-                                  viewerNativeLanguageCode: source,
-                                  translation:
-                                      translationsByMessage[message.id],
-                                  translationCacheLoading:
-                                      translations.isLoading,
-                                  translationCacheError: translations.hasError,
-                                  primaryStyle: const TextStyle(
-                                    color: AppColors.ink,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                              : translations == null
+                                  ? SelectableText(
+                                      message.rawText.trim(),
+                                      key: ValueKey('chat-text-${message.id}'),
+                                      style: _messageStyle,
+                                    )
+                                  : OperationalChatMessageBody(
+                                      message: message,
+                                      viewerNativeLanguageCode: source,
+                                      translation:
+                                          translationsByMessage[message.id],
+                                      translationCacheLoading:
+                                          translations.isLoading,
+                                      translationCacheError:
+                                          translations.hasError,
+                                      primaryStyle: _messageStyle,
+                                    ),
                         );
 
                         return Align(
@@ -1363,7 +1630,7 @@ class _MailboxConversationViewState
                                         '${_time(message.sentAt ?? message.clientCreatedAt)}${statusText != null ? ' · $statusText' : ''}',
                                         style: const TextStyle(
                                           fontSize: 12,
-                                          color: Color(0xFF7A6B63),
+                                          color: AppColors.mutedInk,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -1424,7 +1691,7 @@ class _MailboxConversationViewState
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Text(
               tr('Cần cấu hình ngôn ngữ trong Cài đặt trước khi gửi.'),
-              style: const TextStyle(fontSize: 12, color: Color(0xFFE94141)),
+              style: const TextStyle(fontSize: 12, color: AppColors.redText),
             ),
           ),
         if (!current.canSend)
@@ -1435,24 +1702,24 @@ class _MailboxConversationViewState
             decoration: BoxDecoration(
               color: const Color(0xFFFFE6DE),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFD32F2F), width: 1.5),
+              border: Border.all(color: AppColors.redText, width: 1.5),
             ),
             child: Row(
               children: [
                 const Icon(Icons.lock_rounded,
-                    color: Color(0xFFD32F2F), size: 18),
+                    color: AppColors.redText, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     current.groupArchived
                         ? current.isSocialGroup
                             ? tr('Nhóm đã đóng · lịch sử chỉ đọc.')
-                            : tr('Nhóm đã lưu trữ · lịch sử chỉ đọc.')
+                            : tr('Lớp đã lưu trữ · lịch sử chỉ đọc.')
                         : tr('Bạn đang bị tắt quyền gửi trong nhóm này.'),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFFD32F2F),
+                      color: AppColors.redText,
                     ),
                   ),
                 ),
@@ -1461,11 +1728,12 @@ class _MailboxConversationViewState
           ),
         _ConversationInput(
           controller: _text,
+          focusNode: _textFocus,
           saving: _saving,
           ready: ready,
           enabled: current.canSend,
-          canPickImage: current.isDirect,
-          onSend: _send,
+          canPickImage: current.isDirect || current.isLearningGroup,
+          onSend: _sendFromButton,
           onChanged: () => setState(() {}),
           selectedImage: _selectedImage,
           onPickImage: _pickAlbumImage,
@@ -1482,6 +1750,7 @@ class _ConversationHeader extends StatelessWidget {
     required this.peerName,
     required this.isGroup,
     required this.memberCount,
+    required this.translated,
     this.onGroupInfo,
     required this.onBack,
     required this.onClose,
@@ -1492,6 +1761,7 @@ class _ConversationHeader extends StatelessWidget {
   final String peerName;
   final bool isGroup;
   final int memberCount;
+  final bool translated;
   final VoidCallback? onGroupInfo;
   final VoidCallback onBack;
   final VoidCallback onClose;
@@ -1507,8 +1777,8 @@ class _ConversationHeader extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
             decoration: const BoxDecoration(
               color: Color(0xFFFFF1C7),
-              border: Border(
-                  bottom: BorderSide(color: Color(0xFF3E322E), width: 3)),
+              border:
+                  Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
             ),
             child: Row(
               children: [
@@ -1560,17 +1830,19 @@ class _ConversationHeader extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             const Icon(Icons.drag_indicator_rounded,
-                                size: 14, color: Color(0xFF9B877D)),
+                                size: 14, color: AppColors.mutedInk),
                           ],
                         ),
                         if (isGroup)
                           Text(
-                            tr('{0} thành viên · bản dịch theo hồ sơ',
-                                [memberCount]),
+                            translated
+                                ? tr('{0} thành viên · bản dịch theo hồ sơ',
+                                    [memberCount])
+                                : tr('{0} thành viên', [memberCount]),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Color(0xFF7A6B63),
+                              color: AppColors.mutedInk,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1602,6 +1874,7 @@ class _ConversationHeader extends StatelessWidget {
 class _ConversationInput extends StatelessWidget {
   const _ConversationInput({
     required this.controller,
+    required this.focusNode,
     required this.saving,
     required this.ready,
     required this.enabled,
@@ -1614,6 +1887,7 @@ class _ConversationInput extends StatelessWidget {
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
   final bool saving;
   final bool ready;
   final bool enabled;
@@ -1630,12 +1904,15 @@ class _ConversationInput extends StatelessWidget {
         controller.text.runes.length <= 4000;
     final canSend = ready && (hasText || selectedImage != null);
 
-    return Container(
+    // The send button counts as part of the field: pressing it must not close the
+    // keyboard.
+    return TextFieldTapRegion(
+        child: Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
       decoration: BoxDecoration(
         color: enabled ? AppColors.cream : const Color(0xFFEFE9DF),
         border: const Border(
-          top: BorderSide(color: Color(0xFF3E322E), width: 2),
+          top: BorderSide(color: AppColors.ink, width: 2),
         ),
       ),
       child: Column(
@@ -1668,37 +1945,39 @@ class _ConversationInput extends StatelessWidget {
               ),
             ),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            _StickerIconButton(
-              key: const Key('chat-pick-album-image'),
-              semanticLabel: tr('Chọn một ảnh từ Album'),
-              onPressed:
-                  !enabled || !canPickImage || saving ? null : onPickImage,
-              icon: Icons.photo_library_outlined,
-              surfaceColor: AppColors.yellow,
-              edgeColor: AppColors.duoOrange,
-            ),
-            const SizedBox(width: 4),
+            if (canPickImage) ...[
+              _StickerIconButton(
+                key: const Key('chat-pick-album-image'),
+                semanticLabel: tr('Chọn một ảnh từ Album'),
+                onPressed: !enabled || saving ? null : onPickImage,
+                icon: Icons.photo_library_outlined,
+                surfaceColor: AppColors.yellow,
+                edgeColor: AppColors.duoOrange,
+              ),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFF3E322E), width: 2),
+                  border: Border.all(color: AppColors.ink, width: 2),
                 ),
                 child: TextField(
                   key: const Key('chat-compose'),
                   controller: controller,
+                  focusNode: focusNode,
                   minLines: 1,
                   maxLines: 4,
-                  enabled: enabled && !saving && selectedImage == null,
+                  enabled: enabled && selectedImage == null,
                   onChanged: (_) => onChanged(),
                   style: const TextStyle(fontSize: 14, color: AppColors.ink),
                   decoration: InputDecoration(
                     hintText: enabled
-                        ? tr('Tin nhắn gốc (chưa dịch)...')
+                        ? tr('Nhập tin nhắn...')
                         : tr('Nhóm đã đóng · chỉ đọc'),
-                    hintStyle:
-                        const TextStyle(fontSize: 13, color: Color(0xFF9B877D)),
+                    hintStyle: const TextStyle(
+                        fontSize: 13, color: AppColors.mutedInk),
                     border: InputBorder.none,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
@@ -1728,7 +2007,7 @@ class _ConversationInput extends StatelessWidget {
           ]),
         ],
       ),
-    );
+    ));
   }
 }
 

@@ -88,7 +88,6 @@ final class ReviewLessonStartRequest extends LessonStartRequest {
   ReviewLessonStartRequest({
     required this.userId,
     required this.photoNoteIds,
-    required this.preference,
     required this.now,
     this.maxItems = 100,
     this.ruleVersion = 'h3-rules-v1',
@@ -108,7 +107,6 @@ final class ReviewLessonStartRequest extends LessonStartRequest {
   @override
   final String userId;
   final List<String> photoNoteIds;
-  final LessonGamePreference preference;
   @override
   final DateTime now;
   final int maxItems;
@@ -201,17 +199,12 @@ final class LessonSessionController extends ChangeNotifier {
 
   LessonFlowState _state = const LessonFlowState.loading();
   BuiltLessonQuestion? _nextQuestion;
-  LessonGamePreference _gamePreference = LessonGamePreference.mixed;
   DateTime? _activeRewardWindowEndsAt;
 
   LessonFlowState get state => _state;
-  bool get advancesToFill =>
-      _state.question is BuiltPhotoOrderQuestion &&
-      _nextQuestion is BuiltPhotoMultiFillQuestion;
 
   Future<void> openDaily(DailyLessonStartRequest request) async {
     _activeRewardWindowEndsAt = null;
-    _gamePreference = LessonGamePreference.mixed;
     _set(const LessonFlowState.loading());
     try {
       var session = await _store.getDaily(
@@ -240,7 +233,7 @@ final class LessonSessionController extends ChangeNotifier {
             items: source.items,
             sourceRevisionHash: source.sourceRevisionHash,
             ruleVersion: request.ruleVersion,
-            twoGameSequence: true,
+            usesGameSequence: true,
             startsAt: request.startsAt,
             endsAt: request.endsAt,
             nextDayEndsAt: request.nextDayEndsAt,
@@ -261,7 +254,7 @@ final class LessonSessionController extends ChangeNotifier {
         _set(_terminalState(session, source: source));
         return;
       }
-      session = await _store.enableTwoGameSequence(session);
+      session = await _store.adoptGameSequence(session);
       if (session.status == LessonSessionStatus.blocked) {
         _set(LessonFlowState(
           phase: LessonFlowPhase.blocked,
@@ -305,7 +298,6 @@ final class LessonSessionController extends ChangeNotifier {
 
   Future<void> openReview(ReviewLessonStartRequest request) async {
     _activeRewardWindowEndsAt = null;
-    _gamePreference = request.preference;
     _set(const LessonFlowState.loading());
     try {
       final source = await _sourceLoader.load(
@@ -327,7 +319,6 @@ final class LessonSessionController extends ChangeNotifier {
         sourceRevisionHash: source.sourceRevisionHash,
         ruleVersion: request.ruleVersion,
         startedAt: request.now,
-        twoGameSequence: request.preference != LessonGamePreference.fill,
       );
       await _store.create(session);
       _set(LessonFlowState(
@@ -344,7 +335,6 @@ final class LessonSessionController extends ChangeNotifier {
   Future<void> openRewardedReplay(
     RewardedReplayLessonStartRequest request,
   ) async {
-    _gamePreference = LessonGamePreference.mixed;
     _activeRewardWindowEndsAt = null;
     _set(const LessonFlowState.loading());
     try {
@@ -372,7 +362,7 @@ final class LessonSessionController extends ChangeNotifier {
             items: original.items,
             sourceRevisionHash: original.sourceRevisionHash,
             ruleVersion: original.ruleVersion,
-            twoGameSequence: true,
+            usesGameSequence: true,
             startedAt: request.now,
           ),
           missionDate: request.missionDate,
@@ -389,12 +379,12 @@ final class LessonSessionController extends ChangeNotifier {
           items: original.items,
           sourceRevisionHash: original.sourceRevisionHash,
           ruleVersion: original.ruleVersion,
-          twoGameSequence: true,
+          usesGameSequence: true,
           startedAt: request.now,
         );
         await _store.create(replay);
       }
-      replay = await _store.enableTwoGameSequence(replay, includeReview: true);
+      replay = await _store.adoptGameSequence(replay, includeReview: true);
       if (!await _sourceLoader.isSessionSourceAvailable(replay)) {
         replay = await _store.block(
           userId: replay.userId,
@@ -418,19 +408,6 @@ final class LessonSessionController extends ChangeNotifier {
     } catch (error) {
       _set(LessonFlowState(phase: LessonFlowPhase.error, error: error));
     }
-  }
-
-  Future<void> submitOrder(Map<int, String> itemIdByMarker) async {
-    final current = _requireAnswering<BuiltPhotoOrderQuestion>();
-    final attempt = gradePhotoOrder(
-      current.question,
-      PhotoOrderSubmission(
-        attemptId: _attemptIdFactory(),
-        questionId: current.id,
-        itemIdByMarker: itemIdByMarker,
-      ),
-    );
-    await _commit(attempt, current);
   }
 
   Future<void> submitLetterFill(String answer) async {
@@ -636,10 +613,9 @@ final class LessonSessionController extends ChangeNotifier {
     LessonSession session, {
     LessonSourceBuildResult? source,
   }) async {
-    BuiltLessonQuestion question;
     final encoded = session.currentQuestionJson;
-    if (encoded != null) {
-      question = _questionBuilder.decode(encoded);
+    var question = encoded == null ? null : _questionBuilder.decode(encoded);
+    if (question != null) {
       if (!session.mastery.pendingQueue.toSet().containsAll(question.itemIds)) {
         throw const FormatException(
           'Persisted question does not match the pending queue.',
@@ -650,15 +626,14 @@ final class LessonSessionController extends ChangeNotifier {
         mastery: session.mastery,
         items: session.items,
         questionId: _questionIdFactory(),
-        preference: session.requiresBothGames
-            ? LessonGamePreference.sequential
-            : _gamePreference,
+        gameSequence: session.usesGameSequence,
       )!;
       await _store.saveDraft(
         userId: session.userId,
         sessionId: session.id,
         currentQuestionJson: question.encode(),
-        draftJson: session.draftJson,
+        // A draft belongs to the question it was typed for.
+        draftJson: null,
         now: session.updatedAt,
       );
       session = (await _store.get(
@@ -693,16 +668,14 @@ final class LessonSessionController extends ChangeNotifier {
     ));
     try {
       final predicted = applyLessonAttempt(session.mastery, attempt,
-          requireBothGames: session.requiresBothGames);
+          allOrNothing: session.usesGameSequence);
       final nextQuestion = predicted.state.isComplete
           ? null
           : _questionBuilder.next(
               mastery: predicted.state,
               items: session.items,
               questionId: _questionIdFactory(),
-              preference: session.requiresBothGames
-                  ? LessonGamePreference.sequential
-                  : _gamePreference,
+              gameSequence: session.usesGameSequence,
             );
       final persisted = await _store.applyAttempt(
         userId: session.userId,

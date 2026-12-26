@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/i18n/tr.dart';
+import '../../features/pet_shop/presentation/art/pet_avatar.dart';
+import '../motion/still_picture.dart';
 
-/// Displays a user photo with a neutral silhouette as the fallback.
+/// The picture of a person: the pet they chose, the photo of their Google or
+/// Facebook account, or the capybara of the app when there is neither.
 class AppUserAvatar extends StatelessWidget {
   const AppUserAvatar({
     super.key,
@@ -24,16 +27,21 @@ class AppUserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final petId = petIdOfAvatar(avatarUrl);
     final url = _validAvatarUrl(avatarUrl);
     final radius = borderRadius ?? BorderRadius.circular(size / 2);
-    const defaultAvatar = CustomPaint(
-      key: Key('default-user-avatar'),
-      painter: _DefaultAvatarPainter(),
+    const defaultAvatar = StillPicture(
+      subject: 'pet_capy',
+      child: CustomPaint(
+        key: Key('default-user-avatar'),
+        painter: PetAvatarPainter('pet_capy'),
+        size: Size.infinite,
+      ),
     );
 
     return Semantics(
       image: true,
-      label: url == null
+      label: url == null && petId == null
           ? tr('Chưa có ảnh đại diện')
           : tr('Ảnh đại diện người dùng'),
       child: Container(
@@ -50,43 +58,24 @@ class AppUserAvatar extends StatelessWidget {
               ? null
               : Border.all(color: borderColor, width: borderWidth),
         ),
-        child: url == null
-            ? defaultAvatar
-            : Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => defaultAvatar,
-              ),
+        child: petId != null
+            ? StillPicture(
+                subject: petId,
+                child: CustomPaint(
+                  painter: PetAvatarPainter(petId),
+                  size: Size.infinite,
+                ),
+              )
+            : url == null
+                ? defaultAvatar
+                : Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => defaultAvatar,
+                  ),
       ),
     );
   }
-}
-
-class _DefaultAvatarPainter extends CustomPainter {
-  const _DefaultAvatarPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width, size.height);
-    final circle = Path()..addOval(const Rect.fromLTWH(0, 0, 1, 1));
-    canvas.clipPath(circle);
-    canvas.drawPath(circle, Paint()..color = const Color(0xFF9B9D9F));
-    final silhouette = Paint()..color = const Color(0xFFF7F7F7);
-    canvas.drawCircle(const Offset(.5, .39), .193, silhouette);
-    canvas.drawPath(
-      Path()
-        ..moveTo(.14, .815)
-        ..quadraticBezierTo(.5, .4, .86, .815)
-        ..quadraticBezierTo(.5, 1.14, .14, .815)
-        ..close(),
-      silhouette,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_DefaultAvatarPainter oldDelegate) => false;
 }
 
 String? _validAvatarUrl(String? value) {

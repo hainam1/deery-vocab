@@ -13,14 +13,33 @@ abstract interface class ArenaGateway {
     required String operationId,
     String? friendId,
     int bet = 0,
+    ArenaGame game = ArenaGame.quiz,
+    ArenaSetup setup = const ArenaSetup(),
   });
   Future<ArenaMatch> respond(String matchId, {required bool accept});
-  Future<ArenaMatch> cancel(String matchId);
 
-  /// Null when every question is answered.
+  /// Ends the match, or takes back an invitation that has no answer yet.
+  Future<ArenaMatch> leave(String matchId);
+
+  /// A match between friends right now. Asking also tells the server that this
+  /// player is still there, so an open match has to keep asking.
+  Future<ArenaLive> live(String matchId);
+
+  /// Invitations that wait for this player, the oldest first.
+  Future<List<ArenaInvite>> invites();
+  Future<ArenaMatch> sendEmote(String matchId, ArenaEmote emote);
+
+  /// Practice only. Null when every question is answered.
   Future<ArenaTurn?> nextTurn(String matchId);
   Future<ArenaTurn> useSkill(String matchId, int position, String skill);
-  Future<ArenaVerdict> answer(String matchId, int position, int? choice);
+
+  /// [text] is for the games without options; both null means out of time.
+  Future<ArenaVerdict> answer(
+    String matchId,
+    int position,
+    int? choice, {
+    String? text,
+  });
 
   /// Fires when any match this user can see changes, and after reconnecting.
   Stream<void> changes();
@@ -49,12 +68,17 @@ class SupabaseArenaGateway implements ArenaGateway {
     required String operationId,
     String? friendId,
     int bet = 0,
+    ArenaGame game = ArenaGame.quiz,
+    ArenaSetup setup = const ArenaSetup(),
   }) async =>
       ArenaMatch.fromJson(
         await _client.rpc('create_arena_match', params: {
           'p_operation_id': operationId,
           'p_guest_id': friendId,
           'p_bet': bet,
+          'p_game': game.name,
+          'p_language': setup.language,
+          'p_level': setup.level.name,
         }),
       );
 
@@ -68,9 +92,29 @@ class SupabaseArenaGateway implements ArenaGateway {
       );
 
   @override
-  Future<ArenaMatch> cancel(String matchId) async => ArenaMatch.fromJson(
-        await _client
-            .rpc('cancel_arena_match', params: {'p_match_id': matchId}),
+  Future<ArenaMatch> leave(String matchId) async => ArenaMatch.fromJson(
+        await _client.rpc('leave_arena_match', params: {'p_match_id': matchId}),
+      );
+
+  @override
+  Future<ArenaLive> live(String matchId) async => ArenaLive.fromJson(
+        await _client.rpc('get_arena_live', params: {'p_match_id': matchId}),
+      );
+
+  @override
+  Future<List<ArenaInvite>> invites() async {
+    final rows = await _client.rpc('get_arena_invites');
+    if (rows is! List) throw const FormatException('Invalid arena invites');
+    return rows.map(ArenaInvite.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<ArenaMatch> sendEmote(String matchId, ArenaEmote emote) async =>
+      ArenaMatch.fromJson(
+        await _client.rpc('send_arena_emote', params: {
+          'p_match_id': matchId,
+          'p_emote': emote.name,
+        }),
       );
 
   @override
@@ -98,13 +142,15 @@ class SupabaseArenaGateway implements ArenaGateway {
   Future<ArenaVerdict> answer(
     String matchId,
     int position,
-    int? choice,
-  ) async =>
+    int? choice, {
+    String? text,
+  }) async =>
       ArenaVerdict.fromJson(
         await _client.rpc('answer_arena_question', params: {
           'p_match_id': matchId,
           'p_position': position,
           'p_choice': choice,
+          'p_text': text,
         }),
       );
 

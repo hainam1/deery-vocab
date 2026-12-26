@@ -1,4 +1,4 @@
-import 'package:capy_vocab/features/chat/data/operational_chat_supabase_gateway.dart';
+import 'package:capy_vocab/core/services/social_backend.dart';
 import 'package:capy_vocab/features/chat/domain/operational_chat.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_overlay.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_provider.dart';
@@ -15,11 +15,11 @@ const _groupConvId = '20000000-0000-0000-0000-000000000001';
 
 void main() {
   final owner = ChatOwner(
-    projectRef: OperationalChatSupabaseGateway.stagingRef,
+    projectRef: SocialBackend.stagingRef,
     userId: _ownerUser,
   );
   final memberViewer = ChatOwner(
-    projectRef: OperationalChatSupabaseGateway.stagingRef,
+    projectRef: SocialBackend.stagingRef,
     userId: _memberUser,
   );
 

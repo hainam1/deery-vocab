@@ -9,12 +9,16 @@ import 'package:capy_vocab/features/language_profile/application/language_profil
 import 'package:capy_vocab/features/language_profile/data/language_profile_repository.dart';
 import 'package:capy_vocab/features/language_profile/domain/entities/language_profile.dart';
 import 'package:capy_vocab/features/language_profile/presentation/language_profile_provider.dart';
+import 'package:capy_vocab/features/settings/data/feedback_repository.dart';
+import 'package:capy_vocab/features/settings/data/gift_code_repository.dart';
 import 'package:capy_vocab/features/settings/presentation/providers/cloud_backup_consent_provider.dart';
 import 'package:capy_vocab/features/settings/presentation/providers/current_user_profile_provider.dart';
 import 'package:capy_vocab/features/settings/presentation/screens/settings_screen.dart';
 import 'package:capy_vocab/features/settings/presentation/widgets/settings_toggle.dart';
 import 'package:capy_vocab/shared/widgets/app_user_avatar.dart';
+import 'package:capy_vocab/shared/widgets/sticker_button.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -28,6 +32,197 @@ void main() {
       url: 'https://example.supabase.co',
       publishableKey: 'sb_publishable_test',
     );
+  });
+
+  testWidgets('a report keeps its text until the publisher has it',
+      (tester) async {
+    final sent = <(FeedbackKind, String)>[];
+    var online = false;
+    await _pumpFeedback(tester, (kind, message) async {
+      if (!online) throw const FeedbackException('Mất mạng');
+      sent.add((kind, message));
+    });
+
+    final send = find.byKey(const Key('feedback-send'));
+    await tester.enterText(find.byKey(const Key('feedback-message')), 'ngắn');
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.text('Hãy viết ít nhất 10 ký tự.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('feedback-kind-idea')));
+    await tester.enterText(
+        find.byKey(const Key('feedback-message')), '  Thêm chế độ tối nhé  ');
+    await tester.pumpAndSettle();
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.text('Mất mạng'), findsOneWidget);
+    expect(find.text('  Thêm chế độ tối nhé  '), findsOneWidget);
+    expect(sent, isEmpty);
+
+    online = true;
+    await tester.tap(send);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(sent, [(FeedbackKind.idea, 'Thêm chế độ tối nhé')]);
+    expect(find.byKey(const Key('feedback-message')), findsNothing);
+    expect(find.text('Đã gửi tới nhà phát hành. Cảm ơn bạn nhiều nhé!'),
+        findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('a wrong gift code can be corrected, then the gift is shown',
+      (tester) async {
+    final tried = <String>[];
+    await _pumpTile(tester, 'Nhập mã quà', redeemGiftCode: (code) async {
+      tried.add(code);
+      return parseGiftAnswer(code == 'DEERY2027'
+          ? {'status': 'ok', 'kind': 'coins', 'amount': 500, 'balance': 600}
+          : {'status': 'not_found'});
+    });
+
+    final send = find.byKey(const Key('gift-code-send'));
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.text('Hãy nhập mã quà của bạn.'), findsOneWidget);
+    expect(tried, isEmpty);
+
+    final input = find.byKey(const Key('gift-code-input'));
+    await tester.enterText(input, 'DEERY');
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Mã này không đúng'), findsOneWidget);
+
+    await tester.enterText(input, ' DEERY2027 ');
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(tried, ['DEERY', 'DEERY2027']);
+    expect(find.text('+500 xu vàng'), findsOneWidget);
+    expect(input, findsNothing);
+  });
+
+  test('every refusal of a gift code has its own reason', () {
+    String reason(Object? answer) {
+      try {
+        parseGiftAnswer(answer);
+        return 'accepted';
+      } on GiftCodeException catch (error) {
+        return error.message;
+      }
+    }
+
+    final reasons = [
+      for (final status in [
+        'not_found',
+        'already_used',
+        'expired',
+        'used_up',
+        'email_required',
+        'too_many_tries',
+        'something new',
+      ])
+        reason({'status': status}),
+    ];
+    expect(reasons.toSet(), hasLength(reasons.length));
+    expect(reason(null), reasons.last);
+    expect(reason({'status': 'ok'}), reasons.last);
+    final pro = parseGiftAnswer({
+      'status': 'ok',
+      'kind': 'pro_days',
+      'amount': 30,
+      'pro_until': '2027-01-23T10:00:00Z',
+    });
+    expect(pro.kind, GiftKind.proDays);
+    expect(pro.proUntil, isNotNull);
+  });
+
+  testWidgets('the Pro plan is shown but cannot be bought yet', (tester) async {
+    await _pumpSettingsScreen(
+      tester,
+      repository: _RecordingAuthRepository(),
+      resetOnboarding: () async {},
+    );
+    expect(find.text('Sắp ra mắt'), findsOneWidget);
+    final button =
+        tester.widget<StickerButton>(find.byKey(const Key('pro-plan-button')));
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('the report form fits a narrow phone with large text',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpFeedback(tester, (_, __) async {});
+    expect(find.byKey(const Key('feedback-message')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('each server answer has its own message', () {
+    expect(feedbackErrorMessage(const FunctionException(status: 429)),
+        contains('5 góp ý'));
+    expect(feedbackErrorMessage(const FunctionException(status: 401)),
+        contains('đăng nhập lại'));
+    expect(
+        feedbackErrorMessage(TimeoutException('')), contains('kiểm tra mạng'));
+  });
+
+  for (final width in const [320.0, 1440.0]) {
+    testWidgets('the profile shows the username to copy at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      String? copied;
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await _pumpSettingsScreen(
+        tester,
+        repository: _RecordingAuthRepository(),
+        resetOnboarding: () async {},
+        currentUserProfile: const CurrentUserProfile(
+          id: _userId,
+          displayName: 'Capy DB',
+          avatarUrl: null,
+          username: 'capy_with_a_very_long_name_01',
+        ),
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('settings-username'))).data,
+        'Username: @capy_with_a_very_long_name_01',
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const Key('settings-copy-username')));
+      await tester.pumpAndSettle();
+      expect(copied, 'capy_with_a_very_long_name_01');
+      expect(find.text('Đã sao chép username.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('an account without a username has no username row',
+      (tester) async {
+    await _pumpSettingsScreen(
+      tester,
+      repository: _RecordingAuthRepository(),
+      resetOnboarding: () async {},
+      currentUserProfile: const CurrentUserProfile(
+        id: _userId,
+        displayName: 'Capy DB',
+        avatarUrl: null,
+      ),
+    );
+    expect(find.byKey(const Key('settings-username')), findsNothing);
+    expect(find.byKey(const Key('settings-copy-username')), findsNothing);
   });
 
   testWidgets('missing database avatar does not show a demo image',
@@ -143,13 +338,17 @@ void main() {
       resetOnboarding: () async {},
     );
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('logout-button')),
+      160,
+    );
     await tester.ensureVisible(find.byKey(const Key('logout-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout-button')));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Bạn có chắc chắn muốn đăng xuất khỏi DeerVocab?'),
+      find.text('Bạn có chắc chắn muốn đăng xuất khỏi Deery Vocab?'),
       findsOneWidget,
     );
 
@@ -169,13 +368,17 @@ void main() {
       resetOnboarding: () async {},
     );
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('logout-button')),
+      160,
+    );
     await tester.ensureVisible(find.byKey(const Key('logout-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout-button')));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Bạn có chắc chắn muốn đăng xuất khỏi DeerVocab?'),
+      find.text('Bạn có chắc chắn muốn đăng xuất khỏi Deery Vocab?'),
       findsOneWidget,
     );
 
@@ -194,6 +397,10 @@ void main() {
       resetOnboarding: () async {},
     );
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('logout-button')),
+      160,
+    );
     await tester.ensureVisible(find.byKey(const Key('logout-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout-button')));
@@ -230,6 +437,8 @@ void main() {
     );
 
     expect(find.byKey(const Key('pro-badge')), findsOneWidget);
+    expect(find.byKey(const Key('pro-active-card')), findsOneWidget);
+    expect(find.byKey(const Key('pro-plan-card')), findsNothing);
   });
 
   testWidgets('hồ sơ ngôn ngữ đọc cache owner và lưu lựa chọn mới',
@@ -313,6 +522,9 @@ void main() {
       languageRepository: _LanguageProfileRepository(profile),
     );
 
+    await tester.scrollUntilVisible(find.text('Ngôn ngữ giao tiếp và học'), 160,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ngôn ngữ giao tiếp và học'));
     await tester.pumpAndSettle();
 
@@ -397,8 +609,8 @@ void main() {
     await tester.tap(find.byKey(const Key('cloud-backup-switch')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bật sao lưu đám mây?'), findsOneWidget);
-    expect(find.textContaining('không cho phép dùng dữ liệu'), findsOneWidget);
+    expect(find.text('Bật đồng bộ ảnh?'), findsOneWidget);
+    expect(find.textContaining('không dùng để huấn luyện AI'), findsOneWidget);
     expect(changes, isEmpty);
 
     await tester.tap(find.byKey(const Key('cloud-backup-confirm-button')));
@@ -406,7 +618,7 @@ void main() {
 
     expect(changes, [true]);
     expect(
-      find.text('Đã bật sao lưu. Bài cũ chỉ tải lên khi bạn chọn.'),
+      find.text('Đã bật đồng bộ ảnh.'),
       findsOneWidget,
     );
   });
@@ -453,10 +665,11 @@ void main() {
     await tester.tap(find.byKey(const Key('cloud-backup-switch')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bật sao lưu đám mây?'), findsNothing);
+    expect(find.text('Bật đồng bộ ảnh?'), findsNothing);
     expect(changes, [false]);
     expect(
-      find.text('Đã tắt tải lên. Dữ liệu cloud hiện có chưa bị xóa.'),
+      find.text(
+          'Đã tắt đồng bộ trên thiết bị này. Ảnh đã tải lên chưa bị xóa.'),
       findsOneWidget,
     );
   });
@@ -483,6 +696,9 @@ void main() {
       find.byKey(const Key('cloud-backup-backfill-button')),
       160,
     );
+    await tester
+        .ensureVisible(find.byKey(const Key('cloud-backup-backfill-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('cloud-backup-backfill-button')));
     await tester.pumpAndSettle();
 
@@ -547,6 +763,33 @@ LocalAccount _account({required bool cloudBackupEnabled}) {
   );
 }
 
+Future<void> _pumpFeedback(WidgetTester tester, SendFeedback send) =>
+    _pumpTile(tester, 'Góp ý và báo lỗi', sendFeedback: send);
+
+Future<void> _pumpTile(
+  WidgetTester tester,
+  String title, {
+  SendFeedback? sendFeedback,
+  RedeemGiftCode? redeemGiftCode,
+}) async {
+  await _pumpSettingsScreen(
+    tester,
+    repository: _RecordingAuthRepository(),
+    resetOnboarding: () async {},
+    languageUserId: _userId,
+    languageStore: MemoryLanguageProfileStore(),
+    languageRepository: _LanguageProfileRepository(null),
+    sendFeedback: sendFeedback,
+    redeemGiftCode: redeemGiftCode,
+  );
+  final tile = find.text(title);
+  await tester.scrollUntilVisible(tile, 200,
+      scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle();
+  await tester.tap(tile);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pumpSettingsScreen(
   WidgetTester tester, {
   required AuthRepository repository,
@@ -560,6 +803,8 @@ Future<void> _pumpSettingsScreen(
   LanguageProfileStore? languageStore,
   LanguageProfileRepository? languageRepository,
   CurrentUserProfile? currentUserProfile,
+  SendFeedback? sendFeedback,
+  RedeemGiftCode? redeemGiftCode,
 }) async {
   final router = GoRouter(
     initialLocation: '/settings',
@@ -587,6 +832,10 @@ Future<void> _pumpSettingsScreen(
           currentLanguageProfileUserIdProvider.overrideWithValue(
             languageUserId,
           ),
+        if (sendFeedback != null)
+          sendFeedbackProvider.overrideWithValue(sendFeedback),
+        if (redeemGiftCode != null)
+          redeemGiftCodeProvider.overrideWithValue(redeemGiftCode),
         if (languageStore != null)
           languageProfileStoreProvider.overrideWithValue(languageStore),
         if (languageRepository != null)

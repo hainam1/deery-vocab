@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
+
+/// Which way a phone camera looks.
+enum CameraFacing { back, front }
 
 class WebCameraDevice {
   const WebCameraDevice({required this.deviceId, required this.label});
@@ -26,13 +30,21 @@ class CameraCaptureException implements Exception {
 }
 
 abstract interface class CameraCaptureSession {
-  double get aspectRatio;
+  /// Changes when a phone is turned while the camera is open.
+  ValueListenable<double> get aspectRatio;
 
   List<WebCameraDevice> get devices;
 
   WebCameraDevice? get selectedDevice;
 
-  Future<void> initialize({String? deviceId});
+  /// Null when the browser does not say, as with most computer webcams.
+  CameraFacing? get facing;
+
+  /// Opens [deviceId] when given, otherwise the best camera looking [facing].
+  Future<void> initialize({
+    String? deviceId,
+    CameraFacing facing = CameraFacing.back,
+  });
 
   Widget buildPreview();
 

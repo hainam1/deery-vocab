@@ -210,7 +210,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                   : tr('Không thể đổi mật khẩu. Vui lòng thử lại.'),
               key: const Key('reset-password-error'),
               style: const TextStyle(
-                color: Colors.redAccent,
+                color: AppColors.redText,
                 fontFamily: 'Nunito',
                 fontWeight: FontWeight.w700,
               ),
@@ -225,10 +225,6 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.lime,
                 foregroundColor: AppColors.ink,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  side: const BorderSide(color: AppColors.ink, width: 2),
-                ),
               ),
               child: isLoading
                   ? const SizedBox.square(
@@ -288,10 +284,6 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.lime,
               foregroundColor: AppColors.ink,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: const BorderSide(color: AppColors.ink, width: 2),
-              ),
             ),
             child: Text(tr('Quay lại đăng nhập')),
           ),

@@ -2,11 +2,45 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Whether a link that opened the app may finish a sign-in.
+///
+/// The app starts every sign-in itself and gets back a one-time `code`, which
+/// is worthless without the secret kept on this device. A link that brings a
+/// ready-made session is never ours: following it would silently move the
+/// person into the account of whoever sent the link.
+bool isTrustedAuthLink(Uri uri) {
+  final Map<String, String> query;
+  final Map<String, String> fragment;
+  try {
+    // Both throw on broken percent-encoding.
+    query = uri.queryParameters;
+    fragment = Uri.splitQueryString(uri.fragment);
+  } on FormatException {
+    return false;
+  } on ArgumentError {
+    return false;
+  }
+  bool has(String key) => query.containsKey(key) || fragment.containsKey(key);
+  if (has('access_token') || has('refresh_token')) return false;
+  return query.containsKey('code') ||
+      has('error') ||
+      has('error_code') ||
+      has('error_description');
+}
+
 /// Central Supabase Service wrapper cho ứng dụng Capy Vocab
 class SupabaseService {
   static SupabaseClient get client => Supabase.instance.client;
 
   static GoTrueClient get auth => client.auth;
+
+  static String _publishableKey = '';
+
+  /// For a request that brings its own token.
+  static Map<String, String> apiHeaders(String accessToken) => {
+        'apikey': _publishableKey,
+        'Authorization': 'Bearer $accessToken',
+      };
 
   static SupabaseStorageClient get storage => client.storage;
 
@@ -33,10 +67,14 @@ class SupabaseService {
       );
     }
 
+    _publishableKey = supabaseAnonKey;
     await Supabase.initialize(
       url: supabaseUrl,
       publishableKey: supabaseAnonKey,
       debug: kDebugMode,
+      authOptions: const FlutterAuthClientOptions(
+        detectSessionInUriPredicate: isTrustedAuthLink,
+      ),
     );
 
     debugPrint('SupabaseService đã khởi tạo thành công.');

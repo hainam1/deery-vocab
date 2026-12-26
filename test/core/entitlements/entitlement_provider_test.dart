@@ -128,6 +128,32 @@ void main() {
     expect((await signedOut).can(AppCapability.aiScanAdvanced), isFalse);
   });
 
+  test('xem lại thầm lặng nhận Pro được tặng, mất mạng thì giữ gói cũ',
+      () async {
+    Future<Map<String, dynamic>?> Function() answer = () async => null;
+    final notifier = EntitlementNotifier(
+      initialUserId: 'user-1',
+      authUserIds: const Stream.empty(),
+      loadActiveSubscription: (userId) => answer(),
+      now: () => now,
+    );
+    addTearDown(notifier.dispose);
+    await notifier.refresh();
+    final seen = <AppEntitlements>[];
+    notifier.addListener(seen.add, fireImmediately: false);
+
+    answer = () async => {
+          'plan_type': 'capy_pro_monthly',
+          'end_date': now.add(const Duration(days: 30)).toIso8601String(),
+        };
+    await notifier.refreshQuietly();
+    answer = () async => throw Exception('offline');
+    await notifier.refreshQuietly();
+
+    expect(notifier.state.isPro, isTrue);
+    expect(seen.any((state) => state.isLoading || state.hasError), isFalse);
+  });
+
   test('subscription lỗi fail closed về Free', () async {
     final notifier = EntitlementNotifier(
       initialUserId: 'user-1',

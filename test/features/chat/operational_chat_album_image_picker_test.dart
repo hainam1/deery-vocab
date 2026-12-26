@@ -137,7 +137,7 @@ void main() {
 
     expect(find.text('Chọn một ảnh từ Thư viện'), findsOneWidget);
     expect(find.byKey(const Key('chat-album-picker-close')), findsOneWidget);
-    expect(find.text('🖼️ Tất cả ảnh (1)'), findsOneWidget);
+    expect(find.text('Tất cả ảnh (1)'), findsOneWidget);
     expect(find.text('Ảnh trong tab Ảnh'), findsNothing);
     expect(overlayFinder, findsOneWidget);
     final overlay = tester.widget<VocabCanvasOverlay>(overlayFinder);

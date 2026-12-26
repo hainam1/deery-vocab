@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/widgets/coming_soon.dart';
 import '../../../../shared/widgets/top_notification.dart';
 import '../label_template_store.dart';
 import '../label_visual_style.dart';
@@ -26,6 +27,8 @@ class NoteTemplateSelector extends StatefulWidget {
   final ValueChanged<LabelVisualStyle> onCustomStyleChanged;
   final LabelTemplateStore templateStore;
   final bool canUseCustomTemplate;
+
+  /// Opens the purchase. Null while the Pro plan cannot be bought yet.
   final VoidCallback? onUpgradeRequested;
 
   @override
@@ -129,13 +132,16 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
                       _isSectionExpanded = !_isSectionExpanded;
                     });
                   },
-                  child: AnimatedRotation(
-                    turns: _isSectionExpanded ? 0 : -0.25,
-                    duration: const Duration(milliseconds: 200),
-                    child: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 20,
-                      color: Color(0xFF9333EA),
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: AnimatedRotation(
+                      turns: _isSectionExpanded ? 0 : -0.25,
+                      duration: const Duration(milliseconds: 200),
+                      child: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 26,
+                        color: Color(0xFF9333EA),
+                      ),
                     ),
                   ),
                 ),
@@ -153,7 +159,7 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 2),
 
                     // Base 2 cards on top + 1 full-width card below (Exact match with reference image)
                     // If saved templates exist: Responsive Grid
@@ -215,6 +221,7 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
                         isSelected:
                             widget.canUseCustomTemplate && _isEditorOpen,
                         isLocked: !widget.canUseCustomTemplate,
+                        isComingSoon: widget.onUpgradeRequested == null,
                         onTap: _openCustomEditor,
                       ),
                     ] else ...[
@@ -274,6 +281,7 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
                               isCompact: true,
                               isSelected: isSelected,
                               isLocked: !widget.canUseCustomTemplate,
+                              isComingSoon: widget.onUpgradeRequested == null,
                               onTap: widget.canUseCustomTemplate
                                   ? () {
                                       setState(() => _isEditorOpen = false);
@@ -303,6 +311,7 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
                             isSelected:
                                 widget.canUseCustomTemplate && _isEditorOpen,
                             isLocked: !widget.canUseCustomTemplate,
+                            isComingSoon: widget.onUpgradeRequested == null,
                             onTap: _openCustomEditor,
                           );
                         },
@@ -372,7 +381,7 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
           side: const BorderSide(color: AppColors.ink, width: 2.8),
         ),
         icon: const Icon(Icons.delete_outline_rounded,
-            color: Color(0xFFE53935), size: 28),
+            color: AppColors.redText, size: 28),
         title: Text(tr('Xoá mẫu đã lưu?')),
         content:
             Text(tr('Bạn có chắc muốn xoá mẫu “{0}” không?', [template.name])),
@@ -383,13 +392,9 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFE53935),
+              backgroundColor: AppColors.redText,
               foregroundColor: Colors.white,
               minimumSize: const Size(88, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(color: AppColors.ink, width: 2.4),
-              ),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(tr('Xoá')),
@@ -419,6 +424,7 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
   }
 
   Future<void> _showProTemplatePaywall() async {
+    final isComingSoon = widget.onUpgradeRequested == null;
     final wantsUpgrade = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -433,10 +439,16 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
         actionsOverflowButtonSpacing: 8,
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         icon: const Icon(Icons.workspace_premium_rounded,
-            color: Color(0xFFF5A623)),
-        title: Text(tr('Tự thiết kế dành cho Pro')),
+            color: AppColors.orangeText),
+        title: Text(isComingSoon
+            ? tr('Tự thiết kế sắp ra mắt')
+            : tr('Tự thiết kế dành cho Pro')),
         content: Text(
-          tr('Nâng cấp Pro để mở trình chỉnh sửa, áp dụng và lưu mẫu phong cách riêng. Mẫu Mặc định và Tối giản vẫn miễn phí.'),
+          isComingSoon
+              ? tr(
+                  'Tự thiết kế nhãn sẽ có trong gói Pro sắp tới. Mẫu Mặc định và Tối giản vẫn miễn phí.')
+              : tr(
+                  'Nâng cấp Pro để mở trình chỉnh sửa, áp dụng và lưu mẫu phong cách riêng. Mẫu Mặc định và Tối giản vẫn miễn phí.'),
         ),
         actions: [
           if (widget.onUpgradeRequested != null)
@@ -454,18 +466,14 @@ class _NoteTemplateSelectorState extends State<NoteTemplateSelector> {
               foregroundColor: AppColors.ink,
               minimumSize: const Size(120, 48),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(color: AppColors.ink, width: 2.4),
-              ),
             ),
             onPressed: () => Navigator.of(dialogContext)
                 .pop(widget.onUpgradeRequested != null),
-            icon: const Icon(Icons.lock_open_rounded, size: 18),
+            icon: Icon(
+                isComingSoon ? Icons.check_rounded : Icons.lock_open_rounded,
+                size: 18),
             label: Text(
-              widget.onUpgradeRequested == null
-                  ? tr('Đã hiểu')
-                  : tr('Nâng cấp Pro'),
+              isComingSoon ? tr('Đã hiểu') : tr('Nâng cấp Pro'),
             ),
           ),
         ],
@@ -538,6 +546,7 @@ class _TemplateCard extends StatelessWidget {
     required this.onTap,
     this.isCompact = false,
     this.isLocked = false,
+    this.isComingSoon = false,
     this.emoji,
     this.onLongPress,
   });
@@ -552,6 +561,9 @@ class _TemplateCard extends StatelessWidget {
   final bool isCompact;
   final VoidCallback onTap;
   final bool isLocked;
+
+  /// A locked card that cannot be bought yet: grey, with a tag when it fits.
+  final bool isComingSoon;
   final String? emoji;
   final VoidCallback? onLongPress;
 
@@ -621,7 +633,7 @@ class _TemplateCard extends StatelessWidget {
             const Icon(
               Icons.lock_rounded,
               size: 18,
-              color: Color(0xFFF5A623),
+              color: AppColors.orangeText,
             ),
           ] else if (isSelected) ...[
             SizedBox(width: isCompact ? 4 : 8),
@@ -645,6 +657,29 @@ class _TemplateCard extends StatelessWidget {
         ],
       ),
     );
+
+    if (isLocked && isComingSoon) {
+      cardContent = Stack(
+        alignment: Alignment.centerRight,
+        children: [
+          // Without this the dark edge below shines through the shade.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.softWhite,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          ComingSoonShade(child: cardContent),
+          if (!isCompact)
+            const Padding(
+              padding: EdgeInsets.only(right: 38),
+              child: ComingSoonTag(),
+            ),
+        ],
+      );
+    }
 
     // If Selected, wrap with the Signature Outer Yellow Neo-Brutalist Frame
     Widget outerWrapper;
@@ -684,9 +719,11 @@ class _TemplateCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: isLocked
-          ? tr('Mẫu {0}, chỉ dành cho Pro', [title])
-          : tr('Mẫu {0}', [title]),
+      label: !isLocked
+          ? tr('Mẫu {0}', [title])
+          : isComingSoon
+              ? tr('Mẫu {0}, sắp ra mắt', [title])
+              : tr('Mẫu {0}, chỉ dành cho Pro', [title]),
       child: Material(
         color: Colors.transparent,
         child: InkWell(

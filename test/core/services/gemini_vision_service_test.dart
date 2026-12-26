@@ -40,6 +40,28 @@ void main() {
     );
   });
 
+  test('gửi ngôn ngữ đang học, bỏ trống khi chưa có hồ sơ', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+      return http.Response('{}', 500);
+    });
+    for (final language in ['ja', null]) {
+      final service = GeminiVisionService(
+        httpClient: client,
+        accessTokenProvider: () => 'token',
+        endpoint: Uri.parse('https://scan.test'),
+        learningLanguageProvider: () => language,
+      );
+      await expectLater(
+        service.analyzeBase64Image('image'),
+        throwsA(isA<Exception>()),
+      );
+    }
+    expect(bodies.first['learning_language'], 'ja');
+    expect(bodies.last.containsKey('learning_language'), isFalse);
+  });
+
   test('gửi JWT, base64 và chuẩn hóa box 0-1000', () async {
     late http.Request capturedRequest;
     final client = MockClient((request) async {
@@ -134,6 +156,30 @@ void main() {
         'image_base64': base64Encode(imageBytes),
       },
     );
+  });
+
+  test('gửi chủ đề đã chọn và đọc chủ đề của từng từ', () async {
+    late Object? body;
+    final response = _validScanResponse();
+    (response['words'] as List).first['topic'] = 'food';
+    final service = GeminiVisionService(
+      httpClient: MockClient((request) async {
+        body = jsonDecode(request.body);
+        return http.Response.bytes(utf8.encode(jsonEncode(response)), 200);
+      }),
+      accessTokenProvider: () => 'valid-user-jwt',
+      endpoint: _testEndpoint,
+    );
+
+    final result = await service.analyzeImageBytes(
+      Uint8List(1),
+      requestId: _requestId,
+      topic: 'food',
+    );
+
+    expect((body as Map)['scan_topic'], 'food');
+    expect(result.words.map((word) => word.topic), contains('food'));
+    expect(result.toJson()['words'].toString(), contains('topic: food'));
   });
 
   test('giữ raw response trước client ranking để làm scan evidence', () {

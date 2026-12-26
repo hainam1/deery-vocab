@@ -140,7 +140,7 @@ class _FriendPhoneVerificationDialogState
                 _error!,
                 key: const Key('friend-phone-verification-error'),
                 style: const TextStyle(
-                  color: AppColors.coral,
+                  color: AppColors.redText,
                   fontWeight: FontWeight.w800,
                 ),
               ),

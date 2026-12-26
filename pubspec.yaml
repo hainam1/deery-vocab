@@ -49,10 +49,14 @@ dependencies:
   # Pháo hoa Confetti
   confetti: ^0.7.0
 
-  # Video player cho animation CapyLogin
-  video_player: ^2.8.6
-  video_player_win: ^3.2.2
   web: ^1.1.1
+
+  # Thông báo hệ thống trên điện thoại. Bản mới hơn cần Android SDK 37.
+  flutter_local_notifications: 21.0.0
+  timezone: ^0.11.0
+
+  # Bảng chia sẻ của điện thoại và trình duyệt, cho ảnh và link khoe.
+  share_plus: 13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -65,8 +69,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/config/client.config
-    - assets/
     - assets/images/
+    - assets/sounds/
     # Browser-test URL for SQLite WASM; production also serves web/sqlite3.wasm.
     - web/sqlite3.wasm
 

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/social_backend.dart';
 import '../../../core/services/supabase_service.dart';
 import '../data/cached_groups_repository.dart';
 import '../data/groups_supabase_gateway.dart';
@@ -38,15 +39,12 @@ final groupsOwnerProvider = Provider<GroupOwner?>((ref) {
   if (!ref.watch(groupsEnabledProvider)) return null;
   final client = ref.watch(groupsClientProvider);
   ref.watch(groupsSessionProvider);
-  final url = Uri.tryParse(client.rest.url);
-  if (url?.scheme != 'https' ||
-      url?.host != '${GroupsSupabaseGateway.stagingRef}.supabase.co') {
-    return null;
-  }
+  final backend = SocialBackend.of(client.rest.url);
+  if (backend == null) return null;
   final session = client.auth.currentSession;
   if (session == null) return null;
   return GroupOwner(
-    projectRef: GroupsSupabaseGateway.stagingRef,
+    projectRef: backend.projectRef,
     userId: session.user.id,
   );
 });
@@ -93,12 +91,15 @@ final groupsRepositoryProvider = FutureProvider.autoDispose
   if (key is! String || key.isEmpty) {
     throw StateError('Groups public key unavailable.');
   }
+  final backend = SocialBackend.of(client.rest.url);
+  if (backend == null) return null;
   final repository = CachedGroupsRepository(
-    remote: GroupsSupabaseGateway.staging(
+    remote: GroupsSupabaseGateway.connect(
       owner: owner,
       session: session,
       publishableKey: key,
       isCurrentSession: current,
+      backend: backend,
     ),
     store: GroupsStore(database: database, owner: owner),
     isCurrentSession: current,
@@ -184,7 +185,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
         if (!_disposed) {
           state = state.copyWith(
             ready: true,
-            message: tr('Không đọc được cache nhóm học trên máy.'),
+            message: tr('Không đọc được danh sách lớp lưu trên máy.'),
           );
         }
       },
@@ -230,7 +231,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
           ready: true,
           capabilities: null,
           isRefreshing: false,
-          message: tr('Chưa thể làm mới nhóm học.'),
+          message: tr('Chưa thể làm mới lớp học.'),
         );
       }
     }
@@ -244,7 +245,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
     if (repository == null || _disposed || state.isMutating) return false;
     if (!state.canManageGroups) {
       state = state.copyWith(
-          message: tr('Tài khoản chưa có quyền giáo viên đã xác minh.'));
+          message: tr('Tài khoản này đang bị tạm khóa quyền tạo lớp.'));
       return false;
     }
     state = state.copyWith(isMutating: true, message: null);
@@ -272,15 +273,31 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
     }
   }
 
-  Future<bool> requestJoin(String inviteToken) async {
+  Future<bool> requestJoin(String inviteToken) => _member(
+        (repository) => repository.requestJoin(
+          inviteToken: inviteToken,
+          requestId: createGroupRequestId(),
+        ),
+        tr('Không thể gửi yêu cầu tham gia lúc này.'),
+      );
+
+  Future<bool> cancelRequest(String groupId) => _member(
+        (repository) => repository.leaveGroup(
+          groupId: groupId,
+          requestId: createGroupRequestId(),
+        ),
+        tr('Chưa hủy được yêu cầu. Hãy thử lại.'),
+      );
+
+  Future<bool> _member(
+    Future<void> Function(GroupsRepository repository) action,
+    String failure,
+  ) async {
     final repository = _repository;
     if (repository == null || _disposed || state.isMutating) return false;
     state = state.copyWith(isMutating: true, message: null);
     try {
-      await repository.requestJoin(
-        inviteToken: inviteToken,
-        requestId: createGroupRequestId(),
-      );
+      await action(repository);
       if (!_disposed) state = state.copyWith(isMutating: false);
       return true;
     } on GroupException catch (error) {
@@ -290,10 +307,7 @@ final class GroupsNotifier extends StateNotifier<GroupsState> {
       return false;
     } catch (_) {
       if (!_disposed) {
-        state = state.copyWith(
-          isMutating: false,
-          message: tr('Không thể gửi yêu cầu tham gia lúc này.'),
-        );
+        state = state.copyWith(isMutating: false, message: failure);
       }
       return false;
     }

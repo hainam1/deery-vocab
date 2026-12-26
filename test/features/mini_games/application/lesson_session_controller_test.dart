@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -14,6 +15,7 @@ import 'package:capy_vocab/features/mini_games/application/lesson_question_build
 import 'package:capy_vocab/features/mini_games/application/lesson_session_controller.dart';
 import 'package:capy_vocab/features/mini_games/application/lesson_source_builder.dart';
 import 'package:capy_vocab/features/mini_games/data/local/sqlite_lesson_session_store.dart';
+import 'package:capy_vocab/features/mini_games/domain/lesson_game.dart';
 import 'package:capy_vocab/features/mini_games/domain/lesson_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
@@ -28,13 +30,21 @@ final _endsAt = DateTime.utc(2026, 9, 2, 17);
 final _nextDayEndsAt = DateTime.utc(2026, 9, 3, 17);
 final _now = DateTime.utc(2026, 9, 2, 2);
 
+/// Answers every remaining question correctly.
 Future<void> _finishFilling(LessonSessionController controller) async {
-  final question = controller.state.question! as BuiltPhotoMultiFillQuestion;
-  await controller.submitMultiFill({
-    for (final item in controller.state.session!.items)
-      if (question.itemIds.contains(item.id)) item.id: item.answer,
-  });
-  controller.continueAfterFeedback();
+  while (controller.state.phase == LessonFlowPhase.answering) {
+    final answers = {
+      for (final item in controller.state.session!.items)
+        if (controller.state.question!.itemIds.contains(item.id))
+          item.id: item.answer,
+    };
+    if (controller.state.question is BuiltPhotoMultiFillQuestion) {
+      await controller.submitMultiFill(answers);
+    } else {
+      await controller.submitLetterFill(answers.values.single);
+    }
+    controller.continueAfterFeedback();
+  }
 }
 
 void main() {
@@ -74,9 +84,7 @@ void main() {
     await tempDirectory.delete(recursive: true);
   });
 
-  test(
-      'daily completion requires matching followed by filling the same targets',
-      () async {
+  test('the daily lesson is the fill game only', () async {
     final controller = _controller(
       store: store,
       repository: repository,
@@ -87,42 +95,22 @@ void main() {
     await controller.openDaily(_request(targetWords: 2));
 
     expect(controller.state.phase, LessonFlowPhase.answering);
-    expect(controller.state.question, isA<BuiltPhotoOrderQuestion>());
-    expect(controller.state.session!.mastery.completedCount, 0);
-    expect(
-      await store.getCompletion(
-        userId: _userId,
-        sessionId: controller.state.session!.id,
-      ),
-      isNull,
-    );
-
-    final question = controller.state.question! as BuiltPhotoOrderQuestion;
-    await controller.submitOrder({
-      for (final target in question.question.targets)
-        target.marker: target.itemId,
-    });
-
-    expect(controller.state.phase, LessonFlowPhase.feedback);
-    expect(controller.state.session!.status, LessonSessionStatus.active);
-    expect(controller.state.session!.mastery.completedCount, 0);
-    expect(controller.state.feedbackAttempt!.verdicts, hasLength(2));
-    expect(
-      await store.getCompletion(
-        userId: _userId,
-        sessionId: controller.state.session!.id,
-      ),
-      isNull,
-    );
-
-    controller.continueAfterFeedback();
     final fill = controller.state.question! as BuiltPhotoMultiFillQuestion;
-    expect(fill.itemIds, question.itemIds);
-    expect(fill.question.targets.map((target) => target.marker),
-        question.question.targets.map((target) => target.marker));
+    expect(fill.question.targets.map((target) => target.marker), [1, 2]);
+    expect(controller.state.session!.mastery.completedCount, 0);
+    expect(
+      await store.getCompletion(
+        userId: _userId,
+        sessionId: controller.state.session!.id,
+      ),
+      isNull,
+    );
+
     await controller.submitMultiFill({
       for (final item in controller.state.session!.items) item.id: item.answer,
     });
+    expect(controller.state.phase, LessonFlowPhase.feedback);
+    expect(controller.state.feedbackAttempt!.verdicts, hasLength(2));
     expect(controller.state.session!.status, LessonSessionStatus.completed);
     expect(
         await store.getCompletion(
@@ -130,9 +118,16 @@ void main() {
         isNotNull);
     controller.continueAfterFeedback();
     expect(controller.state.phase, LessonFlowPhase.completed);
+
+    // The reward claim proves every word with fill attempts alone.
+    final claim =
+        (await store.readySyncPayloads(userId: _userId, now: _now)).single;
+    expect((claim.evidence['attempts']! as List).cast<Map>(), [
+      containsPair('game_type', 'photo_letter_fill'),
+    ]);
   });
 
-  test('wrong matching retries the full image; filling persists across reopen',
+  test('a wrong word repeats the photo; filling persists across reopen',
       () async {
     final first = _controller(
         store: store,
@@ -140,14 +135,8 @@ void main() {
         mediaLoader: mediaLoader,
         idPrefix: 'initial-');
     await first.openDaily(_request(targetWords: 2));
-    final order = first.state.question! as BuiltPhotoOrderQuestion;
-    await first.submitOrder({1: order.itemIds.last, 2: order.itemIds.first});
-    first.continueAfterFeedback();
-    expect(first.state.question, isA<BuiltPhotoOrderQuestion>());
-    expect(first.state.question!.itemIds, order.itemIds);
-    await first.submitOrder({1: order.itemIds.first, 2: order.itemIds.last});
-    first.continueAfterFeedback();
     final fillId = first.state.question!.id;
+    final itemIds = first.state.question!.itemIds;
     await first.pause(draftJson: '{"letters":{"saved":[]}}', now: _now);
     first.dispose();
     await libraryDatabase.close();
@@ -165,10 +154,259 @@ void main() {
         {items.first.id: items.first.answer, items.last.id: 'wrong'});
     expect(reopened.state.session!.mastery.completedCount, 0);
     reopened.continueAfterFeedback();
-    expect(reopened.state.question!.itemIds, order.itemIds);
+    expect(reopened.state.question!.id, isNot(fillId));
+    expect(reopened.state.question!.itemIds, itemIds);
     await reopened
         .submitMultiFill({for (final item in items) item.id: item.answer});
     expect(reopened.state.session!.status, LessonSessionStatus.completed);
+  });
+
+  group('a lesson saved while matching was still played', () {
+    // Five words of one photo: the old flow matched and filled [0-3], then [4].
+    late List<LessonMasteryItem> items;
+    late String sessionId;
+
+    setUp(() async {
+      snapshot = _snapshot(detectionCount: 5);
+      repository = _FakeRepository({snapshot.photoNote.id: snapshot});
+      final seed = _controller(
+          store: store, repository: repository, mediaLoader: mediaLoader);
+      await seed.openDaily(_request(targetWords: 5));
+      items = seed.state.session!.items;
+      sessionId = seed.state.session!.id;
+      seed.dispose();
+    });
+
+    String targets(String type, List<int> indexes) => jsonEncode({
+          'type': type,
+          'id': 'old-question',
+          'targets': [
+            for (final (marker, index) in indexes.indexed)
+              {'marker': marker + 1, 'item_id': items[index].id},
+          ],
+        });
+
+    Future<void> save({
+      required int version,
+      required String status,
+      required String question,
+      String? draft,
+      List<int> mastered = const [],
+      List<(String, List<int>, bool)> history = const [],
+    }) async {
+      for (final (index, (game, words, correct)) in history.indexed) {
+        await database.insert('lesson_attempts', {
+          'id': 'old-attempt-$index',
+          'session_id': sessionId,
+          'user_id': _userId,
+          'question_id': 'old-question-$index',
+          'game_type': game,
+          'payload_fingerprint': 'old-$index',
+          'verdict_json': jsonEncode([
+            for (final word in words)
+              {'item_id': items[word].id, 'is_correct': correct},
+          ]),
+          'occurred_at': _now.toIso8601String(),
+        });
+      }
+      await database.update(
+          'lesson_sessions',
+          {
+            'game_sequence_version': version,
+            'status': status,
+            'current_question_json': question,
+            'draft_json': draft,
+            'completed_items': mastered.length,
+            'mastered_item_ids_json':
+                jsonEncode([for (final index in mastered) items[index].id]),
+            'pending_queue_json': jsonEncode([
+              for (var index = 0; index < items.length; index++)
+                if (!mastered.contains(index)) items[index].id,
+            ]),
+          },
+          where: 'id = ?',
+          whereArgs: [sessionId]);
+    }
+
+    /// Opens it, checks where it continues, and plays it to the end.
+    Future<void> expectContinues({
+      required List<int> asks,
+      required int completed,
+      required int history,
+      bool sameQuestion = false,
+      String? draft,
+    }) async {
+      final controller = _controller(
+          store: store,
+          repository: repository,
+          mediaLoader: mediaLoader,
+          idPrefix: 'new-');
+      addTearDown(controller.dispose);
+      await controller.openDaily(_request(targetWords: 5));
+      final state = controller.state;
+      expect(state.phase, LessonFlowPhase.answering, reason: '${state.error}');
+      expect(state.session!.id, sessionId);
+      expect(state.question!.gameType, LessonGameType.photoLetterFill);
+      expect(state.question!.itemIds, [for (final i in asks) items[i].id]);
+      expect(state.question!.id == 'old-question', sameQuestion);
+      expect(state.session!.draftJson, draft);
+      expect(state.session!.mastery.completedCount, completed);
+      expect(state.session!.mastery.attempts, hasLength(history));
+
+      await _finishFilling(controller);
+      final session = (await store.get(userId: _userId, sessionId: sessionId))!;
+      expect(session.status, LessonSessionStatus.completed);
+      expect(session.mastery.attempts.keys,
+          containsAll([for (var i = 0; i < history; i++) 'old-attempt-$i']));
+      final result =
+          await store.getCompletion(userId: _userId, sessionId: sessionId);
+      expect(result!.completedItems, 5);
+      expect(result.syncStatus, LessonCompletionSyncStatus.pending);
+      expect(await store.readySyncPayloads(userId: _userId, now: _now),
+          hasLength(1));
+    }
+
+    test('at the first matching question, with cards placed', () async {
+      await save(
+        version: 2,
+        status: 'active',
+        question: targets('photo_order_quiz', [0, 1, 2, 3]),
+        draft: '{"question_id":"old-question","placements":{"1":"x"}}',
+      );
+      await expectContinues(asks: [0, 1, 2, 3], completed: 0, history: 0);
+    });
+
+    test('at a later matching question, with right and wrong matches',
+        () async {
+      await save(
+        version: 2,
+        status: 'paused',
+        question: targets('photo_order_quiz', [4]),
+        history: [
+          ('photo_order_quiz', [0, 1, 2, 3], false),
+          ('photo_order_quiz', [0, 1, 2, 3], true),
+        ],
+      );
+      await expectContinues(asks: [0, 1, 2, 3], completed: 0, history: 2);
+    });
+
+    test('paused between the two games', () async {
+      await save(
+        version: 2,
+        status: 'paused',
+        question: targets('photo_multi_fill', [0, 1, 2, 3]),
+        history: [
+          ('photo_order_quiz', [0, 1, 2, 3], true),
+          ('photo_order_quiz', [4], true),
+        ],
+      );
+      await expectContinues(
+          asks: [0, 1, 2, 3], completed: 0, history: 2, sameQuestion: true);
+    });
+
+    test('in the middle of filling, with a draft', () async {
+      const draft = '{"question_id":"old-question","letters":{}}';
+      await save(
+        version: 2,
+        status: 'paused',
+        question: targets('photo_multi_fill', [4]),
+        draft: draft,
+        mastered: [0, 1, 2, 3],
+        history: [
+          ('photo_order_quiz', [0, 1, 2, 3], true),
+          ('photo_order_quiz', [4], true),
+          ('photo_letter_fill', [0, 1, 2, 3], true),
+        ],
+      );
+      await expectContinues(
+          asks: [4],
+          completed: 4,
+          history: 3,
+          sameQuestion: true,
+          draft: draft);
+    });
+
+    test('from the mixed flow, at a matching question', () async {
+      await save(
+        version: 1,
+        status: 'paused',
+        question: targets('photo_order_quiz', [2, 3, 4]),
+        mastered: [0, 1],
+        history: [
+          ('photo_order_quiz', [0], true),
+          ('photo_letter_fill', [1], true),
+        ],
+      );
+      // Only the filled word counts; the matched one is asked again.
+      await expectContinues(asks: [0, 2, 3, 4], completed: 1, history: 2);
+    });
+
+    test('from the mixed flow, while typing one word', () async {
+      const draft = '{"question_id":"old-question","answer":"wo"}';
+      await save(
+        version: 1,
+        status: 'active',
+        question: jsonEncode({
+          'type': 'photo_letter_fill',
+          'id': 'old-question',
+          'item_id': items[2].id,
+          'expected_answer': items[2].answer,
+        }),
+        draft: draft,
+        mastered: [0, 1],
+        history: [
+          ('photo_order_quiz', [0], true),
+          ('photo_letter_fill', [1], true),
+        ],
+      );
+      await expectContinues(
+          asks: [2],
+          completed: 1,
+          history: 2,
+          sameQuestion: true,
+          draft: draft);
+    });
+
+    for (final version in [1, 2]) {
+      test('finished under version $version keeps its result', () async {
+        await save(
+          version: version,
+          status: 'active',
+          question: targets('photo_multi_fill', [4]),
+          mastered: [0, 1, 2, 3],
+          history: [
+            ('photo_order_quiz', [0, 1, 2, 3], true),
+          ],
+        );
+        final last = await store.applyAttempt(
+            userId: _userId,
+            sessionId: sessionId,
+            attempt: LessonGradedAttempt(
+                attemptId: 'last',
+                questionId: 'old-question',
+                gameType: LessonGameType.photoLetterFill,
+                payloadFingerprint: 'last',
+                verdicts: [
+                  LessonItemVerdict(itemId: items[4].id, isCorrect: true),
+                ]),
+            now: _now);
+        expect(last.completion, isNotNull);
+        final before = await database.query('lesson_sessions');
+
+        final controller = _controller(
+            store: store, repository: repository, mediaLoader: mediaLoader);
+        addTearDown(controller.dispose);
+        await controller.openDaily(_request(targetWords: 5));
+
+        expect(controller.state.phase, LessonFlowPhase.completed);
+        expect(controller.state.session!.mastery.attempts, hasLength(2));
+        expect(await database.query('lesson_sessions'), before);
+        expect(
+            Sqflite.firstIntValue(await database
+                .rawQuery('SELECT COUNT(*) FROM lesson_completion_results')),
+            1);
+      });
+    }
   });
 
   test('reopens a paused session with the same question, draft and queue',
@@ -217,16 +455,9 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.openDaily(_request(targetWords: 2));
-    final submitted = controller.state.question! as BuiltPhotoOrderQuestion;
-    final reversedItemIds = submitted.question.targets
-        .map((target) => target.itemId)
-        .toList(growable: false)
-        .reversed
-        .toList(growable: false);
-
-    await controller.submitOrder({
-      for (var index = 0; index < submitted.question.targets.length; index++)
-        submitted.question.targets[index].marker: reversedItemIds[index],
+    final submitted = controller.state.question!;
+    await controller.submitMultiFill({
+      for (final itemId in submitted.itemIds) itemId: 'wrong',
     });
     expect(controller.state.phase, LessonFlowPhase.feedback);
 
@@ -293,48 +524,11 @@ void main() {
     );
   });
 
-  for (final preference in [
-    LessonGamePreference.mixed,
-    LessonGamePreference.order
-  ]) {
-    test('matching review $preference continues to numbered filling', () async {
-      final controller = _controller(
-          store: store, repository: repository, mediaLoader: mediaLoader);
-      addTearDown(controller.dispose);
-      await controller.openReview(ReviewLessonStartRequest(
-          userId: _userId,
-          photoNoteIds: [snapshot.photoNote.id],
-          preference: preference,
-          now: _now));
-      final question = controller.state.question! as BuiltPhotoOrderQuestion;
-      await controller.submitOrder({
-        for (final target in question.question.targets)
-          target.marker: target.itemId
-      });
-      expect(controller.advancesToFill, isTrue);
-      expect(controller.state.session!.status, LessonSessionStatus.active);
-      expect(
-          await store.getCompletion(
-              userId: _userId, sessionId: controller.state.session!.id),
-          isNull);
-      controller.continueAfterFeedback();
-      expect(controller.state.question, isA<BuiltPhotoMultiFillQuestion>());
-      await _finishFilling(controller);
-      expect(controller.state.phase, LessonFlowPhase.completed);
-    });
-  }
-
-  test('legacy daily and unfinished replay continue to game two', () async {
+  test('an unfinished replay saved at a matching question continues', () async {
     final daily = _controller(
         store: store, repository: repository, mediaLoader: mediaLoader);
     addTearDown(daily.dispose);
     await daily.openDaily(_request(targetWords: 2));
-    final question = daily.state.question! as BuiltPhotoOrderQuestion;
-    await daily.submitOrder({
-      for (final target in question.question.targets)
-        target.marker: target.itemId
-    });
-    daily.continueAfterFeedback();
     await _finishFilling(daily);
     final original = daily.state.session!;
     await database.update('lesson_sessions', {'game_sequence_version': 1},
@@ -348,6 +542,19 @@ void main() {
         startedAt: _now);
     await store.createOrLoadRewardedReplay(
         session: legacyReplay, missionDate: _day);
+    await store.pause(
+        userId: _userId,
+        sessionId: legacyReplay.id,
+        currentQuestionJson: jsonEncode({
+          'type': 'photo_order_quiz',
+          'id': 'old-question',
+          'targets': [
+            for (final (index, item) in original.items.indexed)
+              {'marker': index + 1, 'item_id': item.id},
+          ],
+        }),
+        draftJson: '{"question_id":"old-question","placements":{}}',
+        now: _now);
     final replay = _controller(
         store: store,
         repository: repository,
@@ -356,17 +563,16 @@ void main() {
     addTearDown(replay.dispose);
     await replay.openRewardedReplay(RewardedReplayLessonStartRequest(
         userId: _userId, missionDate: _day, targetWords: 2, now: _now));
-    final matching = replay.state.question! as BuiltPhotoOrderQuestion;
-    await replay.submitOrder({
-      for (final target in matching.question.targets)
-        target.marker: target.itemId
-    });
-    expect(replay.advancesToFill, isTrue);
-    expect(replay.state.session!.status, LessonSessionStatus.active);
-    replay.continueAfterFeedback();
+    expect(replay.state.session!.id, legacyReplay.id);
     expect(replay.state.question, isA<BuiltPhotoMultiFillQuestion>());
+    expect(replay.state.session!.draftJson, isNull);
     await _finishFilling(replay);
     expect(replay.state.phase, LessonFlowPhase.completed);
+    expect(
+        (await store.getCompletion(
+                userId: _userId, sessionId: legacyReplay.id))!
+            .rewardStatus,
+        LessonRewardStatus.pending);
   });
 
   test('Library review creates a reward-free fill session and result',
@@ -382,7 +588,6 @@ void main() {
       ReviewLessonStartRequest(
         userId: _userId,
         photoNoteIds: [snapshot.photoNote.id],
-        preference: LessonGamePreference.fill,
         now: _now,
       ),
     );
@@ -417,12 +622,6 @@ void main() {
       mediaLoader: mediaLoader,
     );
     await daily.openDaily(_request(targetWords: 2));
-    final dailyQuestion = daily.state.question! as BuiltPhotoOrderQuestion;
-    await daily.submitOrder({
-      for (final target in dailyQuestion.question.targets)
-        target.marker: target.itemId,
-    });
-    daily.continueAfterFeedback();
     await _finishFilling(daily);
     expect(daily.state.phase, LessonFlowPhase.completed);
     final frozenItemIds = daily.state.session!.items
@@ -450,24 +649,9 @@ void main() {
     expect(replay.state.session!.id, 'session-1:rewarded-replay');
     expect(replay.state.session!.items.map((item) => item.id), frozenItemIds);
 
-    while (replay.state.phase != LessonFlowPhase.completed) {
-      final question = replay.state.question;
-      if (question is BuiltPhotoOrderQuestion) {
-        await replay.submitOrder({
-          for (final target in question.question.targets)
-            target.marker: target.itemId,
-        });
-      } else if (question is BuiltPhotoMultiFillQuestion) {
-        await replay.submitMultiFill({
-          for (final item in replay.state.session!.items)
-            if (question.itemIds.contains(item.id)) item.id: item.answer,
-        });
-      } else {
-        final fill = question! as BuiltPhotoLetterFillQuestion;
-        await replay.submitLetterFill(fill.question.expectedAnswer);
-      }
-      replay.continueAfterFeedback();
-    }
+    expect(replay.state.question, isA<BuiltPhotoMultiFillQuestion>());
+    await _finishFilling(replay);
+    expect(replay.state.phase, LessonFlowPhase.completed);
 
     final completion = await store.getCompletion(
       userId: _userId,
@@ -486,12 +670,6 @@ void main() {
       mediaLoader: mediaLoader,
     );
     await daily.openDaily(_request(targetWords: 2));
-    final question = daily.state.question! as BuiltPhotoOrderQuestion;
-    await daily.submitOrder({
-      for (final target in question.question.targets)
-        target.marker: target.itemId,
-    });
-    daily.continueAfterFeedback();
     await _finishFilling(daily);
     daily.dispose();
 
@@ -580,7 +758,7 @@ DailyLessonStartRequest _request({
       now: now ?? _now,
     );
 
-PhotoNoteSnapshot _snapshot() {
+PhotoNoteSnapshot _snapshot({int detectionCount = 2}) {
   final createdAt = _now;
   final noteId = _uuid(1);
   final mediaId = _uuid(2);
@@ -660,6 +838,21 @@ PhotoNoteSnapshot _snapshot() {
         displayOrder: 1,
         createdAt: createdAt,
       ),
+      for (var index = 2; index < detectionCount; index++)
+        VocabDetection(
+          id: _uuid(4 + index),
+          scanRunId: scanId,
+          wordRaw: 'Word$index',
+          wordNormalized: 'word$index',
+          boundingBox: NormalizedBoundingBox(
+            x: 0.1 * index,
+            y: 0.8,
+            width: 0.1,
+            height: 0.1,
+          ),
+          displayOrder: index,
+          createdAt: createdAt,
+        ),
     ],
     annotations: const [],
   );

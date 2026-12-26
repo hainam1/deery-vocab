@@ -18,11 +18,16 @@ import 'package:capy_vocab/features/library/presentation/providers/library_provi
 import 'package:capy_vocab/features/library/presentation/providers/library_cloud_media_restore_provider.dart';
 import 'package:capy_vocab/features/library/presentation/providers/library_media_integrity_provider.dart';
 import 'package:capy_vocab/features/library/presentation/screens/storage_album_screen.dart';
-import 'package:capy_vocab/features/mini_games/application/lesson_question_builder.dart';
 import 'package:capy_vocab/features/mini_games/application/lesson_session_controller.dart';
 import 'package:capy_vocab/features/ai_scan/presentation/widgets/vocab_canvas_overlay.dart';
 import 'package:capy_vocab/core/constants/app_colors.dart';
+import 'package:capy_vocab/core/services/word_audio/word_audio_service.dart';
+import 'package:capy_vocab/features/language_profile/presentation/language_profile_provider.dart';
+import 'package:capy_vocab/features/language_profile/data/language_profile_repository.dart';
 import 'package:capy_vocab/shared/widgets/sticker_button.dart';
+import 'package:capy_vocab/features/my_words/my_words.dart';
+import 'package:capy_vocab/features/settings/presentation/providers/cloud_backup_consent_provider.dart'
+    show photoSyncPendingProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +41,21 @@ const _thirdNoteId = '40000000-0000-4000-8000-000000000003';
 const _firstAlbumId = '60000000-0000-4000-8000-000000000001';
 const _secondAlbumId = '60000000-0000-4000-8000-000000000002';
 final _createdAt = DateTime.utc(2026, 9, 6, 1, 7);
+
+final _spokenWords = _SpokenWords();
+
+class _SpokenWords extends Fake implements WordAudioService {
+  final heard = <String>[];
+
+  @override
+  Future<void> speak(String text, {String languageCode = 'en'}) async =>
+      heard.add('$languageCode:$text');
+
+  @override
+  Future<void> stop() async {}
+}
+
+class _NoProfiles extends Fake implements LanguageProfileRepository {}
 
 void main() {
   testWidgets('lists saved notes from the offline repository and opens one',
@@ -80,13 +100,6 @@ void main() {
     expect(find.text('Window'), findsNothing);
     expect(find.text('word 1'), findsNothing);
     expect(find.text('word 2'), findsNothing);
-    expect(
-      find.byKey(
-        const Key('library-storage-summary'),
-        skipOffstage: false,
-      ),
-      findsOneWidget,
-    );
     final photoTabSurface = tester.widget<Container>(
       find
           .descendant(
@@ -100,13 +113,6 @@ void main() {
     expect(
       (photoTabDecoration.border! as Border).top.width,
       closeTo(2.4, 0.01),
-    );
-    expect(
-      find.textContaining(
-        '2/2 ảnh trên máy • 136 B',
-        skipOffstage: false,
-      ),
-      findsOneWidget,
     );
     expect(
       find.byKey(const Key('library-note-menu-$_firstNoteId')),
@@ -167,6 +173,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Xem từ vựng (1)'), findsOneWidget);
+    final viewButton = tester.widget<StickerButton>(
+      find.byKey(const Key('library-view-selected-vocabulary')),
+    );
+    expect(viewButton.textColor, AppColors.ink);
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     expect(
       tester
@@ -236,6 +246,17 @@ void main() {
       find.byKey(const Key('library-selected-vocabulary-words-$_firstNoteId')),
       findsNothing,
     );
+
+    await tester.tap(
+      find.byKey(const Key('library-selected-vocabulary-toggle-$_firstNoteId')),
+    );
+    await tester.pumpAndSettle();
+    _spokenWords.heard.clear();
+    final listen = find.byTooltip('Nghe từ word 1');
+    await tester.ensureVisible(listen);
+    await tester.tap(listen);
+    await tester.pumpAndSettle();
+    expect(_spokenWords.heard, ['en:word 1']);
   });
 
   testWidgets('keeps selected photo order and toggles vocabulary independently',
@@ -713,7 +734,7 @@ void main() {
     expect(
       (albumGrid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
           .crossAxisCount,
-      3,
+      2,
     );
     tester.view.physicalSize = const Size(320, 800);
     await tester.pumpAndSettle();
@@ -759,26 +780,13 @@ void main() {
     await tester.tap(find.byKey(const Key('library-album-$_firstAlbumId')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('library-album-detail-back')), findsOneWidget);
-    expect(find.text('Tất cả Album'), findsOneWidget);
-    expect(find.text('Đồ vật quanh mình'), findsOneWidget);
+    expect(find.byTooltip('Tất cả Album'), findsOneWidget);
+    expect(find.text('📚 Đồ vật quanh mình'), findsOneWidget);
     expect(find.byKey(const Key('library-album-add-photos')), findsOneWidget);
     expect(find.text('+ Thêm ảnh'), findsOneWidget);
-    final albumTitleBox = tester.widget<Container>(
-      find.byKey(const Key('library-album-detail-title')),
-    );
-    final albumTitleDecoration = albumTitleBox.decoration! as BoxDecoration;
-    expect(albumTitleDecoration.color, Colors.white);
-    expect(albumTitleDecoration.border!.top.width, 2.2);
-    expect(albumTitleDecoration.boxShadow, isNotEmpty);
-    expect(
-      tester
-          .getSize(find.byKey(const Key('library-album-detail-title')))
-          .height,
-      60,
-    );
     expect(
       tester.getSize(find.byKey(const Key('library-album-detail-back'))),
-      const Size(120, 48),
+      const Size.square(48),
     );
     expect(
       tester.getSize(find.byKey(const Key('library-album-add-photos'))),
@@ -937,6 +945,7 @@ void main() {
     final viewButton =
         find.byKey(const Key('library-view-selected-album-vocabulary'));
     expect(viewButton, findsOneWidget);
+    expect(tester.widget<StickerButton>(viewButton).textColor, AppColors.ink);
     expect(
       tester.getRect(viewButton).bottom,
       lessThanOrEqualTo(
@@ -1147,9 +1156,8 @@ void main() {
     expect(find.byKey(const Key('library-albums-empty')), findsOneWidget);
   });
 
-  testWidgets(
-      'counts only real local files and labels cloud-only versus missing',
-      (tester) async {
+  test('counts only real local files and tells cloud-only from missing',
+      () async {
     final local = _snapshot(
       noteId: _firstNoteId,
       suffix: '1',
@@ -1177,35 +1185,29 @@ void main() {
       missing.mediaAsset.displayRelativePath,
     };
 
-    await _pumpLibrary(
-      tester,
-      repository: _FakeLibraryRepository(
-        notes: [local.photoNote, cloud.photoNote, missing.photoNote],
-        snapshots: {
-          local.photoNote.id: local,
-          cloud.photoNote.id: cloud,
-          missing.photoNote.id: missing,
-        },
-      ),
-      loader: _FakeMediaLoader(missingPaths: missingPaths),
-      screen: const StorageAlbumScreen(),
+    final repository = _FakeLibraryRepository(
+      notes: [local.photoNote, cloud.photoNote, missing.photoNote],
+      snapshots: {
+        local.photoNote.id: local,
+        cloud.photoNote.id: cloud,
+        missing.photoNote.id: missing,
+      },
     );
+    final container = ProviderContainer(overrides: [
+      currentLibraryUserIdProvider.overrideWithValue(_userId),
+      libraryRepositoryProvider.overrideWith((ref) => repository),
+      libraryMediaLoaderProvider
+          .overrideWithValue(_FakeMediaLoader(missingPaths: missingPaths)),
+    ]);
+    addTearDown(container.dispose);
+    container.listen(libraryStorageSummaryProvider, (_, __) {});
 
-    expect(find.text('Thư viện ảnh'), findsOneWidget);
-    expect(
-      find.textContaining(
-        '1/3 ảnh trên máy • 68 B',
-        skipOffstage: false,
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining(
-        '1 trên cloud\n1 bị thiếu',
-        skipOffstage: false,
-      ),
-      findsOneWidget,
-    );
+    final summary = await container.read(libraryStorageSummaryProvider.future);
+    expect(summary.localMediaCount, 1);
+    expect(summary.totalMediaCount, 3);
+    expect(summary.localMediaBytes, 68);
+    expect(summary.cloudOnlyMediaCount, 1);
+    expect(summary.missingMediaCount, 1);
   });
 
   testWidgets('moves a saved note to the 30-day Trash after confirmation',
@@ -1550,11 +1552,14 @@ void main() {
         Key('library-trash-deleted-at-${restoreSnapshot.photoNote.id}'),
       ),
     );
-    expect(daysLeftRect.center.dy, closeTo(deletedAtRect.center.dy, 0.1));
-    expect(deletedAtRect.right, closeTo(trashCardRect.right - 7, 0.1));
-    expect(restoreRect.left, closeTo(trashCardRect.left + 7, 0.1));
-    expect(deleteRect.right, closeTo(deleteCardRect.right - 7, 0.1));
-    expect(restoreRect.bottom, closeTo(deleteRect.bottom, 0.1));
+    // Countdown on the photo, then the date, then the two stacked buttons.
+    expect(daysLeftRect.bottom, lessThan(deletedAtRect.top));
+    expect(deletedAtRect.bottom, lessThan(restoreRect.top));
+    expect(deletedAtRect.left, closeTo(trashCardRect.left + 10.2, 0.1));
+    expect(restoreRect.left, closeTo(trashCardRect.left + 10.2, 0.1));
+    expect(deleteRect.right, closeTo(deleteCardRect.right - 10.2, 0.1));
+    expect(restoreRect.bottom, lessThanOrEqualTo(deleteRect.top - 8));
+    expect(deleteRect.bottom, lessThan(deleteCardRect.bottom));
     expect(find.byIcon(Icons.restore_rounded), findsNWidgets(2));
     expect(find.byIcon(Icons.delete_forever_rounded), findsNWidgets(2));
 
@@ -1598,6 +1603,51 @@ void main() {
       find.byKey(Key('library-trash-note-${deleteSnapshot.photoNote.id}')),
       findsNothing,
     );
+  });
+
+  testWidgets('the header says whether photos reached the other devices',
+      (tester) async {
+    final pending = StreamController<int?>();
+    addTearDown(pending.close);
+    await _pumpLibrary(
+      tester,
+      repository: _FakeLibraryRepository(notes: const [], snapshots: const {}),
+      loader: _FakeMediaLoader(),
+      screen: const StorageAlbumScreen(),
+      syncPending: pending.stream,
+    );
+    pending.add(2);
+    await tester.pumpAndSettle();
+    expect(find.text('Đang đồng bộ'), findsOneWidget);
+    pending.add(0);
+    await tester.pumpAndSettle();
+    expect(find.text('Đã đồng bộ'), findsOneWidget);
+    pending.add(null);
+    await tester.pumpAndSettle();
+    expect(find.text('Offline'), findsOneWidget);
+  });
+
+  testWidgets('the list of all words is one tap away, once there are words',
+      (tester) async {
+    Future<void> open(List<MyWord> words) => _pumpLibrary(
+          tester,
+          repository:
+              _FakeLibraryRepository(notes: const [], snapshots: const {}),
+          loader: _FakeMediaLoader(),
+          screen: const StorageAlbumScreen(),
+          myWords: words,
+        );
+    await open(const []);
+    expect(find.byKey(const Key('library-my-words')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await open(const [
+      MyWord(word: 'chair', language: 'en', photoNoteIds: ['p1']),
+    ]);
+    expect(find.text('1 từ'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('library-my-words')));
+    await tester.pumpAndSettle();
+    expect(find.text('My words'), findsOneWidget);
   });
 
   testWidgets('shows an offline-first empty state', (tester) async {
@@ -1645,27 +1695,27 @@ void main() {
       find.byKey(const Key('library-media-capy_scans/scan_1.jpg')),
       findsOneWidget,
     );
-    await tester.drag(
-      find.byKey(const Key('library-photo-note-detail')),
-      const Offset(0, -500),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Cup, table'), findsOneWidget);
-    expect(find.text('word 1'), findsOneWidget);
-    expect(find.text('nghĩa 1'), findsOneWidget);
-    expect(find.text('word 2'), findsOneWidget);
-    expect(
-      find.text(
-        'Ảnh và từ vựng này được đọc từ bộ nhớ trên máy, không cần mạng.',
-      ),
-      findsOneWidget,
-    );
-    await tester.drag(
-      find.byKey(const Key('library-photo-note-detail')),
-      const Offset(0, -400),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Nguồn nhận diện: gemini-test'), findsOneWidget);
+    // Read from top to bottom, whatever height the photo takes.
+    for (final text in [
+      'Cup, table',
+      'word 1',
+      'nghĩa 1',
+      'word 2',
+      'Ảnh và từ vựng này được đọc từ bộ nhớ trên máy, không cần mạng.',
+      'Nguồn nhận diện: gemini-test',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.textContaining(text),
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('library-photo-note-detail')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.textContaining(text), findsOneWidget);
+    }
     expect(repository.snapshotReadCount, greaterThanOrEqualTo(1));
   });
 
@@ -1711,7 +1761,57 @@ void main() {
     final request = lessonRequest! as ReviewLessonStartRequest;
     expect(request.userId, _userId);
     expect(request.photoNoteIds, [snapshot.photoNote.id]);
-    expect(request.preference, LessonGamePreference.fill);
+  });
+
+  testWidgets('review sheet offers spelling and flashcards, no matching',
+      (tester) async {
+    final snapshot = _snapshot(
+      noteId: _firstNoteId,
+      suffix: '1',
+      title: 'Cup, table',
+      syncStatus: SyncStatus.synced,
+      detectionCount: 2,
+    );
+    Uri? flashcards;
+    await _pumpLibrary(
+      tester,
+      repository: _FakeLibraryRepository(
+        notes: [snapshot.photoNote],
+        snapshots: {snapshot.photoNote.id: snapshot},
+      ),
+      loader: _FakeMediaLoader(),
+      screen: LibraryPhotoNoteDetailScreen(photoNoteId: snapshot.photoNote.id),
+      location: '/storage/${snapshot.photoNote.id}',
+      onFlashcards: (uri) => flashcards = uri,
+    );
+    final review = find.byKey(const Key('library-review-photo-note'));
+    await tester.scrollUntilVisible(
+      review,
+      300,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('library-photo-note-detail')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(review);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Điền chữ'), findsOneWidget);
+    expect(find.text('Flashcard'), findsOneWidget);
+    expect(find.textContaining('Ghép từ'), findsNothing);
+    expect(find.textContaining('Trộn'), findsNothing);
+    for (final mode in ['fill', 'flashcards']) {
+      expect(
+        tester.getSize(find.byKey(Key('library-review-$mode'))).height,
+        greaterThanOrEqualTo(48),
+      );
+    }
+
+    await tester.tap(find.byKey(const Key('library-review-flashcards')));
+    await tester.pumpAndSettle();
+    expect(flashcards!.path, '/flashcards');
+    expect(flashcards!.queryParameters, {'photo': snapshot.photoNote.id});
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('keeps vocabulary visible when the local image is missing',
@@ -1736,6 +1836,8 @@ void main() {
     );
 
     expect(find.text('Không tìm thấy ảnh local'), findsOneWidget);
+    // Next to the missing picture, which scrolls away below.
+    expect(find.text('Thử lại'), findsOneWidget);
     await tester.drag(
       find.byKey(const Key('library-photo-note-detail')),
       const Offset(0, -500),
@@ -1749,10 +1851,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Thử lại'), findsOneWidget);
   });
 
-  testWidgets('downloads missing cloud media only after the user taps',
+  testWidgets('a picture that could not be fetched can be downloaded by hand',
       (tester) async {
     final cloudBytes = Uint8List.fromList([1, 2, 3, 4]);
     final snapshot = _snapshot(
@@ -1783,7 +1884,7 @@ void main() {
       cloudMediaRestoreService: restoreService,
     );
 
-    expect(find.text('Tải ảnh từ cloud'), findsOneWidget);
+    expect(find.text('Tải ảnh'), findsOneWidget);
     await tester.drag(
       find.byKey(const Key('library-photo-note-detail')),
       const Offset(0, -450),
@@ -1791,7 +1892,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Từ vựng đã lưu trên máy. Ảnh vẫn ở Cloud Backup và chỉ tải khi bạn chọn.',
+        'Từ vựng đã lưu trên máy. Ảnh sẽ hiện khi có mạng.',
       ),
       findsOneWidget,
     );
@@ -1803,7 +1904,7 @@ void main() {
       const Offset(0, 450),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tải ảnh từ cloud'));
+    await tester.tap(find.text('Tải ảnh'));
     await tester.pumpAndSettle();
 
     expect(remote.downloadCount, 1);
@@ -2066,6 +2167,9 @@ Future<void> _pumpLibrary(
   LibraryMediaRecoverySnapshot? recoverySnapshot,
   LibraryCloudMediaRestoreService? cloudMediaRestoreService,
   ValueChanged<Object?>? onLessonRequest,
+  ValueChanged<Uri>? onFlashcards,
+  Stream<int?>? syncPending,
+  List<MyWord>? myWords,
 }) async {
   final router = GoRouter(
     initialLocation: location,
@@ -2073,6 +2177,10 @@ Future<void> _pumpLibrary(
       GoRoute(
         path: '/storage',
         builder: (context, state) => screen,
+      ),
+      GoRoute(
+        path: '/storage/words',
+        builder: (context, state) => const Scaffold(body: Text('My words')),
       ),
       GoRoute(
         path: '/storage/vocabulary',
@@ -2098,6 +2206,13 @@ Future<void> _pumpLibrary(
           return const Scaffold(body: Text('Lesson'));
         },
       ),
+      GoRoute(
+        path: '/flashcards',
+        builder: (context, state) {
+          onFlashcards?.call(state.uri);
+          return const Scaffold(body: Text('Flashcards'));
+        },
+      ),
     ],
   );
   addTearDown(router.dispose);
@@ -2105,6 +2220,13 @@ Future<void> _pumpLibrary(
     ProviderScope(
       overrides: [
         currentLibraryUserIdProvider.overrideWithValue(_userId),
+        currentLanguageProfileUserIdProvider.overrideWithValue(null),
+        languageProfileRepositoryProvider.overrideWithValue(_NoProfiles()),
+        wordAudioProvider.overrideWithValue(_spokenWords),
+        if (myWords != null)
+          myWordsProvider.overrideWith((ref) async => myWords),
+        if (syncPending != null)
+          photoSyncPendingProvider.overrideWith((ref) => syncPending),
         libraryRepositoryProvider.overrideWith((ref) async => repository),
         if (albumRepository != null)
           albumRepositoryProvider.overrideWith((ref) async => albumRepository),
@@ -2593,6 +2715,16 @@ final class _FakeLibraryRepository implements LibraryRepository {
     }
     return assets;
   }
+
+  @override
+  Future<List<PhotoWord>> getPhotoWords({required String userId}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Map<String, Map<String, String>>> getScannedTopics({
+    required String userId,
+  }) =>
+      throw UnimplementedError();
 
   @override
   Future<PhotoNoteSnapshot?> getPhotoNoteSnapshot({

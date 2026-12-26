@@ -47,6 +47,21 @@ void main() {
     expect(buildLessonWordHints(item, null).phonetic, isNull);
   });
 
+  test('a German noun keeps its article and capital letter', () {
+    final source = buildLessonSource(
+      userId: _userId,
+      snapshots: [
+        _snapshot(
+          seed: 1,
+          detections: [_DetectionSeed(word: 'der Stuhl', box: _box(.1))],
+        ),
+      ],
+      locallyAvailablePaths: {'capy_scans/1.jpg'},
+      maxItems: 1,
+    );
+    expect(source.items.single.answer, 'der Stuhl');
+  });
+
   test('freezes latest accepted corrections, bbox and deterministic revision',
       () {
     final snapshot = _snapshot(
@@ -226,7 +241,7 @@ PhotoNoteSnapshot _snapshot({
         id: _uuid(seed * 1000 + index + 1),
         scanRunId: scanId,
         wordRaw: detections[index].word,
-        wordNormalized: detections[index].word,
+        wordNormalized: detections[index].word.toLowerCase(),
         meaningVi: detections[index].meaningVi,
         phonetic: detections[index].phonetic,
         boundingBox: detections[index].box,

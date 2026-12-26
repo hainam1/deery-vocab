@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import 'gold_coin_icon.dart';
+import 'sticker_button.dart';
 import '../../core/i18n/tr.dart';
 
 /// Flat card with the app's ink outline and hard shadow.
@@ -88,6 +89,138 @@ class CoinAmount extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      );
+}
+
+/// Small outlined label for a count or a status.
+class InkTag extends StatelessWidget {
+  const InkTag({
+    super.key,
+    required this.label,
+    this.icon,
+    this.color = AppColors.paleGold,
+  });
+
+  final String label;
+  final IconData? icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.ink, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: AppColors.ink),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontFamily: 'Nunito',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Empty, error or unavailable state as a card on the page.
+class InkStateCard extends StatelessWidget {
+  const InkStateCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.actionKey,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final Key? actionKey;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        heightFactor: 1,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: InkCard(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+            elevation: 4,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: AppColors.yellow,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.ink, width: 2.2),
+                  ),
+                  child: Icon(icon, size: 34, color: AppColors.ink),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.mutedInk,
+                    height: 1.4,
+                  ),
+                ),
+                if (onAction != null && actionLabel != null) ...[
+                  const SizedBox(height: 18),
+                  StickerButton(
+                    key: actionKey,
+                    onPressed: onAction,
+                    text: actionLabel!,
+                    surfaceColor: AppColors.yellow,
+                    edgeColor: AppColors.duoOrange,
+                    fontSize: 15,
+                    minHeight: 48,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 12),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       );
 }

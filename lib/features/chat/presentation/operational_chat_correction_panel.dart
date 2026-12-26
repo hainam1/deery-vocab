@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_provider.dart';
 import '../../../core/i18n/tr.dart';
+import '../../../shared/widgets/ink_select.dart';
 
 /// C6C correction UI. The raw message above this panel is never replaced.
 class OperationalChatCorrectionPanel extends ConsumerStatefulWidget {
@@ -174,10 +175,10 @@ class _OperationalChatCorrectionPanelState
             ),
           if (state.hasError)
             Text(tr('Không đọc được correction đã lưu.'),
-                style: const TextStyle(fontSize: 12, color: Color(0xFFE94141))),
+                style: const TextStyle(fontSize: 12, color: AppColors.redText)),
           if (annotationState.hasError)
             Text(tr('Không đọc được nhãn đã lưu.'),
-                style: const TextStyle(fontSize: 12, color: Color(0xFFE94141))),
+                style: const TextStyle(fontSize: 12, color: AppColors.redText)),
         ],
       ),
     );
@@ -547,28 +548,15 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
                 ],
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<ChatAnnotationType>(
-                key: const Key('chat-annotation-type'),
-                initialValue: _type,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: tr('Loại'),
-                  border: const OutlineInputBorder(),
-                ),
-                items: [
+              InkSelectField<ChatAnnotationType>(
+                fieldKey: const Key('chat-annotation-type'),
+                label: tr('Loại'),
+                value: _type,
+                options: [
                   for (final type in ChatAnnotationType.values)
-                    DropdownMenuItem(
-                      value: type,
-                      child: Text(
-                        _tagLabel(type),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    InkOption(value: type, label: _tagLabel(type)),
                 ],
-                onChanged: (value) {
-                  if (value != null) setState(() => _type = value);
-                },
+                onChanged: (value) => setState(() => _type = value),
               ),
               const SizedBox(height: 12),
               TextField(

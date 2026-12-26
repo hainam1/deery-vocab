@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/i18n/tr.dart';
+import 'picked_image_cleanup.dart';
 
 enum ScanImageSource { gallery, camera }
 
@@ -29,6 +30,7 @@ class DeviceScanImagePicker implements ScanImagePicker {
         source: source == ScanImageSource.camera
             ? ImageSource.camera
             : ImageSource.gallery,
+        preferredCameraDevice: CameraDevice.rear,
         maxWidth: 1024,
         maxHeight: 1024,
         imageQuality: 85,
@@ -36,10 +38,9 @@ class DeviceScanImagePicker implements ScanImagePicker {
       );
       if (image == null) return null;
 
-      return PickedScanImage(
-        bytes: await image.readAsBytes(),
-        name: image.name,
-      );
+      final bytes = await image.readAsBytes();
+      await deletePickedImageCopies();
+      return PickedScanImage(bytes: bytes, name: image.name);
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
         ScanImagePickerException(

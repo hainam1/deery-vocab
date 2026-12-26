@@ -265,16 +265,11 @@ class LabelVisualStyle {
     required this.connectorThickness,
     required this.connectorArrowStyle,
     required this.showConnectorHalo,
-    required this.showBoundingBox,
-    required this.objectBorderColor,
-    required this.objectFillColor,
-    required this.objectFillOpacity,
     required this.sticker,
     required this.cornerIcon,
     this.customStickerEmoji,
     this.customCornerIconEmoji,
-  })  : assert(cardOpacity >= 0 && cardOpacity <= 1),
-        assert(objectFillOpacity >= 0 && objectFillOpacity <= 1);
+  }) : assert(cardOpacity >= 0 && cardOpacity <= 1);
 
   static const standard = LabelVisualStyle(
     textColor: Color(0xFF8F6E50),
@@ -295,10 +290,6 @@ class LabelVisualStyle {
     connectorThickness: ConnectorThickness.medium,
     connectorArrowStyle: ConnectorArrowStyle.rounded,
     showConnectorHalo: true,
-    showBoundingBox: true,
-    objectBorderColor: Colors.deepOrange,
-    objectFillColor: Colors.amber,
-    objectFillOpacity: 0.22,
     sticker: LabelSticker.deer,
     cornerIcon: LabelCornerIcon.cookie,
   );
@@ -322,10 +313,6 @@ class LabelVisualStyle {
     connectorThickness: ConnectorThickness.medium,
     connectorArrowStyle: ConnectorArrowStyle.rounded,
     showConnectorHalo: true,
-    showBoundingBox: true,
-    objectBorderColor: Colors.black,
-    objectFillColor: Colors.white,
-    objectFillOpacity: 0.1,
     sticker: LabelSticker.none,
     cornerIcon: LabelCornerIcon.none,
   );
@@ -352,10 +339,6 @@ class LabelVisualStyle {
   final ConnectorThickness connectorThickness;
   final ConnectorArrowStyle connectorArrowStyle;
   final bool showConnectorHalo;
-  final bool showBoundingBox;
-  final Color objectBorderColor;
-  final Color objectFillColor;
-  final double objectFillOpacity;
   final LabelSticker sticker;
   final LabelCornerIcon cornerIcon;
   final String? customStickerEmoji;
@@ -387,10 +370,6 @@ class LabelVisualStyle {
     ConnectorThickness? connectorThickness,
     ConnectorArrowStyle? connectorArrowStyle,
     bool? showConnectorHalo,
-    bool? showBoundingBox,
-    Color? objectBorderColor,
-    Color? objectFillColor,
-    double? objectFillOpacity,
     LabelSticker? sticker,
     LabelCornerIcon? cornerIcon,
     String? customStickerEmoji,
@@ -419,10 +398,6 @@ class LabelVisualStyle {
       connectorThickness: connectorThickness ?? this.connectorThickness,
       connectorArrowStyle: connectorArrowStyle ?? this.connectorArrowStyle,
       showConnectorHalo: showConnectorHalo ?? this.showConnectorHalo,
-      showBoundingBox: showBoundingBox ?? this.showBoundingBox,
-      objectBorderColor: objectBorderColor ?? this.objectBorderColor,
-      objectFillColor: objectFillColor ?? this.objectFillColor,
-      objectFillOpacity: objectFillOpacity ?? this.objectFillOpacity,
       sticker: sticker ??
           (showDeerSticker == false
               ? LabelSticker.none
@@ -467,10 +442,6 @@ class LabelVisualStyle {
             other.connectorThickness == connectorThickness &&
             other.connectorArrowStyle == connectorArrowStyle &&
             other.showConnectorHalo == showConnectorHalo &&
-            other.showBoundingBox == showBoundingBox &&
-            _sameColor(other.objectBorderColor, objectBorderColor) &&
-            _sameColor(other.objectFillColor, objectFillColor) &&
-            other.objectFillOpacity == objectFillOpacity &&
             other.sticker == sticker &&
             other.cornerIcon == cornerIcon &&
             other.customStickerEmoji == customStickerEmoji &&
@@ -497,10 +468,6 @@ class LabelVisualStyle {
         connectorThickness,
         connectorArrowStyle,
         showConnectorHalo,
-        showBoundingBox,
-        objectBorderColor.toARGB32(),
-        objectFillColor.toARGB32(),
-        objectFillOpacity,
         sticker,
         cornerIcon,
         customStickerEmoji,

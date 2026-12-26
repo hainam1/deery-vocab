@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../navigation/bottom_nav_bar.dart';
+
 const _graphPaperBaseColor = Color(0xFFFBF8EE);
 
 /// A [Scaffold] whose entire view uses the shared graph-paper treatment,
@@ -13,6 +15,7 @@ class GraphPaperScaffold extends StatelessWidget {
     this.bottomNavigationBar,
     this.extendBody,
     this.maxContentWidth = AdaptiveContentFrame.defaultMaxWidth,
+    this.desktopMaxWidth = AdaptiveContentFrame.desktopMaxWidth,
   });
 
   final Widget body;
@@ -21,8 +24,12 @@ class GraphPaperScaffold extends StatelessWidget {
   final bool? extendBody;
   final double maxContentWidth;
 
+  /// Used instead of [maxContentWidth] next to the side menu.
+  final double desktopMaxWidth;
+
   @override
   Widget build(BuildContext context) {
+    final desktop = SideNavScope.of(context);
     return GraphPaperBackground(
       child: Stack(
         children: [
@@ -31,8 +38,14 @@ class GraphPaperScaffold extends StatelessWidget {
               backgroundColor: Colors.transparent,
               appBar: appBar,
               body: AdaptiveContentFrame(
-                maxWidth: maxContentWidth,
-                child: SizedBox.expand(child: body),
+                maxWidth: desktop ? desktopMaxWidth : maxContentWidth,
+                child: Padding(
+                  // Pages add their own 16 px on each side.
+                  padding: desktop
+                      ? const EdgeInsets.fromLTRB(16, 10, 16, 0)
+                      : EdgeInsets.zero,
+                  child: SizedBox.expand(child: body),
+                ),
               ),
             ),
           ),
@@ -60,6 +73,7 @@ class AdaptiveContentFrame extends StatelessWidget {
   });
 
   static const double defaultMaxWidth = 1120;
+  static const double desktopMaxWidth = 1200;
 
   final Widget child;
   final double maxWidth;

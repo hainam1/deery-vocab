@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/widgets/responsive_layout.dart';
 import '../widgets/sticker_button.dart';
 import '../../core/i18n/tr.dart';
+import 'popup_box.dart';
+
+part 'side_nav_bar.dart';
 
 const _tabRoutes = ['/home', '/storage', '/pet-shop', '/friends'];
 
@@ -24,7 +28,12 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final location = GoRouterState.of(context).matchedLocation;
+    // Desktop windows have the side menu, and a box sits over a page.
+    if (SideNavScope.of(context) || PopupBoxScope.of(context)) {
+      return const SizedBox.shrink();
+    }
+    // Not GoRouterState.of: it never returns for a page that is leaving.
+    final location = ModalRoute.of(context)?.settings.name ?? '';
     final activeIndex =
         location == '/groups' ? 3 : _tabRoutes.indexOf(location).clamp(0, 3);
 
@@ -73,6 +82,7 @@ class BottomNavBar extends StatelessWidget {
                       child: _NavItem(
                         iconWidget: _FramedNavIcon(
                           key: const Key('bottom-nav-home-icon'),
+                          size: 40,
                           isActive: activeIndex == 0,
                           painter: const _HouseIconPainter(),
                         ),
@@ -85,6 +95,7 @@ class BottomNavBar extends StatelessWidget {
                       child: _NavItem(
                         iconWidget: _FramedNavIcon(
                           key: const Key('bottom-nav-library-icon'),
+                          size: 40,
                           isActive: activeIndex == 1,
                           painter: const _BookIconPainter(),
                         ),
@@ -98,6 +109,7 @@ class BottomNavBar extends StatelessWidget {
                       child: _NavItem(
                         iconWidget: _FramedNavIcon(
                           key: const Key('bottom-nav-shop-icon'),
+                          size: 40,
                           isActive: activeIndex == 2,
                           painter: const _ShopIconPainter(),
                         ),
@@ -110,6 +122,7 @@ class BottomNavBar extends StatelessWidget {
                       child: _NavItem(
                         iconWidget: _FramedNavIcon(
                           key: const Key('bottom-nav-friends-icon'),
+                          size: 40,
                           isActive: activeIndex == 3,
                           painter: const _FriendsIconPainter(),
                         ),
@@ -122,7 +135,12 @@ class BottomNavBar extends StatelessWidget {
                 ),
               ),
               Positioned(
-                top: 35,
+                bottom: 7,
+                width: 80,
+                child: Center(child: _NavName(tr('Quét ảnh'))),
+              ),
+              Positioned(
+                top: 14,
                 child: Tooltip(
                   message: tr('Quét ảnh từ vựng'),
                   child: SizedBox(
@@ -183,7 +201,14 @@ class _NavItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             splashColor: _blue.withValues(alpha: 0.18),
             highlightColor: Colors.transparent,
-            child: Center(child: iconWidget),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                iconWidget,
+                const SizedBox(height: 4),
+                _NavName(label, active: isActive),
+              ],
+            ),
           ),
         ),
       ),
@@ -191,23 +216,60 @@ class _NavItem extends StatelessWidget {
   }
 }
 
+/// The name under a button; it shrinks rather than wrapping.
+class _NavName extends StatelessWidget {
+  const _NavName(this.name, {this.active = false});
+
+  final String name;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 16,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ExcludeSemantics(
+              child: Text(
+                name,
+                maxLines: 1,
+                style: TextStyle(
+                  color: _ink,
+                  fontFamily: 'Nunito',
+                  fontSize: 12,
+                  height: 1.2,
+                  decoration: TextDecoration.none,
+                  fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _FramedNavIcon extends StatelessWidget {
   const _FramedNavIcon({
     super.key,
     required this.isActive,
-    required this.painter,
+    this.painter,
+    this.icon,
+    this.size = 47,
   });
 
   final bool isActive;
-  final CustomPainter painter;
+  final CustomPainter? painter;
+  final IconData? icon;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 140),
       curve: Curves.easeOut,
-      width: 47,
-      height: 47,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         color: isActive ? _blue : Colors.white,
         borderRadius: BorderRadius.circular(8),
@@ -221,7 +283,9 @@ class _FramedNavIcon extends StatelessWidget {
         ],
       ),
       child: Center(
-        child: CustomPaint(size: const Size(29, 29), painter: painter),
+        child: painter != null
+            ? CustomPaint(size: Size.square(size * .62), painter: painter)
+            : Icon(icon, size: 27, color: _ink),
       ),
     );
   }

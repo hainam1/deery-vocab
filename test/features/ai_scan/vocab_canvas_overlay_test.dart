@@ -129,57 +129,32 @@ void main() {
     }
   });
 
-  test('painter draws boxes without label cards or arrows', () async {
+  test('no style paints anything over the object itself', () async {
     const canvasSize = Size(300, 240);
-    final painter = VocabOverlayPainter(
-      words: const [
-        VocabDetection(
-          word: 'giraffe',
-          phonetic: '/giraffe/',
-          meaning: 'hươu cao cổ',
-          x: 0.5,
-          y: 0.5,
-          w: 0.25,
-          h: 0.25,
-        ),
-      ],
-      imageRect: Offset.zero & canvasSize,
-    );
-    final recorder = ui.PictureRecorder();
-    painter.paint(Canvas(recorder), canvasSize);
-    final image = await recorder.endRecording().toImage(
-          canvasSize.width.toInt(),
-          canvasSize.height.toInt(),
-        );
-    final bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
-    final box = painter.boxes.single;
+    for (final style in [
+      LabelVisualStyle.standard,
+      LabelVisualStyle.minimal,
+      LabelVisualStyle.customDefault,
+    ]) {
+      final painter = VocabOverlayPainter(
+        words: const [_appleWord],
+        imageRect: Offset.zero & canvasSize,
+        visualStyle: style,
+      );
+      final recorder = ui.PictureRecorder();
+      painter.paint(Canvas(recorder), canvasSize);
+      final image = await recorder.endRecording().toImage(
+            canvasSize.width.toInt(),
+            canvasSize.height.toInt(),
+          );
+      final bytes =
+          (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      final box = painter.boxes.single;
 
-    expect(_pixelAlpha(bytes, image.width, box.center), greaterThan(0));
-    expect(_pixelAlpha(bytes, image.width, const Offset(20, 20)), 0);
-
-    image.dispose();
-  });
-
-  test('custom style can hide the object bounding box', () async {
-    const canvasSize = Size(300, 240);
-    final painter = VocabOverlayPainter(
-      words: const [_appleWord],
-      imageRect: Offset.zero & canvasSize,
-      visualStyle: LabelVisualStyle.customDefault.copyWith(
-        showBoundingBox: false,
-      ),
-    );
-    final recorder = ui.PictureRecorder();
-    painter.paint(Canvas(recorder), canvasSize);
-    final image = await recorder.endRecording().toImage(
-          canvasSize.width.toInt(),
-          canvasSize.height.toInt(),
-        );
-    final bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
-
-    expect(painter.boxes, hasLength(1));
-    expect(_pixelAlpha(bytes, image.width, painter.boxes.single.center), 0);
-    image.dispose();
+      expect(_pixelAlpha(bytes, image.width, box.center), 0);
+      expect(_pixelAlpha(bytes, image.width, box.topCenter), 0);
+      image.dispose();
+    }
   });
 
   test('custom decorations keep reserved label geometry', () {
@@ -1147,9 +1122,8 @@ void main() {
     expect(averageRecomputeMicroseconds, lessThan(50000));
   });
 
-  testWidgets('bbox-only and floating-badge painter match review goldens',
+  testWidgets('floating-badge painter matches the review golden',
       (tester) async {
-    const canvasSize = Size(320, 240);
     const imageRect = Rect.fromLTWH(40, 0, 240, 240);
     const anchorBox = Rect.fromLTWH(64, 48, 72, 24);
     const painterConfig = VocabOverlayPainter(
@@ -1165,27 +1139,6 @@ void main() {
       labelRect: Rect.fromLTWH(145, 82, measured.width, measured.height),
       anchorBox: anchorBox,
       quality: PlacementQuality.ideal,
-    );
-
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Center(
-          child: RepaintBoundary(
-            key: Key('bbox-before'),
-            child: CustomPaint(
-              size: canvasSize,
-              painter: VocabOverlayPainter(
-                words: [_appleWord],
-                imageRect: imageRect,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await expectLater(
-      find.byKey(const Key('bbox-before')),
-      matchesGoldenFile('goldens/vocab_canvas_overlay_bbox_before.png'),
     );
 
     await tester.pumpWidget(

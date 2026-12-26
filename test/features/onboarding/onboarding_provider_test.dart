@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:capy_vocab/core/i18n/app_language.dart';
 import 'package:capy_vocab/features/onboarding/data/repositories/onboarding_repository.dart';
 import 'package:capy_vocab/features/onboarding/application/onboarding_status_store.dart';
 import 'package:capy_vocab/features/onboarding/domain/entities/onboarding_data.dart';
@@ -31,20 +32,11 @@ void main() {
     expect(notifier.state.data.learningLocale, 'en-US');
     expect(notifier.state.data.nativeLanguageCode, 'vi');
     expect(notifier.state.data.learningLanguageCode, 'en');
-    notifier.updateInterfaceLocale('en-GB');
-    notifier.updateLearningLocale('en-US');
-    expect(await notifier.nextStep(), isFalse);
-    expect(
-      notifier.state.fieldErrors['learningLocale'],
-      contains('phải khác'),
-    );
-
-    notifier.updateLearningLocale('vi-VN');
+    notifier.updateLearningLocale('ja-JP');
     notifier.updateProficiencyLevel('intermediate');
     expect(await notifier.nextStep(), isTrue);
     expect(notifier.state.currentStep, 2);
-    expect(notifier.state.data.nativeLanguageCode, 'en');
-    expect(notifier.state.data.learningLanguageCode, 'vi');
+    expect(notifier.state.data.learningLanguageCode, 'ja');
 
     notifier.updateAge(0);
     notifier.updatePhone('123');
@@ -108,8 +100,7 @@ void main() {
 
     notifier.updateUsername('capy_may');
     await notifier.nextStep();
-    notifier.updateInterfaceLocale('en-GB');
-    notifier.updateLearningLocale('vi-VN');
+    notifier.updateLearningLocale('ko-KR');
     await notifier.nextStep();
     notifier.updateAge(18);
     await notifier.nextStep();
@@ -118,8 +109,7 @@ void main() {
 
     expect(notifier.state.currentStep, 2);
     expect(notifier.state.data.username, 'capy_may');
-    expect(notifier.state.data.interfaceLocale, 'en-GB');
-    expect(notifier.state.data.learningLocale, 'vi-VN');
+    expect(notifier.state.data.learningLocale, 'ko-KR');
     expect(notifier.state.data.age, 18);
     expect(notifier.state.data.phone, isEmpty);
   });
@@ -232,12 +222,25 @@ void main() {
       }
     });
   }
+
+  test('giao diện tiếng Anh vẫn học được tiếng Anh và lưu đúng ngôn ngữ',
+      () async {
+    final repository = _FakeOnboardingRepository();
+    final notifier =
+        _buildNotifier(repository, interfaceLanguage: AppLanguage.en);
+    addTearDown(notifier.dispose);
+    await notifier.loadInitialData();
+    await _moveToFinalStep(notifier);
+    final data = notifier.state.data;
+    expect(data.interfaceLocale, 'en-US');
+    expect(data.learningLanguageCode, 'en');
+    expect(data.nativeLanguageCode, 'vi');
+  });
 }
 
 Future<void> _moveToFinalStep(OnboardingNotifier notifier) async {
   notifier.updateUsername('capy_may');
   expect(await notifier.nextStep(), isTrue);
-  notifier.updateInterfaceLocale('vi-VN');
   notifier.updateLearningLocale('en-US');
   notifier.updateProficiencyLevel('beginner');
   expect(await notifier.nextStep(), isTrue);
@@ -250,9 +253,13 @@ Future<void> _moveToFinalStep(OnboardingNotifier notifier) async {
   notifier.updateDailyTargetWords(10);
 }
 
-OnboardingNotifier _buildNotifier(OnboardingRepository repository) {
+OnboardingNotifier _buildNotifier(
+  OnboardingRepository repository, {
+  AppLanguage interfaceLanguage = AppLanguage.vi,
+}) {
   return OnboardingNotifier(
     repository: repository,
+    interfaceLanguage: () => interfaceLanguage,
     phoneVerificationGateway: _FakePhoneVerificationGateway(),
   );
 }

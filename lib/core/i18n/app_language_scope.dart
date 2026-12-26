@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_language_provider.dart';
 
-/// Applies the interface language and follows device language changes.
+/// Applies the interface language to everything below it.
 class AppLanguageScope extends ConsumerStatefulWidget {
   const AppLanguageScope({super.key, required this.builder});
 
@@ -13,30 +13,11 @@ class AppLanguageScope extends ConsumerStatefulWidget {
   ConsumerState<AppLanguageScope> createState() => _AppLanguageScopeState();
 }
 
-class _AppLanguageScopeState extends ConsumerState<AppLanguageScope>
-    with WidgetsBindingObserver {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeLocales(List<Locale>? locales) =>
-      ref.read(appLanguageProvider.notifier).deviceLocalesChanged();
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
+class _AppLanguageScopeState extends ConsumerState<AppLanguageScope> {
   @override
   Widget build(BuildContext context) {
-    ref.listen(appLanguageProvider.select((state) => state.effective),
-        (_, __) => _rebuildVisibleText());
-    final language =
-        ref.watch(appLanguageProvider.select((state) => state.effective));
+    ref.listen(appLanguageProvider, (_, __) => _rebuildVisibleText());
+    final language = ref.watch(appLanguageProvider);
     // The only place that switches the catalog while the app is running.
     language.activate();
     return widget.builder(context, language.locale);

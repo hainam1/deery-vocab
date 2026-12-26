@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../library/domain/entities/local_vocabulary_match.dart';
 import '../domain/operational_chat.dart';
 import '../../../core/i18n/tr.dart';
@@ -72,7 +73,7 @@ class OperationalChatMessageBody extends StatelessWidget {
     final primaryLanguage = message.sourceLanguageCode;
     final secondaryLanguage = translation!.targetLanguageCode;
     final secondaryStyle = effectivePrimary.copyWith(
-      color: const Color(0xFF665952),
+      color: AppColors.mutedInk,
       fontSize: (effectivePrimary.fontSize ?? 14) - 1,
       fontWeight: FontWeight.w500,
     );
@@ -145,7 +146,7 @@ class _SelectableLanguageLine extends StatelessWidget {
             child: Text(
               '$label · ${_languageLabel(languageCode)}',
               style: const TextStyle(
-                color: Color(0xFF7A6B63),
+                color: AppColors.mutedInk,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
@@ -248,13 +249,13 @@ class _TranslationState extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: const Color(0xFF7A6B63)),
+          Icon(icon, size: 14, color: AppColors.mutedInk),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
               text,
               style: const TextStyle(
-                color: Color(0xFF7A6B63),
+                color: AppColors.mutedInk,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),

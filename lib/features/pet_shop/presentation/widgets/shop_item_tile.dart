@@ -17,17 +17,18 @@ class ShopItemTile extends StatelessWidget {
   const ShopItemTile({
     super.key,
     required this.item,
-    required this.petId,
     required this.selected,
     required this.equipped,
     required this.onTap,
   });
 
   final ShopItem item;
-  final String petId;
   final bool selected;
   final bool equipped;
   final VoidCallback onTap;
+
+  String get _rewardLabel =>
+      item.isClassPrize ? tr('Quà lớp vô địch') : tr('Quà hành trình');
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +41,7 @@ class ShopItemTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: '${tr(item.name)}, ${tr(item.rarity.label)}, '
-          '${item.owned && !item.isConsumable ? status : tr('{0} xu vàng', [
+          '${item.owned && !item.isConsumable ? status : item.isReward ? _rewardLabel : tr('{0} xu vàng', [
                   item.price
                 ])}',
       excludeSemantics: true,
@@ -65,10 +66,22 @@ class ShopItemTile extends StatelessWidget {
                   child: ColoredBox(
                     color: rarityColor(item.rarity),
                     child: Padding(
-                      padding: item.category == ShopCategory.background
+                      padding: item.isScenery
                           ? EdgeInsets.zero
                           : const EdgeInsets.only(top: 6),
-                      child: ShopItemArt(item: item, petId: petId),
+                      child: item.onSale && !item.owned
+                          ? Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ShopItemArt(item: item),
+                                Positioned(
+                                  left: 8,
+                                  top: item.isScenery ? 8 : 2,
+                                  child: _SaleTag(item: item),
+                                ),
+                              ],
+                            )
+                          : ShopItemArt(item: item),
                     ),
                   ),
                 ),
@@ -91,8 +104,37 @@ class ShopItemTile extends StatelessWidget {
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          if (item.isConsumable || !item.owned)
+                          if (item.isReward && !item.owned)
+                            Flexible(
+                              child: Text(
+                                _rewardLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.mutedInk,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            )
+                          else if (item.isConsumable || !item.owned)
                             CoinAmount(amount: item.price, size: 14),
+                          if (item.onSale && !item.owned) ...[
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '${item.listPrice}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.mutedInk,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ),
+                          ],
                           if (item.isConsumable) const Spacer(),
                           if (item.owned)
                             Flexible(
@@ -121,4 +163,27 @@ class ShopItemTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SaleTag extends StatelessWidget {
+  const _SaleTag({required this.item});
+  final ShopItem item;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppColors.coral,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.ink, width: 1.6),
+        ),
+        child: Text(
+          '-${((1 - item.price / item.listPrice) * 100).round()}%',
+          style: const TextStyle(
+            color: AppColors.ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      );
 }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:capy_vocab/core/services/social_backend.dart';
 import 'package:capy_vocab/features/chat/data/operational_chat_supabase_gateway.dart';
 import 'package:capy_vocab/features/chat/domain/operational_chat.dart';
 
@@ -161,9 +162,8 @@ void main() {
       return http.Response.bytes(response.bodyBytes, response.statusCode,
           headers: response.headers, request: request);
     });
-    gateway = OperationalChatSupabaseGateway.staging(
-        owner: ChatOwner(
-            projectRef: OperationalChatSupabaseGateway.stagingRef, userId: a),
+    gateway = OperationalChatSupabaseGateway.connect(
+        owner: ChatOwner(projectRef: SocialBackend.stagingRef, userId: a),
         session: session(a),
         publishableKey: 'sb_publishable_test',
         isCurrentSession: () => active,
@@ -179,11 +179,10 @@ void main() {
     expect(requests, isEmpty);
     for (final owner in [
       ChatOwner(projectRef: 'vmxonxqxrlkssdzsucrg', userId: a),
-      ChatOwner(
-          projectRef: OperationalChatSupabaseGateway.stagingRef, userId: b)
+      ChatOwner(projectRef: SocialBackend.stagingRef, userId: b)
     ]) {
       expect(
-          () => OperationalChatSupabaseGateway.staging(
+          () => OperationalChatSupabaseGateway.connect(
               owner: owner,
               session: session(a),
               publishableKey: 'sb_publishable_test',
@@ -223,8 +222,7 @@ void main() {
     handler = (_) => jsonResponse(remote(1), 201);
     final ack = await gateway.send(message(1));
     final request = requests.single;
-    expect(request.url.host,
-        '${OperationalChatSupabaseGateway.stagingRef}.supabase.co');
+    expect(request.url.host, '${SocialBackend.stagingRef}.supabase.co');
     expect(request.headers['Authorization'], 'Bearer ${token(a)}');
     expect(request.method, 'POST');
     expect(jsonDecode(request.body), message(1).insertPayload);
@@ -311,9 +309,8 @@ void main() {
   });
   test('bounded timeout cannot return late ACK', () async {
     await gateway.dispose();
-    gateway = OperationalChatSupabaseGateway.staging(
-        owner: ChatOwner(
-            projectRef: OperationalChatSupabaseGateway.stagingRef, userId: a),
+    gateway = OperationalChatSupabaseGateway.connect(
+        owner: ChatOwner(projectRef: SocialBackend.stagingRef, userId: a),
         session: session(a),
         publishableKey: 'sb_publishable_test',
         isCurrentSession: () => active,
@@ -840,9 +837,8 @@ void main() {
       });
     });
     final defaultTransport = RealtimeClient('ws://localhost').transport;
-    gateway = OperationalChatSupabaseGateway.staging(
-        owner: ChatOwner(
-            projectRef: OperationalChatSupabaseGateway.stagingRef, userId: a),
+    gateway = OperationalChatSupabaseGateway.connect(
+        owner: ChatOwner(projectRef: SocialBackend.stagingRef, userId: a),
         session: session(a),
         publishableKey: 'sb_publishable_test',
         isCurrentSession: () => active,
@@ -887,6 +883,7 @@ void main() {
             'chat_translations',
             'chat_corrections',
             'chat_slang_annotations',
+            'chat_read_positions',
             'learning_groups',
             'learning_group_members'
           });
@@ -902,11 +899,44 @@ void main() {
           'old_record': {}
         }
       };
+      void change(
+              int id, String table, String type, Map<String, Object?> row) =>
+          sockets.last.add(jsonEncode([
+            joinRef,
+            null,
+            topic,
+            'postgres_changes',
+            {
+              'ids': [id],
+              'data': {
+                'schema': 'public',
+                'table': table,
+                'type': type,
+                'commit_timestamp': instant.toIso8601String(),
+                'columns': [
+                  for (final name in row.keys) {'name': name, 'type': 'text'}
+                ],
+                'record': type == 'DELETE' ? {} : row,
+                'old_record': type == 'DELETE' ? row : {}
+              }
+            }
+          ]));
+      // Every message queues a translation; a deleted account takes its read
+      // marks along. Neither is a reason to read everything again.
+      change(4, 'chat_translations', 'INSERT', {'status': 'queued'});
+      change(4, 'chat_translations', 'UPDATE', {'status': 'processing'});
+      change(7, 'chat_read_positions', 'DELETE', {'conversation_id': a});
+      change(4, 'chat_translations', 'UPDATE', {'status': 'succeeded'});
       // SDK 2.x protocol is positional; accept both layouts in fixture join above.
       sockets.last
           .add(jsonEncode([joinRef, null, topic, 'postgres_changes', payload]));
       await changed.future.timeout(const Duration(seconds: 3),
           onTimeout: () => throw StateError('Change signal timed out.'));
+      expect(received, [
+        ChatRemoteSignal.connected,
+        ChatRemoteSignal.translated,
+        ChatRemoteSignal.changed,
+      ]);
       await gateway.restartRealtime();
       await reconnected.future.timeout(const Duration(seconds: 3));
       expect(joins.length, 2);

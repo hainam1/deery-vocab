@@ -1,14 +1,23 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/gemini_vision_service.dart' as scan_model;
+import '../../../../core/services/web_update/web_update.dart';
 import '../../../../core/utils/random_uuid.dart';
 import '../../../../shared/navigation/bottom_nav_bar.dart';
+import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
+import '../../../../shared/widgets/ink_card.dart';
+import '../../../../shared/widgets/ink_select.dart' show InkTapBox;
 import '../../../../shared/widgets/sticker_button.dart';
 import '../../../../shared/widgets/top_notification.dart';
+import '../../../../shared/widgets/word_audio_button.dart';
+import '../../../language_profile/presentation/language_profile_provider.dart';
+import '../../application/library_spoken_words.dart';
 import '../../domain/entities/album_models.dart';
 import '../../domain/entities/library_enums.dart';
 import '../../domain/entities/media_asset.dart';
@@ -21,11 +30,16 @@ import '../../application/library_media_recovery_service.dart';
 import '../providers/library_media_integrity_provider.dart';
 import '../providers/library_cloud_media_restore_provider.dart';
 import '../providers/library_provider.dart';
+import '../providers/library_sync_provider.dart';
+import '../../../settings/presentation/providers/cloud_backup_consent_provider.dart'
+    show photoSyncPendingProvider;
+import '../widgets/photo_sync_prompt.dart';
 import '../../../ai_scan/presentation/widgets/emoji_picker_dialog.dart';
 import '../../../ai_scan/presentation/widgets/vocab_canvas_overlay.dart';
-import '../../../mini_games/application/lesson_question_builder.dart';
 import '../../../mini_games/application/lesson_session_controller.dart';
+import '../../../my_words/my_words.dart';
 import '../../../../core/i18n/tr.dart';
+import '../../../../core/utils/word_reading.dart';
 part 'storage_album_photos.dart';
 part 'storage_album_albums.dart';
 part 'storage_album_recovery.dart';
@@ -146,23 +160,10 @@ class _SelectedPhotoVocabularyHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
               child: Row(
                 children: [
-                  SizedBox.square(
-                    dimension: 48,
-                    child: StickerButton(
-                      key: const Key('library-selected-vocabulary-back'),
-                      semanticLabel: tr('Quay lại Thư viện'),
-                      icon: const Icon(Icons.arrow_back_rounded, size: 22),
-                      surfaceColor: Colors.white,
-                      padding: const EdgeInsets.all(10),
-                      radius: 10,
-                      onPressed: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/storage');
-                        }
-                      },
-                    ),
+                  AppBackButton(
+                    key: const Key('library-selected-vocabulary-back'),
+                    tooltip: tr('Quay lại Thư viện'),
+                    fallback: '/storage',
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -320,62 +321,67 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _refreshLibrary,
-          child: CustomScrollView(
-            key: const Key('library-page-scroll'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              if (openedAlbum == null)
-                SliverToBoxAdapter(child: _LibraryHeader(notes: notes)),
-              if (openedAlbum == null)
-                SliverToBoxAdapter(
-                  child: _LibrarySubviewSwitcher(
-                    selected: _subview,
-                    onSelected: _switchSubview,
+          child: HoldWebUpdate(
+            when: openedAlbum != null ||
+                _selectedForAssignment.isNotEmpty ||
+                _selectedAlbumIds.isNotEmpty ||
+                _selectedPhotoIds.isNotEmpty,
+            child: CustomScrollView(
+              key: const Key('library-page-scroll'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                if (openedAlbum == null)
+                  SliverToBoxAdapter(child: _LibraryHeader(notes: notes)),
+                if (openedAlbum == null)
+                  SliverToBoxAdapter(
+                    child: _LibrarySubviewSwitcher(
+                      selected: _subview,
+                      onSelected: _switchSubview,
+                    ),
                   ),
-                ),
-              if (openedAlbum == null &&
-                  _subview == _LibrarySubview.photos) ...[
-                const SliverToBoxAdapter(
-                  child: Offstage(
-                    child: _LibraryStorageSummaryCard(),
+                if (openedAlbum == null && _subview != _LibrarySubview.trash)
+                  const SliverToBoxAdapter(child: PhotoSyncPrompt()),
+                if (openedAlbum == null && _subview != _LibrarySubview.trash)
+                  const SliverToBoxAdapter(child: _MyWordsEntry()),
+                if (openedAlbum == null &&
+                    _subview == _LibrarySubview.photos) ...[
+                  SliverToBoxAdapter(
+                    child: _MediaRecoveryBanner(
+                      recovery: mediaRecovery,
+                      onOpen: (snapshot) =>
+                          _showMediaRecoverySheet(context, snapshot),
+                    ),
                   ),
-                ),
-                SliverToBoxAdapter(
-                  child: _MediaRecoveryBanner(
-                    recovery: mediaRecovery,
-                    onOpen: (snapshot) =>
-                        _showMediaRecoverySheet(context, snapshot),
-                  ),
-                ),
+                ],
+                openedAlbum != null
+                    ? _AlbumDetailView(
+                        album: openedAlbum,
+                        onBack: () => setState(() => _openedAlbum = null),
+                        onAddPhotos: () => _startAssigningPhotos(openedAlbum),
+                        onOpenPhotoNote: _openPhotoNote,
+                        onRemovePhoto: (note) =>
+                            _removePhotoFromAlbum(openedAlbum, note),
+                      )
+                    : _subview == _LibrarySubview.albums
+                        ? _AlbumsView(
+                            onCreate: _createAlbum,
+                            onOpen: (album) =>
+                                setState(() => _openedAlbum = album),
+                            selectedAlbumIds: _selectedAlbumIds,
+                            selecting: _selectingAlbums,
+                            busy: _albumActionBusy,
+                            onStartAlbumSelection: _startAlbumSelection,
+                            onToggleAlbumSelection: _toggleAlbumSelection,
+                            onCancelAlbumSelection: _cancelAlbumSelection,
+                            onToggleFavorite: _toggleFavorite,
+                            onDelete: _deleteAlbum,
+                            onDeleteSelected: _deleteSelectedAlbums,
+                          )
+                        : _subview == _LibrarySubview.trash
+                            ? _buildTrash()
+                            : _buildPhotos(notes),
               ],
-              openedAlbum != null
-                  ? _AlbumDetailView(
-                      album: openedAlbum,
-                      onBack: () => setState(() => _openedAlbum = null),
-                      onAddPhotos: () => _startAssigningPhotos(openedAlbum),
-                      onOpenPhotoNote: _openPhotoNote,
-                      onRemovePhoto: (note) =>
-                          _removePhotoFromAlbum(openedAlbum, note),
-                    )
-                  : _subview == _LibrarySubview.albums
-                      ? _AlbumsView(
-                          onCreate: _createAlbum,
-                          onOpen: (album) =>
-                              setState(() => _openedAlbum = album),
-                          selectedAlbumIds: _selectedAlbumIds,
-                          selecting: _selectingAlbums,
-                          busy: _albumActionBusy,
-                          onStartAlbumSelection: _startAlbumSelection,
-                          onToggleAlbumSelection: _toggleAlbumSelection,
-                          onCancelAlbumSelection: _cancelAlbumSelection,
-                          onToggleFavorite: _toggleFavorite,
-                          onDelete: _deleteAlbum,
-                          onDeleteSelected: _deleteSelectedAlbums,
-                        )
-                      : _subview == _LibrarySubview.trash
-                          ? _buildTrash()
-                          : _buildPhotos(notes),
-            ],
+            ),
           ),
         ),
       ),
@@ -384,6 +390,8 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
   }
 
   Future<void> _refreshLibrary() async {
+    // Also asks the account for anything newer on other devices.
+    ref.read(librarySyncCoordinatorProvider).valueOrNull?.triggerNow();
     final openedAlbum = _openedAlbum;
     if (openedAlbum != null) {
       final provider = libraryAlbumPhotoNotesProvider(openedAlbum.id);
@@ -411,52 +419,62 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
     final showAlbumActions =
         _openedAlbum == null && _subview == _LibrarySubview.albums;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (showPhotoActions && _assignmentTarget != null)
-          _AlbumAssignmentAction(
-            selectedCount: _selectedForAssignment.length,
-            busy: _albumActionBusy,
-            onConfirm:
-                _selectedForAssignment.isEmpty ? null : _confirmPhotoAssignment,
-          )
-        else if (showPhotoActions && _selectingPhotos)
-          _PhotoSelectionAction(
-            selectedCount: _selectedPhotoIds.length,
-            busy: _albumActionBusy,
-            onViewVocabulary: _selectedPhotoIds.isEmpty
-                ? null
-                : () => _openSelectedPhotoVocabulary(
-                      notes.valueOrNull ?? const [],
-                    ),
-            onAddToAlbum: _selectedPhotoIds.isEmpty
-                ? null
-                : _chooseAlbumForSelectedPhotos,
-          )
-        else if (showAlbumActions && _selectingAlbums)
-          _AlbumSelectionAction(
-            selectedCount: _selectedAlbumIds.length,
-            busy: _albumActionBusy,
-            onViewVocabulary: _selectedAlbumIds.isEmpty
-                ? null
-                : () => _openSelectedAlbumVocabulary(
-                      ref.read(libraryAlbumsProvider).valueOrNull ?? const [],
-                    ),
-            onDelete: _selectedAlbumIds.isEmpty
-                ? null
-                : () => _deleteSelectedAlbums(
-                      ref
-                              .read(libraryAlbumsProvider)
-                              .valueOrNull
-                              ?.where((album) =>
-                                  _selectedAlbumIds.contains(album.id))
-                              .toList(growable: false) ??
-                          const [],
-                    ),
-          ),
-        const BottomNavBar(),
-      ],
+    return Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: SideNavScope.of(context) ? 640 : double.infinity,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showPhotoActions && _assignmentTarget != null)
+              _AlbumAssignmentAction(
+                selectedCount: _selectedForAssignment.length,
+                busy: _albumActionBusy,
+                onConfirm: _selectedForAssignment.isEmpty
+                    ? null
+                    : _confirmPhotoAssignment,
+              )
+            else if (showPhotoActions && _selectingPhotos)
+              _PhotoSelectionAction(
+                selectedCount: _selectedPhotoIds.length,
+                busy: _albumActionBusy,
+                onViewVocabulary: _selectedPhotoIds.isEmpty
+                    ? null
+                    : () => _openSelectedPhotoVocabulary(
+                          notes.valueOrNull ?? const [],
+                        ),
+                onAddToAlbum: _selectedPhotoIds.isEmpty
+                    ? null
+                    : _chooseAlbumForSelectedPhotos,
+              )
+            else if (showAlbumActions && _selectingAlbums)
+              _AlbumSelectionAction(
+                selectedCount: _selectedAlbumIds.length,
+                busy: _albumActionBusy,
+                onViewVocabulary: _selectedAlbumIds.isEmpty
+                    ? null
+                    : () => _openSelectedAlbumVocabulary(
+                          ref.read(libraryAlbumsProvider).valueOrNull ??
+                              const [],
+                        ),
+                onDelete: _selectedAlbumIds.isEmpty
+                    ? null
+                    : () => _deleteSelectedAlbums(
+                          ref
+                                  .read(libraryAlbumsProvider)
+                                  .valueOrNull
+                                  ?.where((album) =>
+                                      _selectedAlbumIds.contains(album.id))
+                                  .toList(growable: false) ??
+                              const [],
+                        ),
+              ),
+            const BottomNavBar(),
+          ],
+        ),
+      ),
     );
   }
 
@@ -599,7 +617,7 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+            padding: _libraryToolbarPadding,
             child: Row(
               children: [
                 Expanded(
@@ -608,9 +626,9 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: AppColors.mutedInk,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
                     ),
                   ),
                 ),
@@ -669,8 +687,10 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                     sliver: SliverGrid(
                       key: const Key('library-trash-list'),
-                      gridDelegate:
-                          _trashGridDelegate(constraints.crossAxisExtent),
+                      gridDelegate: _trashGridDelegate(
+                        constraints.crossAxisExtent,
+                        MediaQuery.textScalerOf(context),
+                      ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final note = filteredItems[index];
@@ -1250,6 +1270,26 @@ class _StorageAlbumScreenState extends ConsumerState<StorageAlbumScreen> {
 }
 
 const _libraryToolbarButtonSize = Size(120, 48);
+
+// Leaves room for the button shadow on the right and below.
+const _libraryToolbarPadding = EdgeInsets.fromLTRB(16, 2, 20, 18);
+
+/// Fixed-size toolbar slot; its text grows only as far as the label fits.
+class _LibraryToolbarButton extends StatelessWidget {
+  const _LibraryToolbarButton({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.fromSize(
+        size: _libraryToolbarButtonSize,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: child,
+        ),
+      );
+}
+
 const _libraryDangerColor = Color(0xFFE55353);
 const _libraryDialogBodyColor = Color(0xFF554A42);
 
@@ -1300,7 +1340,6 @@ Future<bool> _showLibraryConfirmation({
               key: confirmKey,
               onPressed: () => Navigator.of(dialogContext).pop(true),
               surfaceColor: confirmColor,
-              textColor: Colors.white,
               text: confirmLabel,
               fontSize: 13,
               padding: const EdgeInsets.symmetric(

@@ -126,6 +126,7 @@ class OnboardingWizardScreen extends ConsumerWidget {
               CapyOnboardingHeader(
                 key: const Key('onboarding-header'),
                 currentStep: state.currentStep,
+                answers: state.data,
               ),
               // The language step shows its own, larger language card.
               if (state.currentStep != _languageStep) ...[
@@ -194,7 +195,8 @@ class OnboardingWizardScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                       ],
-                      CapyOnboardingHeader(currentStep: state.currentStep),
+                      CapyOnboardingHeader(
+                          currentStep: state.currentStep, answers: state.data),
                       const SizedBox(height: 16),
                       Text(
                         tr('Thiết lập lộ trình học'),
@@ -280,7 +282,7 @@ class OnboardingWizardScreen extends ConsumerWidget {
                                         ? AppColors.ink
                                         : (isCompleted
                                             ? AppColors.ink
-                                            : const Color(0xFF888888)),
+                                            : AppColors.mutedInk),
                                   ),
                                 ),
                               ),
@@ -393,11 +395,11 @@ class _SaveErrorMessage extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFFEE2E2),
-        border: Border.all(color: const Color(0xFFDC2626), width: 2),
+        border: Border.all(color: AppColors.redText, width: 2),
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(
-            color: Color(0xFFDC2626),
+            color: AppColors.redText,
             offset: Offset(1.5, 1.5),
             blurRadius: 0,
           ),
@@ -405,13 +407,13 @@ class _SaveErrorMessage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Color(0xFFDC2626)),
+          const Icon(Icons.error_outline, color: AppColors.redText),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
-                color: Color(0xFFDC2626),
+                color: AppColors.redText,
                 fontWeight: FontWeight.w700,
                 fontFamily: 'Nunito',
               ),

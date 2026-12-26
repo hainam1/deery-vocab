@@ -29,6 +29,24 @@ void main() {
     expect(notifier.state.isRefreshing, isFalse);
   });
 
+  test('a profile written by onboarding shows without a reload', () async {
+    final store = MemoryLanguageProfileStore();
+    final notifier = LanguageProfileNotifier(
+      userId: 'user-a',
+      store: store,
+      repository: _FakeRepository(onLoad: (_) async => null),
+    );
+    addTearDown(store.dispose);
+    await Future<void>.delayed(Duration.zero);
+    expect(notifier.state.profile, isNull);
+
+    await store.setProfile(_profileA);
+    expect(notifier.state.profile, same(_profileA));
+
+    notifier.dispose();
+    await store.setProfile(_profileA);
+  });
+
   test('failed refresh keeps owner cache and save writes remote before cache',
       () async {
     final store = MemoryLanguageProfileStore();

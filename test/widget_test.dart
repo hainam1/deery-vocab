@@ -18,4 +18,15 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: CapyVocabApp()));
     expect(find.byType(MaterialApp), findsOneWidget);
   });
+
+  // Every surface is light: a dark theme put white text on cream.
+  testWidgets('máy để chế độ tối vẫn thấy chữ tối trên nền sáng',
+      (WidgetTester tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(const ProviderScope(child: CapyVocabApp()));
+    final theme = Theme.of(tester.element(find.byType(Navigator).first));
+    expect(theme.brightness, Brightness.light);
+    expect(theme.colorScheme.onSurface.computeLuminance(), lessThan(.1));
+  });
 }
