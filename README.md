@@ -67,8 +67,6 @@ Tests: `flutter analyze` and `flutter test`. Setup for the backend, sign-in and 
 
 More: [architecture](docs/architecture.md) · [design system](docs/design-system.md) · [scan feature](docs/scan-feature.md) · [database log](db_status.md)
 
-## Team
-
-Built by [hainam1](https://github.com/hainam1) (Đào Hải Nam) and [emtonny](https://github.com/emtonny), with AI coding assistants. The full commit history of both is kept in this repository.
+<sub>A team project, built with AI coding assistants.</sub>
 
 <sub>Food photo in the first screenshot: "Bowl of Meatball pho" by SerraKnightz, <a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>, via Wikimedia Commons. Names in the screenshots are demo accounts.</sub>
