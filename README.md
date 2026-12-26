@@ -1,147 +1,74 @@
-# Deery Vocab
+<div align="center">
 
-Đồng bộ Home/game ảnh/xu vàng ngày 07/10/2026: xem [báo cáo kiểm chứng và giới hạn rollout](docs/github-home-sync-2026-10-07.md) và [luồng Home](home.md).
+# 🦌 Deery Vocab
 
-Ứng dụng học từ vựng đa nền tảng viết bằng Flutter. Tên package/repository hiện
-vẫn là `capy_vocab`/`CapyVocabApp`; tên hiển thị trong ứng dụng là **Deery
-Vocab**.
+**Take a photo, learn the words in it.**
+A vocabulary app built with Flutter and Supabase. The web version is live; the phone version comes from the same code and is not in the stores yet.
 
-## Tài liệu
+[**Live app → deeryvocab.com**](https://deeryvocab.com)
 
-- [Trạng thái dự án](PROJECT_STATUS.md)
-- [Kiến trúc hệ thống](docs/architecture.md)
-- [Design system](docs/design-system.md)
-- [AI Scan handoff](docs/scan-feature.md)
-- [Đồng bộ GitHub và Vilao ngày 12/09/2026](docs/github-vilao-sync.md)
-- [Database, Library và cloud sync](db_status.md)
-- [Quy tắc cho coding agent](AGENTS.md)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Deno](https://img.shields.io/badge/Edge_Functions-Deno-000000?logo=deno&logoColor=white)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflare&logoColor=white)
 
-Code và test hiện tại là nguồn sự thật cuối cùng khi tài liệu chưa kịp cập nhật.
+<img src="docs/images/scan.png" width="23%" alt="A photo of a bowl of pho with a word label on each ingredient"> <img src="docs/images/my-words.png" width="23%" alt="List of saved words with pronunciation and meaning"> <img src="docs/images/home-games.png" width="23%" alt="Home screen with flashcards and word games"> <img src="docs/images/friends.png" width="23%" alt="Leaderboard and friends list">
 
-## Yêu cầu
+</div>
 
-- Flutter SDK tương thích với `pubspec.yaml`.
-- Android Studio/Android SDK để chạy Android.
-- Chrome để chạy Flutter Web.
-- Xcode trên macOS để build hoặc chạy iOS.
-- Supabase CLI qua dependency npm của dự án khi làm việc với backend local.
+## What it does
 
-## Cài đặt
+- **AI Scan.** A photo becomes labelled words with pronunciation, plural and meaning. The learner can ask for one topic, such as food or fruit.
+- **My words.** Every scanned word is kept, searchable and grouped by topic, with audio.
+- **Practice.** Flashcards, daily lessons on a learning map, and word games.
+- **Live arena.** Two friends answer the same questions at the same time.
+- **Friends, classes and chat.** Shared groups, translated and corrected messages, leaderboards.
+- **Motivation.** Streaks, daily quests, coins, and a pet to dress up.
 
-```powershell
+## How it is built
+
+```mermaid
+flowchart LR
+  A[Flutter app<br/>web · Android · iOS] -->|static files| B[Cloudflare]
+  A <-->|REST + Realtime| C[(Supabase<br/>PostgreSQL)]
+  A -->|photo| D[Edge Functions<br/>Deno]
+  D --> E[Vision model]
+  D --> C
+  A <--> F[(Local SQLite)]
+```
+
+| Area | Choice |
+|---|---|
+| App | Flutter, Riverpod, GoRouter |
+| Backend | PostgreSQL with row level security, RPC functions, scheduled jobs |
+| AI | Server-side vision calls with a daily limit per person and a backup model |
+| Offline | Local SQLite copy of the library, synced when online |
+| Web releases | Open pages move to a new version by themselves, without interrupting a lesson |
+
+## In numbers
+
+| | |
+|---|---|
+| Dart code in `lib/` | about 135,000 lines |
+| Automated Flutter tests | 1,545 passing (26 Dec 2026) |
+| Database migrations | 113 |
+| Interface languages | Vietnamese, English |
+
+## Run it
+
+```bash
 flutter pub get
-```
-
-Chỉ cần cài npm dependency khi sử dụng Supabase CLI trong repository:
-
-```powershell
-npm ci
-```
-
-Flutter nạp cấu hình Supabase public từ `assets/config/client.config`. Chỉ đặt
-`SUPABASE_URL` và public/publishable key trong file này. Không đưa Gemini API
-key, service-role key hoặc secret khác vào Flutter assets.
-
-## Chạy ứng dụng
-
-```powershell
-# Android emulator đã được tạo trên máy phát triển
-flutter emulators --launch Capy_Pixel_API_35
-flutter devices
-flutter run -d emulator-5554 --no-dds
-
-# Web mặc định/Production
 flutter run -d chrome --web-port=3000
-
-# Web Staging có Bạn bè + Chat mặc định; tự lấy public key vào file tạm và
-# cleanup khi dừng
-powershell -ExecutionPolicy Bypass -File tool/run_staging_device_smoke.ps1 `
-  -Target web-device -WebPort 3000
 ```
 
-Trên máy mới, chạy một lần trước lệnh Staging:
+Tests: `flutter analyze` and `flutter test`. Setup for the backend, sign-in and releases is in the [development guide](docs/development.md) (Vietnamese).
 
-```powershell
-npm ci
-flutter pub get
-npx supabase login
-npx supabase link --project-ref nxteaznowkfennxpqjmt
-```
+More: [architecture](docs/architecture.md) · [design system](docs/design-system.md) · [scan feature](docs/scan-feature.md) · [database log](db_status.md)
 
-Friends và Chat mặc định bật trong source nhưng vẫn fail-closed ngoài exact
-Staging `nxteaznowkfennxpqjmt`; việc đổi cờ không cho phép client bỏ qua kiểm tra
-phiên, quan hệ bạn bè hoặc hồ sơ ngôn ngữ phía máy chủ.
+## Team
 
-Nếu ID emulator khác `emulator-5554`, dùng ID do `flutter devices` trả về. Cờ
-`--no-dds` là workaround cho Dart Development Service trên môi trường Windows
-hiện tại; có thể bỏ cờ này nếu DDS hoạt động bình thường trên máy khác.
+Built by [hainam1](https://github.com/hainam1) (Đào Hải Nam) and [emtonny](https://github.com/emtonny), with AI coding assistants. The full commit history of both is kept in this repository.
 
-Không dùng lệnh Web mặc định để thử tài khoản Staging: khi thiếu `dart-define`,
-ứng dụng cố ý fallback về project trong `assets/config/client.config` (Production).
-
-Nếu ID emulator không phải `emulator-5554`, dùng ID Android do
-`flutter devices` trả về. Cờ `--no-dds` tránh lỗi Dart Development Service
-trên môi trường Windows hiện tại và vẫn hỗ trợ quy trình debug/hot reload cơ
-bản. Cấu hình public của Supabase được nạp từ
-`assets/config/client.config`; không đưa khóa API bí mật vào Flutter assets.
-
-## Kiểm tra
-
-```powershell
-flutter analyze
-flutter test
-```
-
-Các test TypeScript của Supabase Edge Function cần Deno:
-
-```powershell
-deno test --config supabase/functions/gemini-vision-scan/deno.json --node-modules-dir=auto --allow-env supabase/functions/gemini-vision-scan
-```
-
-AI Scan mặc định gọi Vilao qua Edge Function. Server tiếp tục dùng
-`GEMINI_API_KEY` cho Vilao consumer key, `GEMINI_BASE_URL` (mặc định
-`https://api.vilao.ai/v1`), `GEMINI_MODEL` (mặc định `gem/gemini-3.6-flash`) và
-`GEMINI_FALLBACK_MODEL` (dự phòng, mặc định `gemini-3.5-flash-lite`).
-Các biến này chỉ thuộc server; xem [báo cáo đồng bộ](docs/github-vilao-sync.md)
-để biết thứ tự ưu tiên cấu hình và trạng thái deploy.
-
-## Cấu hình Supabase Auth
-
-Thêm các redirect URL mobile sau vào allowlist:
-
-- `capyvocab://login-callback/`
-- `capyvocab://reset-password/`
-
-Với Web, thêm chính xác origin triển khai và trang reset tương ứng, ví dụ:
-
-- `https://<domain>`
-- `https://<domain>/reset-password`
-
-Bật **Confirm email** và đặt minimum password length là `6`. Email xác nhận và
-khôi phục phải giữ `{{ .ConfirmationURL }}` để Supabase hoàn tất PKCE rồi quay
-lại đúng callback. Luồng PKCE yêu cầu người dùng mở liên kết trên cùng thiết
-bị/trình duyệt đã gửi yêu cầu.
-
-Mẫu email nguồn:
-
-- `supabase/templates/confirmation.html`
-- `supabase/templates/recovery.html`
-
-Production nên dùng custom SMTP với sender name `Deery Vocab`; SMTP mặc định
-của Supabase chỉ phù hợp thử nghiệm. Thông báo quên mật khẩu phải giữ nội dung
-trung tính để không tiết lộ email nào đã đăng ký.
-
-Checklist thủ công cho Auth:
-
-1. Đăng ký và mở email xác nhận.
-2. Đăng nhập và hoàn thành onboarding.
-3. Gửi email quên mật khẩu.
-4. Mở callback và đặt mật khẩu mới.
-5. Xác nhận phiên recovery đã đăng xuất.
-6. Đăng nhập bằng mật khẩu mới và xác nhận mật khẩu cũ không còn dùng được.
-
-## Backend
-
-Mọi thay đổi database mới phải nằm trong `supabase/migrations/`. File
-`supabase/schema/supabase_schema_final_secure.sql` là snapshot thiết kế, không
-thay thế migration. Gemini API key chỉ được cấu hình ở Supabase Edge Function.
+<sub>Food photo in the first screenshot: "Bowl of Meatball pho" by SerraKnightz, <a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>, via Wikimedia Commons. Names in the screenshots are demo accounts.</sub>
