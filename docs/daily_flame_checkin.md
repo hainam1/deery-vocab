@@ -43,3 +43,22 @@ reconcile `streak_activity_days` and the two private streak functions with this
 migration: the older lesson migration definitions do not include manual dates.
 
 Daily task actions retain their existing capture, lesson, and replay behavior.
+
+## Button state — 2026-12-25
+
+The button is grey, disabled and reads “Đã thắp hôm nay” while today is already
+in the streak, and green again the next day (`flameLitTodayProvider`).
+
+- Source: the newest rows of `manual_streak_days` and `lesson_streak_days`, the
+  two owner-readable tables behind `private.streak_activity_days`. An on-time
+  lesson and a flame lit on another device count too. No migration was needed.
+- “Today” is `mission_date` of the current daily mission, which the server
+  computes from `user_settings.time_zone`; the mission also says when that day
+  ends. Without a mission the date in `Asia/Ho_Chi_Minh` is used, the fallback
+  of `light_streak_flame()`. The device's time zone plays no part, but its clock
+  decides which instant it is.
+- It is checked again at the account's midnight, at least every ten minutes, on
+  app resume, when the profile row changes and when the connection returns.
+- The last three days are kept per account on the device, so the button does not
+  flash green on start and stays right offline. When nothing is known it stays
+  green; a second tap is harmless because the server counts a day once.

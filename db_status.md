@@ -1,5 +1,101 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-26 scans for a topic, words by topic: **SCAN FUNCTION (VERSION 48) AND WEB ON PRODUCTION 2026-12-26; PHONE APPS NOT YET**.
+>
+> No migration. The function `gemini-vision-scan` was deployed first, then the web version `a6471632`. The phone apps get the topic buttons and the topic filter in My words with their next release. Details are in the 2026-12-26 change-log entry with the same name.
+
+> Dated change log — 2026-12-26 friends see who is online: **APPLIED ON PRODUCTION 2026-12-26; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> One new migration, `20261228110000`, after `20261228100000`. It must be applied before the web version that uses it. Details are in the 2026-12-26 change-log entry with the same name.
+
+> Dated change log — 2026-12-25 friends play at the same time: **APPLIED ON PRODUCTION 2026-12-26; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> One new migration, `20261228100000`, after `20261227100000`. It also closes every match that is still open. Release it together with its web version: an older open tab cannot play a friend match on the new server until it is reloaded. Details are in the 2026-12-25 change-log entry with the same name.
+
+> Dated change log — 2026-12-25 one class for homework, chat and the race: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> Migration `20261227100000` after a new restore point (`CapyVocabApp-backup-20261224/before-shared-class`), then the web version `7d441572`. Details are in the 2026-12-25 change-log entry with the same name.
+
+> Dated change log — 2026-12-25 who is using the app: **APPLIED ON PRODUCTION 2026-12-25**.
+>
+> One migration, `20261226160000`, after `20261226150000`. Details are in the 2026-12-25 change-log entry with the same name.
+
+> Dated change log — 2026-12-25 photo homework: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> Migration `20261226150000`, applied together with `20261226120000` to `20261226140000` after a new restore point (`CapyVocabApp-backup-20261224/before-homework`), then the web. Details are in the 2026-12-25 change-log entry with the same name.
+
+> Dated change log — 2026-12-25 everyday words for photos: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> Migrations `20261226130000` and `20261226140000`, after `20261226120000`. They need no new app version. Details are in the 2026-12-25 change-log entry with the same name.
+
+> Dated change log — 2026-12-25 words a class gets wrong, reviews: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> One new migration, `20261226120000`, after `20261226110000`. It must be applied before the web version that uses it. Details are in the 2026-12-25 change-log entry with the same name.
+
+> Dated change log — 2026-12-25 messages to everyone, everyone can lead a group: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> Migrations `20261226100000` and `20261226110000`, applied after a new restore point (`CapyVocabApp-backup-20261224/before-announcements`), then the web. Details are in the 2026-12-25 change-log entry with the same name.
+
+> Dated change log — 2026-12-25 arena leaving and "Đúng hay Sai", spoken words ahead, flashcards, lessons without the matching game, plurals: **APPLIED ON PRODUCTION 2026-12-25; FUNCTIONS AND WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> Migrations `20261225150000`, `20261225170000`, `20261225180000`, `20261225190000`, `20261225200000`, `20261225210000`, `20261225220000`. Applied after a new restore point (`CapyVocabApp-backup-20261224/before-plurals`), then the secret `GOOGLE_TTS_KEY`, the functions `word-audio` and `gemini-vision-scan`, then the web. Details are in the first eight 2026-12-25 change-log entries.
+
+> Dated change log — 2026-12-25 language profiles for older accounts: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED**.
+>
+> Migration `20261225140000`. No table changes. Details are in the first 2026-12-25 change-log entry.
+
+> Dated change log — 2026-12-25 fifty photos a day for Deery Pro, three arena readings: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED**.
+>
+> Migrations `20261225120000` and `20261225130000`. No table changes. Details are in the first 2026-12-25 change-log entry.
+
+> Dated change log — 2026-12-25 chat delivery and read positions: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED**.
+>
+> Migration `20261225110000`. Details are in the first 2026-12-25 change-log entry.
+
+> Dated change log — 2026-12-25 spoken words: **MIGRATION AND WEB ON PRODUCTION 2026-12-25; FUNCTION AND RECORDINGS WAIT FOR THE GOOGLE KEY**.
+>
+> One new migration, `20261225100000`, and one new edge function, `word-audio`. The migration is applied; the function waits for a Google Cloud key. Details are in the first 2026-12-25 change-log entry.
+
+> Dated change log — 2026-12-24 late night, arena in 11 languages and four levels: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED**.
+>
+> Two new migrations, `20261224320000` and `20261224330000`, after `20261224310000`. Details are in the first 2026-12-24 change-log entry.
+
+> Dated change log — 2026-12-24 late night, find friends by name: **APPLIED ON PRODUCTION 2026-12-25; WEB PUBLISHED**.
+>
+> One new migration, `20261224310000`. Production is at `20261224330000` since 2026-12-25. Details are in the first 2026-12-24 change-log entry.
+
+> Dated change log — 2026-12-24 night, deeryvocab.com live: **ALL MIGRATIONS APPLIED ON PRODUCTION; FUNCTIONS DEPLOYED; WEB PUBLISHED**.
+>
+> Production holds 87 versions, up to `20261224300000`. Details are in the 2026-12-24 change-log entry about Production.
+
+> Dated change log — 2026-12-24 preparing deeryvocab.com: **59-FILE REHEARSAL PASSED LOCALLY; PRODUCTION DATABASE UNCHANGED; SCAN FUNCTION DEPLOYED**.
+>
+> All 59 pending migrations were applied in chronological order to a local copy of the 23-version Production baseline with hosted default privileges. `20261224250000` refers to the Chat tables, so the older "core wave first" order no longer works. Details are in the first 2026-12-24 change-log entry.
+
+> Dated change log — 2026-12-24 social features and pet avatars: **IMPLEMENTED / LOCAL POSTGRES + WEB VERIFIED; STAGING AND PRODUCTION PENDING**.
+>
+> Six new migrations, `20261224180000` to `20261224230000`. `20261224240000` (journey avatars and coin balance) follows them, followed by `20261224250000` (social hardening), so the proposed core wave is now 33 files and has not been rehearsed as a whole. No remote project was contacted. Details are in the first 2026-12-24 change-log entries.
+
+> Dated change log — 2026-12-24 trend shop items: **IMPLEMENTED / LOCAL POSTGRES + WEB VERIFIED; STAGING AND PRODUCTION PENDING**.
+>
+> One new data-only migration, `20261224170000`. The core wave is now 25 files and has not been rehearsed as a whole. No remote project was contacted. Details are in the first 2026-12-24 change-log entry.
+
+> Dated change log — 2026-12-24 photo sync, learning languages, Facebook without email, smaller photos: **IMPLEMENTED / LOCAL POSTGRES + WEB + ANDROID EMULATOR VERIFIED; STAGING AND PRODUCTION PENDING**.
+>
+> Three new migrations: `20261224140000`, `20261224150000`, `20261224160000`. The core wave is now 24 files and has not been rehearsed as a whole. `gemini-vision-scan` must be deployed before an app that sends WebP or asks for another language. Details are in the first two 2026-12-24 change-log entries.
+
+> Dated change log — 2026-12-24 arena games and social profiles: **IMPLEMENTED / LOCAL POSTGRES + WEB VERIFIED; STAGING AND PRODUCTION PENDING**.
+>
+> Two new migrations, `20261224120000` and `20261224130000`. The core wave is now 21 files. The configured project was asked only for its public Auth settings; nothing was written there. Details are in the 2026-12-24 change-log entries.
+
+> Dated change log — 2026-12-24 learning map themes: **IMPLEMENTED / LOCAL POSTGRES + WEB VERIFIED; STAGING AND PRODUCTION PENDING**.
+>
+> One new migration, `20261224110000`. The core wave is now 19 files. No remote project was contacted. Details are in the 2026-12-24 change-log entry.
+
+> Dated change log — 2026-12-24 quests and shop expansion: **IMPLEMENTED / LOCAL POSTGRES VERIFIED; STAGING AND PRODUCTION PENDING**.
+>
+> One new migration, `20261224100000`. The core wave is now 18 files. No remote project was contacted. Details are in the 2026-12-24 change-log entry.
+
 > Dated change log — 2026-12-23 coins, shop, Solo Arena, notifications: **IMPLEMENTED / LOCAL POSTGRES + WEB VERIFIED; STAGING AND PRODUCTION PENDING**.
 >
 > Later on 2026-12-23: Production was compared read-only and matches the 23-version baseline; `20261223130000` and `20261223140000` tighten client privileges. Not deployed.
@@ -1029,7 +1125,7 @@ file, Library repository, sync, consent, retention hoặc ML dataset phải:
 | Gemini Edge scan | IMPLEMENTED/STAGING + ANDROID LIVE VERIFIED | `gemini-vision-scan` v1 ACTIVE trên linked Staging, Gemini secret tồn tại, unauthenticated request trả `401`; authenticated fixture smoke và ảnh thật từ Android đều gọi `gemini-3.5-flash-lite` thành công. Lượt device mới nhất render 5 detection |
 | Supabase cloud contract | IMPLEMENTED/STAGING + PRODUCTION VERIFIED | M3A/M4.5, private bucket, normalized schema/change feed và owner RLS pass cả Staging lẫn Production; Production history 21/21/up-to-date |
 | Supabase upload | IMPLEMENTED/STAGING + ANDROID + PRODUCTION FIXTURE E2E VERIFIED | Android Staging scan và Production isolated fixture đều upload private + normalized evidence/raw JSON thành công. Build thường vẫn không upload vì rollout flag mặc định tắt |
-| Cloud restore/download | IMPLEMENTED/ANDROID E2E VERIFIED | Android synced Photo Note bị tạm thiếu local JPEG chỉ hiện CTA ở detail; 0 download trước tap. Explicit tap tải private media, tạo lại đúng 116,892 byte/SHA-256, bỏ CTA và offline cold restart vẫn mở ảnh + 4 từ. Cloud-only metadata nay có thể xuất hiện trên máy mới nhưng JPEG vẫn chỉ tải sau explicit tap |
+| Cloud restore/download | IMPLEMENTED/ANDROID E2E VERIFIED | Android synced Photo Note bị tạm thiếu local JPEG chỉ hiện CTA ở detail; 0 download trước tap. Explicit tap tải private media, tạo lại đúng 116,892 byte/SHA-256, bỏ CTA và offline cold restart vẫn mở ảnh + 4 từ. Từ 24/12/2026 ảnh cloud-only tự tải khi được hiển thị |
 | Cloud metadata pull | IMPLEMENTED/STAGING + ANDROID + PRODUCTION FIXTURE VERIFIED | Auth + consent + build-flag gated; owner cursor/atomic merge và no-auto-media-download pass. Production fixture pull sang SQLite thứ hai + delete feed pass |
 | Remote staging workflow | C1/C2 STAGING BACKEND VERIFIED | Repo link Staging; history 23/23, post-C2 dry-run up to date. C2 backup/apply/REST + Realtime/cleanup pass 2026-09-15. Demo giữ nguyên; không gọi Production |
 | Production rollout safety | GATE 0–3 VERIFIED | DPAPI backup, fingerprint, history repair, exact two-migration apply, full worker E2E, two-user RLS/Storage và cleanup pass. Repo không relink; client rollout bật sync chưa thực hiện |
@@ -1140,8 +1236,8 @@ không xóa Library aggregate nhưng fail-close training lineage liên quan.
 
 M3A cloud schema/private Storage đã có trên cả Staging và Production; M3B
 worker và M3C runtime coordinator đã có trên native. Runtime chỉ được tạo khi
-build với `--dart-define=LIBRARY_SYNC_ENABLED=true`; mặc định cờ là `false` để
-rollout vẫn fail-closed. Worker/gateway đã pass E2E trên Staging và bằng fixture
+cờ build `LIBRARY_SYNC_ENABLED` bật; từ 24/12/2026 mặc định là `true` trên mọi nền
+tảng, và ảnh chỉ được gửi lên sau khi người dùng đồng ý. Worker/gateway đã pass E2E trên Staging và bằng fixture
 cô lập trên Production. Android app đã pass
 install/startup, background/resume lifecycle và authenticated consent-to-upload
 E2E trên chính device:
@@ -1178,7 +1274,7 @@ bucket private và inventory complete.
 | D1 | Giữ họ `sqflite`: native + FFI + Web WASM/IndexedDB | APPROVED — 2026-09-02 |
 | D2 | Giữ display/model-input khi note active; original chỉ opt-in/quota | APPROVED — 2026-09-03 |
 | D3 | Cloud backup OFF mặc định; private; hỏi trước khi purge | APPROVED — 2026-09-03 |
-| D4 | Web có local persistence cho Library; chưa bật cloud sync/restore hoặc on-device training trên Web | APPROVED — 2026-09-12 |
+| D4 | Web có local persistence cho Library; chưa bật on-device training trên Web | APPROVED — 2026-09-12; phần cloud sync/restore được thay ngày 2026-12-24 theo yêu cầu đồng bộ ảnh của chủ dự án |
 | D5 | Model cá nhân đầu tiên | PENDING |
 | D6 | Loại nhãn đủ điều kiện training | PENDING |
 | D7 | UX/save/navigation sau scan | PENDING |
@@ -2040,7 +2136,559 @@ Sau Production Gate 3:
 - `docs/data/m4_cloud_metadata_pull.md`
 - `PROJECT_STATUS.md`
 
+## Which SQL tests may run on a shared database
+
+`supabase/tests` holds two kinds of file. Mixing them up damages a database.
+
+- **Safe on the local development database:** a file that has its own `BEGIN;`
+  and `ROLLBACK;`. Wrap `client_privileges_security.sql` in
+  `BEGIN READ ONLY; … ROLLBACK;`, because it only reads and has neither.
+- **Disposable database only:** every other file, including all `*_bootstrap`,
+  `*_pre_migration`, `*_concurren*`, `account_contacts_*`, `chat_translation_*`
+  and `home_h*` files without a `ROLLBACK;`. They create accounts, helper
+  functions, policies and grants, and some change rows of every account.
+- Run the files one after another. In parallel, two of them can deadlock.
+
+Check before running: `grep -LiE '^\s*rollback;' supabase/tests/*.sql` lists the
+files that must not touch a shared database.
+
 ## Change log
+
+### 2026-12-26 scans for a topic, words by topic (no migration)
+
+Status: the function `gemini-vision-scan` was deployed on Production on 2026-12-26 as version 48, then the web version `a6471632`; the phone apps are not released. The web build was tried in a browser with the local database, a demo account and a stand-in scan: the chosen topic was sent and the album filter showed the right words. Version 47 was saved first in `CapyVocabApp-backup-20261224/gemini-vision-scan-v47`; to roll back, run `supabase functions deploy gemini-vision-scan --project-ref vmxonxqxrlkssdzsucrg --use-api --no-verify-jwt` in that folder (it has no `config.toml`, so the last flag is needed). It differed from the source only in the topic changes. After the deploy, calls without a session or with a forged token get 401. A signed-in scan on Production was not tested. Before the deploy the function was run on a computer with the real model and 11 public photos (27 scans, all answered); sign-in and database were stand-ins, so nothing was written to a project. Staging `nxteaznowkfennxpqjmt` was not reachable with the connected Supabase account.
+
+- Not a schema change, in SQLite or Supabase. Each word in the answer of a scan can now have a `topic`, one of the 15 of photo homework. The app keeps and syncs that answer as it came, in `scan_runs.raw_response_json`, so the topic travels with it. `vocab_detections` stays as it is.
+- `LibraryRepository.getScannedTopics` reads the topics from there. Photos from before have none; their words are sorted on the device by the word lists of photo homework (`lib/features/my_words/topic_words.dart`, made from the migrations by `tool/photo_words/dart_topics.py`). After a migration that changes these lists, add it to that script and run it again.
+- The request can have `scan_topic`. It is checked against a fixed list and an unknown one is ignored. The answer repeats it, so stored evidence tells for what a photo was scanned.
+- An older app sends no topic and gets the automatic scan. A newer app with the older function scans as before: the choice then has no effect.
+- Scanning the same photo again is a new scan with its own request ID, file and Photo Note, and uses one more scan of the day. The first Photo Note stays.
+- `scan_runs.prompt_version` is still the fixed text of the app and does not show the new prompt.
+
+### 2026-12-26 friends see who is online
+
+Status: applied on Production on 2026-12-26 after a new restore point (`CapyVocabApp-backup-20261224/before-friends-presence`), then the web version `9197c999`. Afterwards: 20 accounts, 12 friend rows and 32,777 coins as before; the function is closed to `anon`.
+
+- `20261228110000_show_friends_who_is_here.sql`: `public.get_friends_presence()` for signed-in people. It answers with the friends whom both sides accepted and who have the app open: `online`, or `idle` after five minutes without a touch. No times, platforms or versions; those stay with the admin pages. No table changes.
+- It reads `private.app_visits`, so an app version that does not report presence shows as offline.
+- `web/privacy.html` now says that accepted friends can see this.
+- Device storage: `home_map_open_v1` (short or whole learning map) is used again. No change to the Library, media or sync.
+- Checks: `supabase/tests/friends_presence_security.sql` (12), all Flutter tests, two demo accounts in a browser on the local database.
+- Rollback: `DROP FUNCTION public.get_friends_presence();`. The web then shows no dots.
+
+### 2026-12-25 friends play at the same time
+
+Status: applied on Production on 2026-12-26 after a new restore point (`CapyVocabApp-backup-20261224/before-live-arena`), then the web version `7e8a0b53`. The 6 open matches were closed.
+
+- Reported: a match that was played to the end stayed open, so no new one could start. Each player answered alone within 24 hours, and a match stayed `in_progress` for as long as the other did not come. Production, read only on 2026-12-25: six open matches, all without a stake (one friend match with one finished player, five abandoned practice matches).
+- `20261228100000_play_friend_matches_live.sql`: both friends see the same question on the same clock. An invitation lives three minutes, and a player has one waiting room at a time. After accepting, both must be there within a minute, else the match is cancelled (`no_show`) and stakes go back. A round closes when both have answered or the time is up; the last one closes the match. Thirty seconds without a sign of life counts as leaving (`left`): the other one wins, or nobody during question one. Practice closes after ten idle minutes.
+- `solo_arena_matches`: new columns `live_version` (raised by each answer, round and feeling, so Realtime tells both), `host_emote`, `host_emotes`, `guest_emote`, `guest_emotes`; `end_reason` also allows `left`, `no_show` and `closed`. New private tables `arena_rounds` (start of each question) and `arena_presence` (when a player last asked), both RLS on and without client grants; new index `idx_arena_open`.
+- New RPCs for signed-in people: `get_arena_live`, `get_arena_invites`, `leave_arena_match`, `send_arena_emote` (eight fixed feelings, up to ten minutes after the match, 30 for each player). `next_arena_question` raises `update_required` for friend matches; practice is unchanged. `create_arena_match` adds `friend_busy`, and `match_already_open` says `your_turn` or `invite_received` with the match id.
+- `arena-sweep` runs every minute (pg_cron) and closes what nobody looks at. Invitations and match starts no longer make a notification; the old ones are deleted.
+- On apply it closes all open matches: a friend match with exactly one finished player goes to that player (`forfeit`), every other one is cancelled (`closed`) and stakes go back.
+- Tests on the local database: `arena_live_security.sql` 52 (new, replaces `arena_leave_security.sql`), `economy_arena_security.sql` 76, `arena_games_security.sql` 41, `arena_languages_security.sql` 72, `arena_truefalse_security.sql` 39, `economy_concurrency.sh` 8.
+- Device storage: nothing new. The preference `home_map_open_v1` is no longer read or written, because Home always shows the whole map again. No change to the Library, media or sync.
+- Rollback: the two private tables and the new columns hold no history that other parts need, but the previous functions have to be put back from the migrations before. Closed matches stay closed.
+
+### 2026-12-25 one class for homework, chat and the race
+
+- `20261227100000`: the race between classes ("Đại chiến lớp") no longer has classes of its own. `private.class_teams.group_id` points at a study class (`public.learning_groups`), `private.class_teams.code` is gone and the invite code of the study class is the only one. Teams that exist become study classes with the same people; their weeks and results stay. An eight-letter code keeps working, an older one of six letters is replaced.
+- Two triggers keep both in step: `sync_class_team_member` (joining, leaving, removal) and `sync_class_team` (new title, archive, reopening). A person still races for one class only.
+- New: `enter_class_battle(group, school)` (the owner sends a class into the race, a member picks the class to race for) and `withdraw_class_battle(group)` (owner only; the row stays so reports cannot be wiped). `create_class_team` makes a study class; `join_class_team` sends a request that the owner approves instead of joining at once; `leave_class_team` leaves the race, not the study class.
+- `get_class_battle` also returns `classes` and `waiting_for`; older apps ignore both.
+- Deleting an account works again for everybody who ever joined or owned a class: five foreign keys of the class tables to `public.users` were `RESTRICT` and are `CASCADE` now. `private.hand_over_classes` is dropped: a class ends with the account of its owner, as study classes always did.
+- Tests: `class_battle_security.sql` (55 checks), `social_hardening_security.sql`.
+- Production, 2026-12-25 with approval: restore point, then the migration (110 to 111 versions). 20 accounts as before; the one race class became a study class with its member; no class function is open to `anon`.
+- Device storage: one preference, `home_map_open_v1` (short or whole learning map); no longer used since the entry above. No change to the Library, media or sync.
+
+### 2026-12-25 list of all own words (no migration)
+
+- Device database: `LibraryRepository.getPhotoWords` also reads meaning, reading, kind of word and the latest corrections of these. It is still one read-only query; schema, stored data and sync are unchanged.
+- Practice with own words stores nothing, on the device or the server. Details: `docs/my_words.md`.
+
+### 2026-12-25 gifts to claim and class basics (on Production since 2026-12-25)
+
+- `20261226170000`: a gift from an admin is no longer paid at once. `public.admin_give_reward` makes a code for one person (`private.gift_codes.for_user`, one use, 90 days) and the notification carries it. `public.redeem_gift_code` pays when that person takes it; `public.get_my_gifts` tells the notification page the amount and state. Gifts given before stay as they were.
+- Class invites: `public.learning_group_invites.code` keeps the eight-letter code so that the teacher can read it again (`create_learning_group_invite`, `get_learning_group_invite`; no client access to the table). Codes older apps make have 64 letters, keep working and stay a hash only.
+- New: `restore_learning_group`, `delete_learning_group_announcement`; `leave_learning_group` also takes back a request that waits. The audit keeps the action names older apps know; `reason_code` says `restored`, `deleted` or `request_cancelled`.
+- Notifications of type `class` for: a request to join, its answer, a removal, a class announcement, new words to learn, archive and reopening. Deleting an announcement deletes its notifications.
+- Device cache: nothing new is stored; the invite code is never cached.
+- Checks: `supabase/tests/class_basics_security.sql` (36), `admin_console_security.sql` (65), `gift_codes_security.sql` (20). After the release: 20 accounts, 32,777 coins, 24 messages, as before.
+
+### 2026-12-25 who is using the app
+
+Status: on Production since 2026-12-25.
+
+- `20261226160000`: table `private.app_visits` (one row per run of the app: platform, version, start, last word, last touch, leaving; RLS on, no client access), `public.report_presence` for signed-in people about themselves, `public.admin_online` for admins, and `here` plus a better `last_seen` in `public.admin_users`.
+- The app says "here" every 30 seconds while it is on the screen, and "left" at once when it is hidden, closed or signed out. After 75 seconds of silence (crash, no network) a person counts as gone since the last word. Five minutes without a touch is shown as not touched.
+- Retention: at most 20 visits per person; visits older than two days go at the person's next visit, so the latest one stays until then. `web/privacy.html` says so.
+- An app version without this shows only when it was opened.
+- Checks: `supabase/tests/app_presence_security.sql` (24), `admin_console_security.sql` (56).
+
+### 2026-12-25 — Photo homework (on Production since 2026-12-25)
+
+- `20261226150000`: a teacher gives a topic, a number of words (1 to 50) and a deadline (60 days at most, five open ones per class). Students send photos in the class chat; the words in them are counted. It is a row of `private.learning_group_system_tasks` with the new columns `photo_topic` and `reminded_at`.
+- Nothing new leaves the device: the words are the `attachment_labels` a chat photo already carries. Class chats could hold album photos before; only the button was missing in the app.
+- What counts: photos sent between giving and the deadline (or closing), still visible in the chat, from active students. The same thing in two photos or under two names is one word. Photos of older app versions count too.
+- New tables, RLS on, no API role can read them: `private.photo_topic_words` (15 topics, words by meaning, so they count in eleven languages), `private.photo_topic_names` (502 things without a fitting card, by English name or Vietnamese meaning, used only here), `private.photo_homework_marks` (words the teacher counted or left out).
+- New functions: `create_learning_group_photo_task`, `get_learning_group_photo_task` (the teacher gets every student, a student only the own row), `mark_learning_group_photo_word`, `remind_learning_group_photo_task` (once an hour, only who is short). `list_learning_group_system_tasks` was dropped and made again with the column `photo_topic`; older apps ignore it. Index on the photo messages of a chat.
+- Deadlines: `set_learning_group_task_deadline` moves the deadline of homework of any kind that is not closed; one that is over opens again and photos sent in between count. The class is told. New columns `due_reminded_at`, `result_told_at`. New cron job `photo-homework-deadlines`, every ten minutes: who is short is reminded a day before the deadline, the teacher gets the result after it, each once per deadline. Times in these messages are Vietnam time.
+- Verified: `photo_homework_security.sql` 56 checks and five related suites; the whole file replayed in a transaction gives the same functions and names; Flutter tests; browser run on the local stack with a stand-in for the photo reader (teacher gives homework, a student sends a photo, table, a word counted by hand, reminder). A class of 40 with 4,000 words takes 1.1 to 1.5 s for the teacher and 0.05 s for a student.
+- Not verified: a real photo read by the paid model in this flow, phones.
+
+### 2026-12-25 — Everyday words for photos (on Production since 2026-12-25)
+
+- `20261226130000`: `private.arena_concepts.in_games` (default true). `private.arena_bank` deals only words with it, so matches and dictionary rounds keep the 2,468 words they had. New table `private.word_aliases` (language, key, concept), RLS on, no API role can read it. Index on the plural of `private.arena_terms`.
+- `get_word_examples` keeps its signature and answer. It now looks in this order: another name ("refrigerator" for fridge), the word itself, its plural ("shoes"). Another name comes without plural and sentences, because those show the other word. "phone" is now the thing; before it was the verb.
+- `20261226140000`, made by `tool/photo_words`: 97 words (ids from 5001, `in_games` false) with 1,027 terms in eleven languages, 49 English names and 1,237 examples from Tatoeba.
+- Verified: `photo_words_security.sql` 16 checks (among them: every word that had a card has the same card), and the suites for flashcards, plurals, arena languages, games, leaving, true or false, economy, word audio, class words and client privileges. 420 of 430 everyday English words now lead to a card, before it was 289.
+- Not verified: the translations were compared with Wiktionary and the sentences were read once, not by native speakers. No browser run; the app code did not change.
+
+### 2026-12-25 — Words a class gets wrong, reviews (on Production since 2026-12-25)
+
+- `20261226120000`: `private.learning_group_vocabulary_progress.last_wrong_at`, taken from the `attempts` a finished lesson already sends. No new data leaves the device. The row goes away when the student stops sharing or leaves, as before.
+- `list_learning_group_hard_words` answers only the owner of the group, with numbers and no names: at least three students share, and at least two of them were wrong in the last 30 days. Ten words at most. The consent text in the app says so.
+- A review is a row of `private.learning_group_system_tasks` with `review_language` and `review_words` (one to ten words of the word bank, five open reviews per group). `private.learning_group_review_done` keeps who finished; RLS on, no API role can read it. New functions `create_learning_group_review`, `get_learning_group_review`, `finish_learning_group_review`; each student gets one notification line per group. `list_learning_group_system_tasks` was dropped and made again with the column `review_words`; older apps ignore it.
+- The overview by student counts a finished review only for students who share. The class total counts everybody, without names.
+- Verified: `class_hard_words_security.sql` 33 checks, six related suites, browser run on the local stack (teacher gives a review, a student is told, finishes it, the class counts it).
+- Words that are not in the word bank have no card and cannot be given. The entry above adds the most common missing ones.
+
+### 2026-12-25 — Messages to everyone, everyone can lead a group (on Production since 2026-12-25)
+
+- `20261226100000`: `private.is_verified_teacher` is now true for every account that is not `suspended`, so whoever makes a learning group is its teacher. No table changes. A trigger on `public.learning_groups` stops at 20 open groups per owner (`too_many_groups`, 54000).
+- `20261226110000`: `private.app_announcements` and `private.app_announcement_closes`, RLS on, no API role can read them. People use `get_app_announcements()` and `close_app_announcement(id)`; admins use `admin_announcements`, `admin_create_announcement`, `admin_set_announcement`. A message may make one gift code in `private.gift_codes`, without a limit on people and ending with the message; stopping the message stops the code.
+- Nothing is stored on the device. Verified: `app_announcements_security.sql` 22 checks, `admin_console_security.sql`, `gift_codes_security.sql`; browser run on the local stack (admin sends, a second account receives 200 coins).
+
+### 2026-12-25 — Web photos in their own browser storage (on Production since 2026-12-25)
+
+- Before, the web kept its photos in the SQLite file `capy_vocab_media.db`. SQLite for the web loads every file into memory when it opens, so each signed-in start read all photos. Now each photo is a record in the IndexedDB database `capy_vocab_photos` (stores `photos` and `seen`) and is read when it is needed. The library database and the phones are unchanged.
+- Move for existing users, in the background, started by the first photo that is used: copy one photo, check its length, go on; remove the old file only when all are over. Until then reads fall back to it, and nothing is written to it. A closed tab, two tabs or full storage only mean that the next start goes on.
+- `seen` keeps the path of a deleted photo, so an old copy cannot bring it back.
+- In a Wasm build, `databaseExists` and `deleteDatabase` of sqflite 2.5.8 miss the file without an error. `library_legacy_media_store.dart` goes around that.
+- After the move an older web version finds no photos on the device and has to fetch them from the cloud. A tab that still runs the older version must be reloaded before it can save a photo.
+- No Supabase, sync or library table changes.
+
+### 2026-12-25 — Word audio reads the library in one query (on Production since 2026-12-25)
+
+- Preparing the spoken words read every photo on its own, up to 5 queries each, after the start, after every library change and on every return to the app. `getPhotoWords` in `sqlite_library_store.dart` reads them with one joined query: owner scoped, without deleted photos, with the latest correction that is not deleted. For 100 photos 501 queries became 1. Coming back to the app reads nothing when the library did not change.
+- The hidden storage card on the Library page is gone; it looked up the size of every photo. "Ảnh trên máy" in Settings still counts them.
+- No table, index, migration, stored data or sync changes.
+
+### 2026-12-25 — Plurals, and phrases for activities (on Production since 2026-12-25)
+
+- Asked for by two users: singular and plural of (German) nouns in scans and all games, and fixed phrases when a photo shows an activity.
+- `20261225210000_add_word_plurals.sql`: new nullable column `private.arena_terms.plural`; `private.arena_plurals` finds the words of an answered question. New JSON keys only: `plurals` (`[{word, plural}]`) in a verdict and in each review row, `plural` in `get_dictionary_flashcards` and `get_word_examples`. A question never carries it. Signatures are unchanged and older apps ignore the keys.
+- `20261225220000_fill_word_plurals.sql`: the plurals, from Wiktionary (CC BY-SA 4.0), made by `tool/word_plurals`. Nouns without a certain plural, or that are not counted, have none.
+- `gemini-vision-scan` asks for `plural` and, when somebody does something, for up to three phrases such as "Fahrrad fahren". Both stay in existing fields: a phrase is a normal word with its box, and the plural follows the reading, `/ʃtuːl/ · Pl. die Stühle`. So no table, sync or stored JSON changes, in SQLite or Supabase. The app splits the text at ` · Pl. `; older apps show it as it is. Photos from before have no plural in the album; their flashcards take it from the word bank.
+- `private.flashcard_gender` (in the same migration) keeps `get_word_examples` from taking a word of another gender: "das Schild" is not "der Schild". `un`/`le` count as one gender.
+- On the device, the chat's lookup in the own library groups by the reading without the plural, so an old and a new photo of one word stay one result. No schema change.
+- Model: `gem/gemini-3.6-flash` first, `gemini-3.5-flash-lite` as backup (`GEMINI_FALLBACK_MODEL`). The circuit breaker keeps one row per model as before.
+- Tests: `word_plurals_security.sql` is new.
+
+### 2026-12-25 — Arena: leaving a match, and "Đúng hay Sai" in place of "Nối từ" (on Production since 2026-12-25)
+
+- Reported: after two friends had left a match, neither could invite the other again. A player who left midway never counted as finished, so the match stayed `in_progress` for 24 hours and `create_arena_match` raised `match_already_open`. Reproduced for all six games.
+- `20261225150000_settle_left_arena_matches.sql`: `private.arena_done` treats a player as done five minutes after their open question ran out (friend matches only; read from the clock, nothing stored). `private.settle_arena_matches` settles finished matches in `list_arena_matches` and before the check in `create_arena_match`. Locks go matches first, then players, in id order. A match that only waits for the friend no longer blocks an invitation. The error keeps its message and adds DETAIL (`your_turn`, `invite_sent`, `invite_received`) and HINT (match id). Running stakes count towards the pair limit of three in seven days.
+- Behaviour change: at 24 hours a player who started beats one who never came. Before, both stakes were refunded unless somebody had answered every question.
+- `20261225200000_add_true_or_false_game.sql`: game `truefalse`, eight seconds a question, eleven languages, minus 100 for a wrong answer, total never below zero. New column `private.arena_questions.solution` holds the real meaning and is sent only after the answer. 50/50 is refused (`skill_unavailable`) and not spent; a shield only cancels the penalty. `chain` stays valid on the server for older clients, the app no longer starts it.
+- RPC signatures and existing JSON fields are unchanged. True or false adds `meaning` to a verdict and `shown` to a review row.
+- Tests: `arena_leave_security.sql` (33) and `arena_truefalse_security.sql` (40) are new. Parallel invitations and settlements were run in a throwaway copy: one invitation, one payout, no deadlock.
+- Release order: migrations, then web, then apps. A client that does not know `truefalse` cannot load its arena list while such a match is in it.
+
+### 2026-12-25 — Spoken words prepared ahead (on Production since 2026-12-25)
+
+- Before, a word got its recording only when somebody tapped the loudspeaker. Now the app prepares the words of all photos that are not deleted in the background: after the start, after a new photo, and after a sync that brings photos or corrected words.
+- An existing recording is only fetched (phone) or checked with a header request (browser); a missing one is made once for everybody. Hearing a word again never counts: checked on the development stack with the real Google voice, four requests for one word counted one word and five characters.
+- `20261225170000_reserve_word_audio_ahead.sql`: `reserve_word_audio_ahead(p_user_id, p_characters)` for the service role only. Prepared words count like tapped ones but are refused after 100 of the 150 words a day and 800,000 of the 1,000,000 characters a month, so the rest is left for tapped words. `reserve_word_audio` is unchanged; no table or stored data changes.
+- Edge function `word-audio` accepts `ahead: true` and then uses the new function.
+- Client: two words at a time and behind any tapped word; it stops at a limit until the next UTC day, on a missing key, 401 or lost connection without a retry timer, and when the account changes. Shared preferences keep short hashes of finished words (at most 5,000) and the day a limit ends. Phones keep at most 40 MB of recordings, the oldest go first. No SQLite change.
+- Not done: Production has neither this migration, the function nor its secret; the 25,703 arena words (460,065 billed characters) are not recorded; no real phone was tried.
+- Rollback: drop the function `reserve_word_audio_ahead`; tapped words keep working.
+
+### 2026-12-25 — Flashcards and example sentences (on Production since 2026-12-25)
+
+- New screen `/flashcards` (own words, the words of one photo, or the dictionary by level). Nothing about a round is stored: no SQLite change, no user data, no coins. Details: `docs/flashcards.md`.
+- `20261225180000_add_flashcards.sql`: `private.example_authors`, `private.example_sentences`, `private.word_examples` (at most two per word of `private.arena_terms`), row level security on and no client grants. Read only through `public.get_dictionary_flashcards(language, level, count)` (1 to 30 cards) and `public.get_word_examples(language, words)` (at most 60 words), for signed-in users.
+- `20261225190000_add_example_sentences.sql` (5.0 MB, about 12 MB in the database): 58,360 sentences by 2,282 authors, 39,343 examples in 11 languages. Source: Tatoeba, export of 2026-12-19, CC BY 2.0 FR. The licence requires the author and source shown on each card.
+- Coverage of the word bank: 93 to 99% for en, fr, ru, de, it, es, pt; ja 78%, zh 62%, vi 50%, ko 38%. 60% of the English words have an example with a Vietnamese translation.
+- Needs `20261224320000` and `20261224330000` first; then these two migrations in order, then the web version.
+- Rollback: drop the two public functions, `private.flashcard_examples`, index `private.arena_terms_flashcard_key_idx`, `private.flashcard_key`, then `private.word_examples`, `private.example_sentences`, `private.example_authors`. No user data is lost.
+
+### 2026-12-25 — Photo matching game removed from lessons (on Production since 2026-12-25)
+
+- The daily lesson, the rewarded replay and Library review no longer serve `photo_order_quiz`. Mastery comes from the fill game alone.
+- No SQLite schema change (still v9). New daily and replay sessions keep writing `game_sequence_version = 2`, which now means "photo by photo, fill only". The `photo_order_quiz` game type stays allowed so that old attempts can be read.
+- Unfinished sessions continue. A saved matching question and its draft are replaced by a fill question; a saved fill question and its draft are kept. Version 1 sessions move to version 2 when opened: words filled in correctly stay mastered, words that were only matched become pending again. Finished sessions and the attempt history are not changed.
+- Server unchanged. `sync_lesson_completion` counts words with a correct verdict and does not read the game type. On the local database, in a rolled-back transaction, a fill-only claim and a two-game claim both paid 100, and 33 for the replay.
+- Rollback (from reading the code, not tested): an older client can open these sessions, but asks for the matching game first when a version 2 session has no matching attempts.
+
+### 2026-12-25 — The flame button knows about today (on Production since 2026-12-25)
+
+- The client reads the owner's rows of `manual_streak_days` and `lesson_streak_days` to show "lit today". No schema change; existing SELECT grants and policies are used. The last three days are cached per account on the device.
+
+### 2026-12-25 — Language profiles for older accounts
+
+- Reported: a friend's chat could not be opened on the live site. The signed-in account finished onboarding before language profiles existed and had no `user_language_profiles` row. `open_direct_chat`, `can_insert_chat_message`, `create_social_chat_group` and `can_propose_chat_correction` all need one. Four Production accounts are in this state (read-only check).
+- `20261225140000_ensure_language_profiles.sql` adds `private.ensure_language_profile(uuid)`, a trigger on `public.users` that calls it once onboarding is complete, and a backfill. Languages come from `user_settings.interface_locale` and `learning_locale` (usual pair: Vietnamese, learning English, beginner). Existing profiles are never changed.
+- Client: opening a first chat loads a missing profile again before giving up, a second caller waits for a running profile load, and the message names the real problem (languages not set, network, or the friendship/friend's languages).
+- Checks: `supabase/tests/language_profile_backfill.sql` 16/16, all other local suites, 1,266 Flutter tests, and a local browser chat in both directions from an account that had no profile. `admin_console_security.sql` searched its random codes for `tet`, which about 1 run in 80 also matched by chance; it now searches the full code.
+- Production, 2026-12-25 with approval: new restore point, migration applied (95 versions), four profiles added, no account without one left; web version `92ecf7ff` published and its files compared with the build.
+- Rollback: drop trigger `trg_ensure_language_profile` and the two functions. The added rows can stay.
+
+### 2026-12-25 — Pro photo limit, chat delivery, word audio tables on Production (DEPLOYED WITH APPROVAL)
+
+- New restore point first, structure and data. Applied `20261225100000`, `20261225110000`, `20261225120000` and `20261225130000`: 94 versions. Then the web version was published, and the live files match the build.
+- Checked read only: accounts with an open Pro plan have a limit of 50, everybody else 10; 11 accounts, 21 scans and 25,703 arena terms as before; `chat_read_positions` is in Realtime with row security.
+- Not on Production yet: the function `word-audio`, its secret and the recordings. Words are read by the voice of the device.
+- Not tried on Production: a chat between two real accounts.
+
+### 2026-12-25 — Photo limit for Deery Pro, three arena readings
+
+- Reported by a person with Deery Pro: still ten photos a day. Checked on Production, read only: the plan is open and correctly stored. The limit of `20261224270000` was one number for every account and never looked at the plan.
+- `20261225120000_raise_pro_scan_quota.sql`: `private.scan_daily_limit(p_user_id)` returns 50 while a `capy_pro_monthly` subscription is active and has not ended, otherwise 10. The cap on paid AI calls grows with it, 12 for each photo: 120, or 600 with Pro. `check_scan_budget`, `get_my_scan_quota` and `admin_scans` (new field `daily_limit_pro`) use it. When a plan ends during the day, the limit of ten counts at once.
+- `20261225130000_correct_arena_readings.sql`: 防衛者 (ぼうえいしゃ), 文字 (もじ), 下载 (xiàzài). Matches already played keep their text.
+- `scan_quota_security.sql` 26 checks (11 new), `admin_console_security.sql` 56 and `arena_languages_security.sql` 72 pass.
+
+### 2026-12-25 — Chat delivery and read positions
+
+- Before, every message made both sides read the whole history of all their conversations again, and a new message interrupted that and started it over. Measured with 80 ms of network delay and a chat of 600 messages: a friend saw six messages 5.3 to 9.3 seconds after they were sent, all at once. Now 0.3 to 0.7 seconds, one by one.
+- `20261225110000_sync_chat_read_positions.sql`: `chat_read_positions` (person, conversation, time), readable only by its owner, added to Realtime, and `mark_chat_read(p_conversation_id, p_read_at)` for signed-in members. A position never moves back and never past the present. Existing people start at their own last message. Not a "seen" mark: the other side cannot read it.
+- Before, "unread" existed only on each device, so a new device counted the whole history as unread.
+- Client: a message announced by Realtime is fetched alone; the complete history is read at the start, after a lost connection and every 5 minutes, and every 30 seconds only the conversation list is checked for missed messages. A message removed by moderation can therefore stay on an open screen for up to 5 minutes (before: 30 seconds). Sending no longer waits for a refresh. The local chat database (version 11) keeps its tables; a history is written in one batch and only where it changed.
+- The write box keeps its focus after sending, is never locked, and Enter sends on a computer (Shift+Enter starts a new line).
+- `chat_read_positions_security.sql` 14 checks pass. In the web app with three accounts: two devices of one person, both writing at once (20 of 20 in order), five messages written offline, a group of three, an album picture.
+- Not covered: there is still no way to end a friendship or block someone, and no message reaches a phone while the app is closed.
+
+### 2026-12-25 — Spoken words
+
+- Before, words were read by the voice of each device, so many phones and browsers had no voice for the language, or a wrong one.
+- `20261225100000_add_word_audio.sql`: public Storage bucket `word-audio` (MP3 only, 200 KB a file; clients can read and cannot write), `private.word_audio_months`, `private.word_audio_days` and `reserve_word_audio(p_user_id, p_characters)` for the service role only. Limits: 1,000,000 characters a month in all (Google's free allowance for these voices is 4,000,000, then it charges) and 150 new words a day per person.
+- A file is named after the language and a hash of the word, so every device finds the same recording without a table. The words in the bucket are not linked to a person; `word_audio_days` holds only a count per person and day.
+- Edge function `word-audio`: a signed-in caller sends a language and a word; the function returns the stored recording, or reserves the characters, asks Google Cloud Text-to-Speech and stores the result. It needs the secret `GOOGLE_TTS_KEY`.
+- Client: the arena listening game and a loudspeaker on every word of a saved photo. Order: device cache, stored recording, function, and only then the voice of the device. Native apps keep heard words in their cache folder; the browser uses its own cache. No SQLite change.
+- `word_audio_security.sql` 21 checks and 6 function tests pass. In the web app with test sounds instead of Google: listening questions, the loudspeaker at phone and desktop size, a word recorded on request, and the device voice when the function is down.
+- Not done: no real Google voice has been heard yet, the 25,703 arena words are not recorded, and no real phone was tried.
+
+### 2026-12-25 — Friends by name, arena languages and levels on Production (DEPLOYED WITH APPROVAL)
+
+- Restore point first, outside the repository. Then `20261224310000`, `20261224320000`, `20261224330000`: 87 to 90 versions, followed by the web version.
+- 11 accounts, 14 ledger rows, 11,135 coins and 6 matches are unchanged. `anon` can still run four functions only.
+- Checked in a rolled-back transaction with a temporary account: 54 matches (every language and game), 540 questions, about 0.13 s each; Thai is refused; a Korean challenge link; "hainam" is found by name. The published files are identical to the build.
+- Not exercised there: a match played by two people, and real phones.
+
+### 2026-12-24 — Arena languages and levels (local work, deployed in the entry above)
+
+- Before, the arena, the letter games and challenge links had one fixed list of 256 English words, whatever the player was learning.
+- `20261224320000_arena_vocabulary.sql`: `private.arena_concepts` (meaning, kind of word, level 1–4) and `private.arena_terms` (one word per meaning and language, 11 languages, 2,468 meanings: 2,468 words in Vietnamese and English, 2,175 to 2,367 in each other language; Thai and Indonesian are left out, players learning them get English). Row security on, no client privileges. Words come from Wiktionary, the CEFR-J Wordlist 1.5 and FrequencyWords; the table is shared under CC BY-SA 4.0. Levels are the CEFR level of the English word (A1, A2, B1, B2), so they are approximate for the other languages. `arena_concepts.near` lists 7,973 pairs of near synonyms and words that sound alike; two of them are never offered in one question.
+- `20261224330000_arena_language_and_level.sql`: `solo_arena_matches` and `private.challenge_links` get `language` and `level` (`easy`, `medium`, `hard`, `extreme`, `mix`). `create_arena_match` and `create_challenge_link` take `p_language` and `p_level`; both are optional and default to the player's own profile. Both players of a match answer the same questions. The letter games refuse languages whose words cannot be spelled letter by letter (`game_not_in_language`). `private.arena_words` is dropped; matches already created keep their questions, and old rows read as English, easy.
+- A word written like its meaning ("yoga", or German "national" for an English speaker) is not asked in the games that show the meaning. German nouns keep their capital letter.
+- `arena_terms.lookalikes` lists the real words one other inner letter would make (run, ran). The missing-letter game never offers such a letter and never leaves out the last letter, which often only marks gender or case.
+- Checked on the development stack: 27,000 generated questions (11 languages, 6 games, 5 levels, meanings in Vietnamese and in English) judged by a separate script with no wrong, ambiguous or misplaced question. In a chain a word may return once when a letter has no other word left (1 match in 5,400, Russian). `arena_languages_security.sql` 72, `arena_games_security.sql` 41, `economy_arena_security.sql` 77, `link_challenge_security.sql` 34 checks pass. The meanings were read through once more; they were not checked by native speakers.
+- No SQLite, media or user-data change.
+- Release order: `20261224310000`, `20261224320000`, `20261224330000`, then the web version. The web version that is live now keeps working in between.
+
+### 2026-12-24 — Find friends by name (local work, deployed in the first entry)
+
+- Cause, read on Production: the person is shown as "Hainam" but has the username `hainam05`, and `search_friend` matches only an exact username. The searches found nobody, so no request was ever stored.
+- `20261224310000_find_friends_by_name.sql`: `search_people(p_query)` returns at most eight people by name or username, without regard to accents, spaces, punctuation or upper case, closest first. Two letters match only a complete name. The caller and accounts without a username are left out. Only signed-in callers; it shares the limit of 30 searches a minute with `search_friend`.
+- `search_friend` is unchanged, so app versions already installed keep working. Email and phone are still found only when their owner allows it.
+- No table, index, stored data or SQLite change. The columns returned are those of `search_friend`.
+- `find_friends_security.sql` 13 and `client_privileges_security.sql` 5 checks pass on the development stack. In the web app: search, choice between two people, request, acceptance by the other account.
+- Release order: the migration first, then the web version that calls it.
+
+### 2026-12-24 — Feedback, scan limit, gift codes and admin pages on Production (DEPLOYED WITH APPROVAL)
+
+- Restore point first (schema, and the data of `public`, `private` and `auth`), stored outside the repository. Then `20261224260000` to `20261224300000`: 82 to 87 versions. 11 accounts, 1135 coins and 13 ledger rows are unchanged, no ledger drift.
+- One address was added to `private.admin_emails`; all admin pages answer for it.
+- `send-feedback` and `gemini-vision-scan` deployed. New secrets `FEEDBACK_RESEND_API_KEY` (send only, one domain), `FEEDBACK_TO_EMAIL`, `FEEDBACK_FROM_EMAIL`; `GEMINI_API_KEY_2` was stored before.
+- Checked with a temporary account, since deleted: the admin functions refuse it, a wrong gift code, a German scan with its article, the scan counter going from 10 to 9, one report delivered by mail. `anon` can run only the four challenge functions.
+- Not exercised there: redeeming a real code, the switch to the spare scan key, and real phones.
+
+### 2026-12-24 — Gift codes and admin pages (local work, deployed in the entry above)
+
+- `20261224290000_add_gift_codes.sql`: tables `private.gift_codes`, `gift_code_uses`, `gift_code_misses` and the function `redeem_gift_code(p_code)`. A code gives coins or days of Pro, once per person, only to an account with a confirmed email. Eight wrong codes in an hour close the box for that person for the rest of the hour. New coin ledger kind `gift_code`.
+- `20261224300000_add_admin_console.sql`: the admin pages at `/admin`. `private.admin_emails` lists who may open them and is **empty after the migration**; add the address by hand on each server: `INSERT INTO private.admin_emails VALUES ('…');`. Every `admin_*` function starts with `private.require_admin()`: a confirmed address on that list and an account that is not banned. Every change is kept in `private.admin_log`.
+- New personal data: `private.app_days` holds one row per person, day and platform (version, number of openings, start-up time), deleted after 400 days or with the account. `private.app_errors` holds error texts without the person; addresses, ids, link parameters, keys, phone numbers and values quoted by the database are removed on the server; deleted 90 days after the last occurrence. A person can send 30 errors a day per platform.
+- `private.user_feedback` gets `handled_at`. A new Storage policy lets an admin download a daily-hunt photo only when it was reported or hidden.
+- `gift_codes_security.sql` 20 and `admin_console_security.sql` 56 checks pass on the development stack. `daily_hunt_security.sql` (34) now expects three storage rules instead of two.
+- Not a schema change: `gemini-vision-scan` checks the article, gender and script of each word for the language being learned; a word in the wrong script is dropped.
+- After a security review: both files take the busy tables (`coin_ledger`, `users`, and for the admin file `ai_scan_requests`, `lesson_completion_receipts`) all at once or not at all, and stop with `tables_busy` after five seconds. Nothing is applied then; run the push again. A full error table drops its oldest single error instead of the new one. A gift sent again with other contents is refused (`reward_already_sent`). `20261224270000` now allows 120 calls to the AI service a day instead of 60, because one failed photo can take four; `scan_quota_security.sql` has 16 checks.
+- No SQLite schema change.
+
+### 2026-12-24 — Feedback, ten scans a day, faster time zone check (local work, deployed in the first entry)
+
+- `20261224260000_add_user_feedback.sql`: table `private.user_feedback`, functions `reserve_user_feedback` and `mark_user_feedback_mailed`, `service_role` only. A person can send 5 reports in 24 hours; at most 40 are mailed in 24 hours, the rest stay in the table. Rows older than 180 days are deleted when a new report arrives. The new Edge Function `send-feedback` stores the report, then mails it through Resend.
+- `20261224270000_set_scan_daily_quota.sql`: `private.scan_daily_limit()` returns 10. The day starts at midnight in Vietnam. Only photos that returned words count; a separate cap of 120 paid calls a day stops abuse. `public.get_my_scan_quota()` lets a signed-in person read their own count.
+- `20261224280000_speed_up_time_zone_check.sql`: known time zones are kept in `private.time_zone_names`. The old check read the system view on every write and took about one second on Production.
+- `user_feedback_security.sql` 13, `scan_quota_security.sql` 15 and `time_zone_check_security.sql` 5 checks pass, on the development stack and in a rolled-back transaction on a restored copy of Production.
+- Not a schema change: `gemini-vision-scan` moves to a spare key (`GEMINI_API_KEY_2`, then `_3`) when the first is refused, overloaded or silent.
+- No SQLite schema change.
+
+### 2026-12-24 — Production brought up to date, web published (DEPLOYED WITH APPROVAL)
+
+- Restore point taken first, stored off the server. The 59 pending files were applied in chronological order; Production went from 23 to 82 versions. 10 accounts, 1000 coins and 10 ledger rows are unchanged.
+- A smoke test on deeryvocab.com used two temporary accounts: sign-up by email, onboarding, friends, chat, arena practice, a purchase, a scan, photo sync, a challenge link and password reset. Both accounts and the test photo were deleted afterwards.
+- Not exercised there: claiming a quest, a duo invitation, creating a class, finishing a challenge, and photo sync to a second device.
+
+### 2026-12-24 — Journey avatars and coin balance (`20261224240000`)
+
+- Status: LOCAL POSTGRES + WEB VERIFIED; not on Staging or Production.
+- Adds columns `private.quests.difficulty` (1 to 4) and `avatar_id`, two indexes,
+  trigger `limit_pair_stakes` on `solo_arena_matches`, RPC `get_my_avatars()` for
+  `authenticated`, and category and slot `avatar` in two `pet_items` checks.
+- Adds 12 portraits `avt_*`. They cost nothing, cannot be bought, equipped or
+  discounted, and `get_shop_state` leaves them out. Total: 255 active items.
+- `set_my_avatar` now requires ownership and answers `avatar_locked` otherwise.
+- Journey: 9 chapters and 45 rows (was 6 and 25). Ids, claims and goals of old
+  gifts are unchanged. A stop with a portrait is a side challenge; the gift of a
+  chapter never waits for it. Total: 112 active quests.
+- Weekly taper: daily and weekly quests pay 100 % while a person has fewer than
+  250 extra coins in the week, 50 % from 250 and 25 % from 400. Chest items,
+  lessons, journey stops, hunt, duo gold and class prizes are never reduced.
+- Two people can decide at most 3 staked matches in 7 days (`stake_pair_limit`).
+- An owner of a claimed `j1_gift` receives `avt_sprout` in the migration.
+- `journey_balance_security.sql` passes 43 checks. No SQLite schema change.
+
+### 2026-12-24 — Rehearsal for deeryvocab.com, social hardening finished (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261224250000_harden_social_features.sql` is now applied to the local development stack. Added since the entry below: a lesson claim holds at most 500 words and 2 MiB (`lesson_too_large`); quests count at most 100 words of one lesson; 120 chat messages a minute (`chat_rate_limited`); client roles lose `TRUNCATE`, `REFERENCES` and `TRIGGER`. `social_hardening_security.sql` has 70 checks.
+- Rehearsal: 23 baseline versions, hosted default privileges, 10 synthetic accounts, then 59 files in chronological order. Accounts and 1000 coins unchanged, no ledger drift, 255 active items. 16 SQL suites passed there, among them `client_privileges_security`, `core_rollout_matrix`, `economy_arena` (its fixture ids were changed for the run, they clashed with the synthetic accounts) and `social_hardening`. Suites that need an empty database were not run there.
+- Only the four challenge-link functions are executable by `anon`. Every table in `public` and `private` has RLS. All three buckets are private.
+- New cron job `chat-translation-worker-recovery` runs every minute and does nothing while the Vault holds no worker address. Translation stays off: the app no longer shows translation states unless built with `CHAT_TRANSLATION_ENABLED=true`.
+- Attacks against the local API with one account aimed at another: no unauthorized read or write found. Twelve parallel purchases charged once; ten parallel quest claims paid once.
+- Production, read only: 23 versions, 10 accounts, 1000 coins, no photos and no scans. 
+- `gemini-vision-scan` v42 was deployed to Production on 2026-12-24 with the owner's approval. v41 accepted calls from anyone. After the deploy, calls without a session, with the public key and with a forged token all get 401. The function works with the 23-version database, whose `reserve_ai_scan_request` has no daily limit yet. A temporary Production account signed up, confirmed by email, signed in and scanned one picture; it was then deleted.
+- Production Auth now sends mail through Resend from `noreply@deeryvocab.com`, with Site URL `https://deeryvocab.com` (set by the owner on 2026-12-24). The mail text is still Supabase's English default; `supabase/templates` is not installed there.
+- No SQLite change.
+
+### 2026-12-24 — Social hardening (local transactions only)
+
+- `20261224250000_harden_social_features.sql` restricts profile writes and provider photos, filters hidden text, limits repeat notifications, challenge attempts and scan retries, and restricts photo uploads. New class codes have eight characters. The client accepts both six and eight.
+- 13 local SQL suites passed (478 checks including 63 in `social_hardening_security.sql`). All transactions rolled back. Four suites reported PostgreSQL warnings about temporary schema grants.
+- The local development database lacks some baseline privilege restrictions. Replaying `20261223130000_restrict_default_client_privileges.sql` before hardening in a transaction passed all five `client_privileges_security.sql` checks. The 33-file rehearsal with hosted defaults is pending.
+- No persistent migration applied. No SQLite change.
+
+### 2026-12-24 — Social features and pet avatars (LOCAL VERIFIED / NOT DEPLOYED)
+
+| Migration | Adds | SQL test |
+| --- | --- | --- |
+| `20261224180000_add_link_challenges.sql` | Challenge links that a visitor plays without an account | `link_challenge_security.sql`, 34 checks |
+| `20261224190000_add_duo_pets.sql` | A pet two friends raise: egg, gold, milestones, reminders | `duo_pet_security.sql`, 49 checks |
+| `20261224200000_add_daily_hunt.sql` | One photo prompt a day and private bucket `daily_hunt` | `daily_hunt_security.sql`, 34 checks |
+| `20261224210000_add_class_battles.sql` | Weekly class ranking and reward background `bg_champion` | `class_battle_security.sql`, 33 checks |
+| `20261224220000_add_monthly_recap.sql` | Read-only `get_monthly_recap(date)` | `monthly_recap_security.sql`, 11 checks |
+| `20261224230000_add_pet_avatars.sql` | `set_my_avatar(text)`; a pet is stored as `pet:<item id>` in `users.avatar_url` | `pet_avatar_security.sql`, 11 checks |
+
+- New ledger kind `social_reward`. Every coin still goes through `coin_ledger`.
+- Link challenge: 10 links a day, 300 plays a link, open for 7 days. The host
+  gets 50 coins per new person, at most 10 people for life; the new person gets
+  `pet_hamster`. Four functions are executable by `anon`: `open_challenge_link`,
+  `start_challenge_attempt`, `answer_challenge_question` and
+  `finish_challenge_attempt`.
+- Duo pet: the egg opens after 3 shared days. Odds are 60/27/10/3 % for common,
+  rare, epic and legendary. Eggs are never sold, for money or for coins. Gold is
+  10 coins a piece with one stored draw per shared day. Milestones at 3, 7, 14
+  and 30 days pay 20, 50, 100 and 200 coins once for life. One reminder per
+  person per day at most.
+- Daily hunt: 60 prompts, 5 coins a day. Files are at most 1 MiB in JPEG, PNG or
+  WebP. Friends' photos open only after the person has posted, and for 2 days.
+  Nothing is posted without a tap. Three reports hide a photo.
+- Class battle: one class per person, 60 people at most, 30 counted words per
+  person per day, ranked from 3 members. Prizes are 50, 30 and 20 coins, only
+  when at least two classes are ranked. Five reports hide a class.
+- Pet avatar: `NULL` returns to the picture of Google or Facebook.
+- `bg_champion` brings the catalog to 243 active items and is granted by the
+  class battle, not by a quest. The item counts in `quests_shop_security.sql` and
+  `economy_arena_security.sql` were updated together with `20261224240000`.
+- No SQLite schema change.
+
+### 2026-12-24 — Local development database damaged by a test run and repaired
+
+- All files in `supabase/tests` were run against the local development database,
+  including those meant for a disposable one. 61 test accounts were created,
+  coins of all 7 local accounts were set to 700, `user_settings.time_zone` was
+  dropped, two functions were replaced by older versions, one queued chat
+  translation was marked as done, and policies and grants were widened.
+- Repaired in one transaction. The old values came from the write-ahead log, not
+  from guesses: coins equal `coin_ledger` for all 7 accounts, and time zones,
+  grants, both function bodies and the translation row equal their images from
+  before the run.
+- One harmless difference stays: `time_zone` is now the last column of
+  `user_settings` in this database.
+- Only the local stack was affected. No remote project was contacted.
+
+### 2026-12-24 — Trend shop items (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261224170000_add_trend_shop_items.sql` inserts 146 rows into
+  `public.pet_items` and 23 `collection` rows into `private.quests`. No table,
+  function, policy or grant changes; no user row is read or written.
+- The catalog now holds 242 active items: 41 pets, 72 accessories, 29
+  companions, 28 effects, 35 backgrounds, 33 maps and 4 skills. All new items
+  are sold for coins and are decorative.
+- Pictures are drawn by the app from the item id. An app that predates the
+  migration shows its default picture for an id it does not know.
+- Applied to the local development database only.
+  `quests_shop_security.sql`, `economy_arena_security.sql`,
+  `arena_games_security.sql` and `core_rollout_matrix.sql` pass there.
+
+### 2026-12-24 — One small photo file and device space (LOCAL VERIFIED / NOT DEPLOYED)
+
+- A scan is now stored as WebP quality 82 when the device can write it and the
+  file is smaller; otherwise the JPEG is kept (Safari). Measured on 12 photos at
+  1024 px: 30 KB against 56 KB for JPEG 85. The same file is sent to the scan,
+  so D2 still holds: the stored picture is exactly what the model saw.
+  `preprocessing_version` is `scan-webp-v1` or `scan-jpeg-v1`.
+- `gemini-vision-scan` reads the format from the picture itself. Deploy it before
+  the app; the older function labels every picture as JPEG.
+- Upload skips `model_input` and `original` when they are the display file.
+  Before, every photo was stored twice. Existing rows are not rewritten.
+- The system picker left a scaled and a full-size copy in the Android cache for
+  every photo. They are removed after the bytes are read, including older ones.
+- Settings shows the space used and can remove device copies. Each picture is
+  first confirmed in the private bucket; unsynced pictures stay, and a lost
+  connection removes nothing. Pictures download again when shown.
+- The media audit no longer reports a picture the cloud can give back as
+  missing, so it does not quarantine lineage for a photo taken on another device.
+- No migration, consent, retention or SQLite schema change.
+
+### 2026-12-24 — Photo sync between web and app (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261224160000_sync_photos_across_devices.sql`: `user_settings.photo_sync_enabled`
+  (default false), `library_albums`, `library_album_photo_notes` with owner RLS
+  and no DELETE, `library_change_events` and both album tables in
+  `supabase_realtime`, and an explicit grant on `photo_notes`.
+- `LIBRARY_SYNC_ENABLED` now defaults to true. D3 is unchanged: nothing is
+  uploaded until the person says yes. The choice covers the account and is
+  followed by its other devices; a device turned off stays off.
+- D4 is superseded for sync: the web uploads, pulls and restores like the app.
+- A missing synced picture now downloads when it is shown, one at a time, not
+  only after a tap. Policy version is `privacy-v2`.
+- Albums merge by newest row. A real web and Android pair passed: old photo, new
+  photo both ways, new album, and removing a photo from an album.
+- `library_photo_sync_security.sql` 13/13. Moving a photo to Trash on the web also
+  passed, both online and offline; the offline one was sent 28 s after reconnecting.
+
+### 2026-12-24 — Learning languages and Facebook without email (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261224150000_add_learning_languages.sql` accepts 13 learning languages. The
+  scan returns words in the chosen language with Vietnamese or English meanings.
+  `learning_languages_security.sql` 17/17.
+- `20261224140000_allow_facebook_without_email.sql` makes `public.users.email`
+  nullable for Facebook accounts opened by phone. Every other sign-in still needs
+  a verified email. `social_sign_in_security.sql` 19/19.
+- Real Google sign-in was verified locally. Real Facebook sign-in was not.
+
+### 2026-12-24 — Bundled videos removed (NO DATA CHANGE)
+
+- `assets/DeerLogin.mp4`, `assets/DeerOnboarding.mp4` and the `video_player`
+  packages are gone; Deery is now drawn in code. This supersedes the 2026-10-08
+  login video entry. No database, Library, sync, consent or retention change.
+
+### 2026-12-24 — Profiles from Google and Facebook sign-in (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261224130000_save_social_profiles.sql` replaces `handle_new_user()`: the
+  profile takes `full_name`/`name` when there is no `display_name`, and stores an
+  `https` photo in `avatar_url`. Email sign-up is unchanged.
+- New trigger `on_auth_user_photo_changed` on `auth.users` renews the photo at a
+  later social sign-in, only while the profile still shows the provider's photo.
+- No table, RPC, consent, retention, SQLite or ML lineage change. The photo is
+  a link to the provider; no media is copied.
+- `social_sign_in_security.sql` 10/10. In the browser and on the Android
+  emulator, against a pretend Facebook and GoTrue v2.195.0: new account, repeat
+  sign-in, cancel, missing email, and linking to an existing email account.
+- Real Google was verified locally later that day; real Facebook was not. The
+  configured project reports only `email` as enabled. Setup: `docs/release/SOCIAL_SIGN_IN.md`.
+
+### 2026-12-24 — Six arena games (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261224120000_add_arena_games.sql` adds `solo_arena_matches.game`
+  (`quiz`, `chain`, `pairs`, `scramble`, `missing`, `listen`; existing rows are
+  `quiz`) and grows the word bank from 120 to 256 words.
+- `create_arena_match` gains `p_game` and `answer_arena_question` gains `p_text`,
+  both optional, so older clients keep working. The old signatures are dropped.
+- Spelling and pairs are graded on the server as text. The answer never appears
+  in the question JSON; the 50:50 skill shows the first half instead.
+- Stakes, settlement and the coin ledger are untouched. No media, consent,
+  retention, SQLite or ML lineage change.
+- SQL on the local database: `arena_games_security.sql` 41/41,
+  `economy_arena_security.sql` 77/77, `quests_shop_security.sql` 72/72,
+  `core_rollout_matrix.sql` 20/20, `economy_concurrency.sh` 6/6. The economy
+  suite now expects 256 words. All six games were played to the end in the browser.
+- `client_privileges_security.sql` passes 3 of 5 on this development database,
+  which has not received `20261223130000`; neither finding involves these files.
+  The 21-file wave has not been rehearsed with Production's default privileges.
+
+### 2026-12-24 — Chat outbox order and Friends refresh (LOCAL VERIFIED / NOT DEPLOYED)
+
+- No migration, SQLite schema or server change; only how the client uses the
+  existing outbox rows.
+- A message now waits while an earlier one of the same conversation is still in
+  its retry delay, so messages reach the server in the order they were typed.
+  Blocked messages hold nobody back.
+- Typing a new message or retrying a blocked one clears the delay of the
+  earlier pending ones. The delay while offline is capped at 15 seconds.
+- Friends and invites run one more refresh when a change arrives during a
+  refresh; that change was lost before.
+- Open points, not changed because they need a migration: read state is local to
+  each device, a rejected invite is final for both people, and there is no
+  unfriend or cancel-invite call.
+- Album covers read existing Photo Notes; nothing new is stored.
+
+### 2026-12-24 — Friends, Groups and Chat on a local stack (LOCAL VERIFIED / NOT DEPLOYED)
+
+- No migration or schema change. The client rule for where these features may
+  connect now lives in `lib/core/services/social_backend.dart`: exact Staging,
+  or a Supabase stack on `127.0.0.1`/`localhost`. Production stays closed.
+- Local caches keep one scope per backend: `localdevelopmentonly` for a local
+  stack, the project ref for Staging.
+- The 26 social-wave files were applied to the local test database after the
+  core wave. In the browser: accept, reject, ranking refresh, sending a chat
+  message and receiving a reply live; a non-friend was refused with 42501.
+- Not covered locally: chat translation, whose worker does not run there.
+
+### 2026-12-24 — Learning map themes (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261224110000_add_learning_map_themes.sql` adds the item category and slot
+  `map` with 12 maps: `map_forest` is free, nine cost 350–1500 coins, and
+  `map_park` and `map_sky` are quest rewards that cannot be bought.
+- `private.equipped_loadout` now always returns `map`, `map_forest` by default.
+  Daily deals draw maps and backgrounds from one group; there are still four
+  deals a day.
+- Five quests: achievements `a_park` (15 arena wins) and `a_sky` (30 lesson
+  days), and collections `c_pirate`, `c_deep` and `c_astro`. Totals are now 96
+  items and 69 quests.
+- No RPC signature, media, consent, retention, SQLite or ML lineage change.
+- The client reloads the equipped look when the app resumes and when the live
+  wallet balance differs from the shop's, so a change made on the web reaches
+  an open phone. Equipping alone, without a coin change, appears on resume.
+- SQL on a local database with Production's default privileges, after the core
+  wave and again after the social wave: `quests_shop_security.sql` 72/72,
+  `economy_arena_security.sql` 77/77, `core_rollout_matrix.sql` 20/20,
+  `client_privileges_security.sql` 5/5, `economy_concurrency.sh` 6/6.
+- Browser purchase of `map_dino`: balance 2185 → 1335, one ledger row of −850,
+  slot equipped, `private.coin_balance_drift` empty.
+- Test fix: the `a_weekend` assertion in `quests_shop_security.sql` assumed a
+  weekday and failed on Thursdays. Its expected value now follows today's date.
+
+### 2026-12-24 — Quests and shop expansion (LOCAL VERIFIED / NOT DEPLOYED)
+
+- `20261224100000_add_quests_and_shop_expansion.sql` adds 59 items (84 active),
+  four wearable slots (`back`, `hand`, `companion`, `effect`), daily deals and
+  reward-only items that the purchase RPC refuses.
+- New `private.quests` and `private.quest_claims`, reachable only through
+  `get_quest_board()` and `claim_quest()`. Progress is measured from stored
+  lessons, matches and scans. One claim pays once per quest and period, through
+  the coin ledger with kind `quest_reward`.
+- `get_shop_state()` gains `list_price`, `is_reward` and `deals_end_at`; existing
+  fields keep their meaning, and `price` is what is charged today.
+- One index on `ai_scan_requests` serves the scan quests. No media, consent,
+  retention, SQLite or ML lineage change.
+- SQL on a local database with Production's default privileges, after the core
+  wave and again after the social wave: `quests_shop_security.sql` 64/64,
+  `economy_arena_security.sql` 77/77, `core_rollout_matrix.sql` 20/20,
+  `client_privileges_security.sql` 5/5, `economy_concurrency.sh` 6/6.
+- The economy suite now expects 84 items instead of 25 and switches deals off,
+  so its fixed prices stay valid on any date.
 
 ### 2026-12-23 — Production comparison and client privilege hardening (LOCAL VERIFIED / NOT DEPLOYED)
 

@@ -1,5 +1,7 @@
 # Fixed Home learning map background
 
+> No longer used since 2026-12-24: replaced by the animated maps in `lib/features/pet_shop/presentation/art/map_art.dart`. The image file was removed on 2026-12-25; it is in the git history up to `dea122f`.
+
 Asset: `assets/images/learning_map_forest_background.png`, 960 x 1639 pixels.
 Created on 2026-10-08 with the built-in imagegen edit tool using the user's
 attached forest map as the edit target. The edit removes the baked-in controls

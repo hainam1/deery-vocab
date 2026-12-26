@@ -25,13 +25,14 @@ circuit breaker from the incoming branch remain active.
 | --- | --- |
 | `GEMINI_API_KEY` | Existing Vilao consumer key; server only |
 | `GEMINI_BASE_URL` | Default `https://api.vilao.ai/v1`; highest URL priority |
-| `GEMINI_MODEL` | Default `gemini-3.5-flash-lite` since 2026-12-23 (was `gemini-3.8-flash`); used for both Free and Pro on Vilao |
+| `GEMINI_MODEL` | Default `gem/gemini-3.6-flash` since 2026-12-25; used for both Free and Pro on Vilao |
+| `GEMINI_FALLBACK_MODEL` | Default `gemini-3.5-flash-lite`: the backup when the first model is missing, busy, broken or reads nothing |
 | `GEMINI_API_BASE_URL` | Explicit native Gemini/P6 override, only when `GEMINI_BASE_URL` is absent; leave unset for default Vilao |
 | `GEMINI_FREE_MODEL` / `GEMINI_PRO_MODEL` / `GEMINI_PRO_FALLBACK_MODEL` | Only used in explicitly configured native Gemini mode |
 
 Vilao calls `/chat/completions` with Bearer authentication and JPEG data URLs.
-The API key is never sent to Google by fallback. Retries stay on the configured
-Vilao model and retain the incoming two-attempt cap. Capability tier remains
+The API key is never sent to Google by fallback. The second attempt goes to the
+backup model on Vilao, with a cap of two attempts for each key. Capability tier remains
 server-derived even though both tiers use the same Vilao model.
 
 The prompt requests schema v2 explicitly because OpenAI transport does not use
@@ -109,3 +110,20 @@ deleted, uploaded or modified during verification.
   `truncated_response`. Answers cut off by the token limit are not retried.
 - `deno test`: 83 passed. The hosted function v41 does not contain these fixes. If the
   hosted project sets `GEMINI_MODEL`, that secret overrides the new default.
+
+## 3.8 tried again, 3.5 lite kept — 2026-12-25 (nothing deployed)
+
+- The key in the local `.env` is now subscribed to `gemini-3.8-flash`; its Vilao
+  name is `zlk/gemini-3.8-flash`.
+- One live request per model with the same picture: 3.8 took 12.1 s, 1,353 output
+  tokens, six words, about 27 VND; `gemini-3.5-flash-lite` took 4.2 s, 143 output
+  tokens, two words, 3 VND (the minimum per request). Costs follow the listed price.
+- The owner kept `gemini-3.5-flash-lite` for Free and Pro because of the cost. To
+  switch later, set the secret `GEMINI_MODEL`; every key needs the subscription.
+
+## 3.6 Flash with 3.5 Flash Lite as backup — 2026-12-25
+
+- The owner chose `gem/gemini-3.6-flash`. With the same photos it named 45 words
+  against 35 for 3.5 lite, in 10.7 s against 9.2 s, for about 4 VND against 3 VND.
+- A key without the subscription answers 403 "Please subscribe to model"; the scan
+  then goes on with the backup model of the same key.

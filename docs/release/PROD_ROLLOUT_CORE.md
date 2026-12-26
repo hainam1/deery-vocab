@@ -1,6 +1,197 @@
 ﻿# Core production rollout · Phase P2 rehearsal record
 
-## 2026-12-23 second update · Production compared read-only · Wave is now 17 files
+## 2026-12-26 open pages move to a new version by themselves · done
+
+Web only, with approval: `86686b6a`, build number `20261226051903`. An open page looks for a new build number every 5 minutes and on return to the tab, and loads it while the tab is hidden or on moving between the main pages; otherwise a small bar offers it. No migration, no function change. The live files match the build. The version before it is kept in `build/web_live_until_20261226_selfupdate`.
+
+Pages opened before this release do not have the check yet and need one reload by hand. Build every later release with `deploy/cloudflare/build.sh`: without its number, open pages do not notice the release.
+
+**Not done on Production:** an open page moving to a later version; that needs the next release. It was tried on a local server with two builds. Safari and real phones were not tried.
+
+## 2026-12-26 flashcards in the fun corner · done
+
+Web only, with approval: `c95e69be`. The buttons "Flashcard" and "Lớp học" left Home; flashcards are the wide first tile of "Góc vui", classes open from Friends and the side menu. No migration, no function change. The live files match the build. The version before it is kept in `build/web_live_until_20261226_flashcards`.
+
+## 2026-12-26 shorter scan sheet · done
+
+Web only, with approval: `09eac586`. The topics are a list behind one line, and the scans left are a line under the title. No migration, no function change. The live files match the build. The version before it is kept in `build/web_live_until_20261226_scansheet`.
+
+## 2026-12-26 scans for a topic, words by topic · done
+
+With approval, in this order. No migration.
+
+1. The function `gemini-vision-scan`, version 48. Version 47 is kept in `CapyVocabApp-backup-20261224/gemini-vision-scan-v47`; the rollback command is in `db_status.md`.
+2. The web version (`a6471632`). The live files match the build. The version before it is kept in `build/web_live_until_20261226_topics` and also works with the new function.
+
+**Not done on Production:** a scan with a signed-in account. The phone apps are not published.
+
+## 2026-12-26 map button between the arrows · done
+
+Web only, with approval: `7fd5086e` (the button moved), then `e220d469` (its name is now "Đổi bản đồ"). No migration. The live files match the build. The versions before are kept in `build/web_live_until_20261226_themebutton` and `build/web_live_until_20261226_maplabel`.
+
+## 2026-12-26 friends see who is online, short map again · done
+
+Carried out on 2026-12-26 with approval, in this order, after a new restore point (`before-friends-presence`):
+
+1. `20261228110000_show_friends_who_is_here.sql`. One function, no table changes. 20 accounts and 32,777 coins as before; closed to `anon`.
+2. The web version (`9197c999`). The version before it is kept in `build/web_live_until_20261226_presence` and also works with the new database.
+
+**Not done on Production:** a look at the dots with two signed-in accounts. The phone apps are not published.
+
+## 2026-12-26 friends play at the same time, full map, two reported errors · done
+
+Carried out on 2026-12-26 with approval, in this order, after a new restore point (`before-live-arena`):
+
+1. `20261228100000_play_friend_matches_live.sql`. Afterwards: 20 accounts and 49 matches as before, the 6 open matches closed (one friend match won by the player who had finished, five practice matches cancelled), `arena-sweep` running every minute, `get_arena_live` closed to `anon`.
+2. The web version (`7e8a0b53`). The live files match the build, and the sign-in page opened in a fresh browser. The version before it is kept in `build/web_live_until_20261226_livearena`. That version cannot play friend matches on the new database.
+
+The two errors on the "Lỗi" list of the admin page: a label with a very short word failed at about one place in twenty because of rounding (fixed here, with a test), and the fill-in lesson opened the keyboard before its field was ready (already fixed in the web version of the evening of 2026-12-25).
+
+**Not done on Production:** a match between two signed-in accounts. The phone apps are not published.
+
+## 2026-12-25 Home without the large scan button, map above Góc vui · done
+
+Web only, with approval: version `7da720a2`, no migration. The live files match the build. The version before it is kept in `build/web_live_until_20261225_maphome`.
+
+## 2026-12-25 simpler Home and one class for homework and the race · done
+
+Carried out on 2026-12-25 with approval, in this order, after a new restore point (`before-shared-class`):
+
+1. `20261227100000_share_class_battle_with_study_class.sql`. Afterwards: 20 accounts as before, the one race class linked to a study class with its member, no class function open to `anon`.
+2. The web version (`7d441572`). The live files match the build, and the sign-in page opened in a fresh browser. The version before it is kept in `build/web_live_until_20261225_sharedclass`.
+
+**Not done on Production:** the new screens with a signed-in account. The phone apps are not published.
+
+## 2026-12-25 thirteenth update · messages to everyone, everyone can lead a group, scene sounds · done
+
+Carried out on 2026-12-25 with approval, in this order, after a new restore point:
+
+1. `20261226100000_let_everyone_lead_groups.sql` and `20261226110000_add_app_announcements.sql`. Afterwards: 18 accounts as before, only the four link challenge functions open to `anon`, RLS on every public table and on both new private tables.
+2. The web version, with the 36 scene sounds. The live files were compared with the build, and the sign-in page opened in a fresh browser.
+
+**Not done on Production:** a message to everyone, a gift from such a message and a sound with a signed-in account. The phone apps are not published.
+
+## 2026-12-25 twelfth update · plurals, flashcards, "Đúng hay Sai", 3.6 Flash, faster web · done
+
+Carried out on 2026-12-25 with approval, in this order, after a new restore point:
+
+1. Seven migrations, `20261225150000` to `20261225220000`. Afterwards: 14 accounts as before, 10,431 plurals, only the four link challenge functions open to `anon`, RLS on every table.
+2. The secret `GOOGLE_TTS_KEY`, then `word-audio` (first deployment) and `gemini-vision-scan`. The scan uses `gem/gemini-3.6-flash` with `gemini-3.5-flash-lite` as backup; no model secret is set.
+3. The web version. Cloudflare served the new `main.dart.wasm` with the old `main.dart.mjs` for about a minute; they only work together. Compare both files with the build before calling a release done.
+
+Tried before the release against the local stack: two photos saved with the previous web version were still there in the new one, and the old photo file was gone. **Not done on Production:** a scan and a spoken word with a signed-in account. The arena words are not recorded in advance yet. The phone apps are not published.
+
+After a rollback of the web version, photos of a device show again only from the cloud copy.
+
+## 2026-12-25 eleventh update · language profiles for older accounts · done
+
+Carried out on 2026-12-25 with approval, after a new restore point: `20261225140000_ensure_language_profiles.sql`, then the web version. The order does not matter for this one.
+
+## 2026-12-25 tenth update · chat delivery, Pro photo limit, readable text, spoken words · steps 1 and 4 done
+
+Steps 1 and 4 were carried out on 2026-12-25 with approval, after a new restore point. Steps 2 and 3 wait for the Google key. Until then words are read with the voice of the device.
+
+1. Take a restore point, then apply `20261225100000_add_word_audio.sql` (one Storage bucket, two counters, one service-role function) and `20261225110000_sync_chat_read_positions.sql` (one table, one function), `20261225120000_raise_pro_scan_quota.sql` (functions only: fifty photos a day with Deery Pro) and `20261225130000_correct_arena_readings.sql` (three labels). No existing table changes.
+2. Store the secret `GOOGLE_TTS_KEY`, a Google Cloud key restricted to the Text-to-Speech API, and deploy `word-audio`.
+3. Record the arena words with the scripts in `tool/word_audio` and upload them to the bucket `word-audio`. About 460,000 billed characters, tags included, counted in `private.word_audio_months`.
+4. Publish the web version, never before step 1: chat asks Realtime for `chat_read_positions`, and without that table it gets no live updates. The web version that is live now keeps working with the new database.
+5. Smoke test: two accounts write to each other and read on a second device; one listening match and the loudspeaker of one saved word that is not in the arena.
+
+To stop all new recordings at once, delete the secret. Words already recorded keep working.
+
+## 2026-12-24 ninth update · find friends by name, arena languages · done
+
+Carried out on 2026-12-25 with approval, in this order, after a new restore point. Accounts, coins and matches are unchanged.
+
+1. Apply, in this order, `20261224310000_find_friends_by_name.sql` (functions only), `20261224320000_arena_vocabulary.sql` (word tables, about 1 MB) and `20261224330000_arena_language_and_level.sql` (language and level of matches and challenge links; replaces the old English word list).
+2. Publish the web version. It calls `search_people` and sends a language and a level; published before step 1, friend search and new matches would fail. The web version that is live now works with the new database.
+3. Smoke test: search a friend by name, play one practice match in a language other than English.
+
+## 2026-12-24 eighth update · 64 files live · done
+
+The seventh update was carried out on 2026-12-24: restore point, 59 files, client privilege check, web version, smoke test. Accounts and coins are unchanged.
+
+Carried out on 2026-12-24 with approval, in this order, after a new restore point:
+
+1. Apply `20261224260000_add_user_feedback.sql`, `20261224270000_set_scan_daily_quota.sql`, `20261224280000_speed_up_time_zone_check.sql`, `20261224290000_add_gift_codes.sql` and `20261224300000_add_admin_console.sql`. Then add the publisher's address to `private.admin_emails`; the migration leaves the list empty.
+2. Store the secrets `FEEDBACK_RESEND_API_KEY` (a Resend key that can only send), `FEEDBACK_TO_EMAIL` and `FEEDBACK_FROM_EMAIL`, then deploy `send-feedback`.
+3. Deploy `gemini-vision-scan`. For a spare key add `GEMINI_API_KEY_2`; without it the function works with one key.
+4. Publish the web version last: Settings calls `send-feedback` and `redeem_gift_code`, the scan box reads `get_my_scan_quota`, and the app calls `log_app_open`.
+5. Send one report with a temporary account, check that it reaches the publisher and that this account cannot open `/admin`, delete the account.
+
+Feedback and sign-up mail share the 100 mails a day of the free Resend plan.
+
+Still open from step 5 of the seventh update: the Facebook provider, Vietnamese mail templates, password rules. Facebook also needs Meta's app review and business verification, see [SOCIAL_SIGN_IN.md](SOCIAL_SIGN_IN.md).
+
+## 2026-12-24 seventh update · Everything at once for deeryvocab.com · 59 files
+
+This replaces the two-wave order below. `20261224250000_harden_social_features.sql` refers to the Chat tables, so all 59 pending files go in chronological order. The rehearsal passed locally with hosted default privileges: 10 accounts and 1000 coins unchanged, 16 SQL suites passed. **Production still needs explicit approval and a restore point.**
+
+Order on the day:
+
+1. Take a restore point: a dump of the schema, `auth` and `public` data, stored off the server.
+2. Apply the 59 files in chronological order. Compare accounts, coins and ledger with the dump.
+3. Run `client_privileges_security.sql` and check the `anon` function list.
+4. Deploy `gemini-vision-scan`. It needs `GEMINI_API_KEY`; `GEMINI_BASE_URL` and `GEMINI_MODEL` are optional. **Done on 2026-12-24 as v42**, ahead of the migrations; v41 accepted calls from anyone. The daily scan limit starts with step 2.
+5. Auth settings:
+   - Site URL `https://deeryvocab.com`.
+   - Redirect URLs `https://deeryvocab.com`, `https://deeryvocab.com/**`, `capyvocab://login-callback/`, `capyvocab://reset-password/`.
+   - Google and Facebook on, Facebook without email allowed. Provider callback `https://vmxonxqxrlkssdzsucrg.supabase.co/auth/v1/callback`, see [SOCIAL_SIGN_IN.md](SOCIAL_SIGN_IN.md).
+   - Passwords of at least 8 characters and leaked-password protection where the plan has it.
+   - **Own SMTP sender. Done on 2026-12-24 with Resend**, 100 mails a day on the free plan; Site URL is set too. Still to do: install `supabase/templates/confirmation.html` and `recovery.html`. The built-in one only writes to members of the Supabase organization, two messages an hour. Without a sender, strangers cannot confirm an email sign-up or reset a password.
+6. Publish the web version as described in [deploy/cloudflare](../../deploy/cloudflare/README.md). The build flag `SOCIAL_PRODUCTION=true` opens Friends, Groups and Chat on Production; never use it before step 2.
+7. Smoke test with a synthetic account, then remove that account.
+
+Phone release builds: sign with the release key and add `--obfuscate --split-debug-info=<folder>`; keep that folder to read crash reports.
+
+## 2026-12-24 sixth update · Social features and pet avatars · 33 files for rehearsal
+
+Eight migrations join the core wave, last in order: `20261224180000_add_link_challenges.sql`, `20261224190000_add_duo_pets.sql`, `20261224200000_add_daily_hunt.sql`, `20261224210000_add_class_battles.sql`, `20261224220000_add_monthly_recap.sql`, `20261224230000_add_pet_avatars.sql`, `20261224240000_add_journey_avatars_and_balance.sql` and `20261224250000_harden_social_features.sql`. Each passes its own test on the local development database. **The 33-file wave still has to be rehearsed with Production's default privileges.** After the wave the catalog holds 255 items and 112 quests.
+
+> Ship the class-code client update before enabling eight-character codes. Existing six-character invitations remain valid. The hardening migration passed 13 local SQL suites in rolled-back transactions. Rehearse the full sequence with hosted grants and run `client_privileges_security.sql` before deployment.
+
+Before release:
+
+- **Four functions are meant for visitors without an account** and keep `EXECUTE` for `anon`: `open_challenge_link`, `start_challenge_attempt`, `answer_challenge_question` and `finish_challenge_attempt`. On the local database no other function in `public` has it. Production grants new functions to `anon` by default, so check this list again after the rehearsal.
+- **Private bucket `daily_hunt`** is created by the migration: 1 MiB a file, JPEG, PNG or WebP. Check afterwards that it is not public.
+- **Build phone apps with `--dart-define=PUBLIC_WEB_URL=https://<web address>`.** Without it a phone shares pictures without a link. The web version uses its own address.
+- Apply the migrations before publishing the app and the web version; challenge links open on the web version.
+
+## 2026-12-24 fifth update · Trend shop items · Wave is now 25 files
+
+`20261224170000_add_trend_shop_items.sql` joins the core wave, last in order. It only inserts 146 shop items and 23 collection quests; it changes no table, function or grant. After the wave the catalog holds 242 items and 92 quests. It passes the shop and economy tests on the local development database. **The 25-file wave still has to be rehearsed with Production's default privileges.** An older app draws Capy or its default scenery for an item it does not know.
+
+## 2026-12-24 fourth update · Photo sync, languages, Facebook without email · Wave is now 24 files
+
+`20261224140000_allow_facebook_without_email.sql`, `20261224150000_add_learning_languages.sql` and `20261224160000_sync_photos_across_devices.sql` join the core wave, last in order. Each passes its own test on the local development database. **The 24-file wave still has to be rehearsed with Production's default privileges.**
+
+Deploy `gemini-vision-scan` after the migrations and before the app: the new app sends WebP and a learning language, which the older function does not read.
+
+## 2026-12-24 third update · Arena games and social profiles · Wave is now 21 files
+
+`20261224120000_add_arena_games.sql` and `20261224130000_save_social_profiles.sql` join the core wave, last in order. They pass their own tests on the local development database. **The 21-file wave still has to be rehearsed with Production's default privileges**; the tables below cover 19 files. Google and Facebook also need provider settings, see [SOCIAL_SIGN_IN.md](SOCIAL_SIGN_IN.md).
+
+## 2026-12-24 second update · Learning map themes · Wave is now 19 files
+
+`20261224110000_add_learning_map_themes.sql` joins the core wave, last in order. It was rehearsed locally with Production's default privileges; Production was not contacted. After the wave the catalog holds 96 items and 69 quests.
+
+| Check | Outcome |
+|---|---|
+| Core wave, 19 files | Applied; 72/72 quests and shop, 77/77 economy, 20/20 rollout, 5/5 client privileges, 6/6 parallel sessions |
+| Social wave afterwards, 26 files | Applied; the same suites pass with the same counts |
+
+## 2026-12-24 update · Quests and shop expansion · Wave was 18 files
+
+`20261224100000_add_quests_and_shop_expansion.sql` joins the core wave, last in order. It was rehearsed locally with Production's default privileges; Production was not contacted.
+
+| Check | Outcome |
+|---|---|
+| Core wave, 18 files | Applied; 64/64 quests and shop, 77/77 economy, 20/20 rollout, 5/5 client privileges, 6/6 parallel sessions |
+| Social wave afterwards, 26 files | Applied; the same suites pass with the same counts |
+
+The table below describes the earlier 17-file rehearsal.
+
+## 2026-12-23 second update · Production compared read-only · Wave was 17 files
 
 Production was read, never written. It has the expected 23 versions, 10 accounts holding 100 coins each, and no scan requests.
 
@@ -167,7 +358,7 @@ Stop on any nonzero CLI exit or failed restore verification. Keep the rehearsal 
 
 ### 2. Restrict the migration workdir and prove the non-contiguous plan
 
-Construct an external migration workdir that contains **only** the 23 verified, already-applied versions plus the 17 selected files below after successful rehearsal, or a revised list that has independently passed rehearsal. No other SQL files, seeds, roles, or Vault updates are included. Use the fresh live history and abort if it differs from the expected baseline. Run `--include-all` only in this workdir, since selected missing versions precede already-applied versions. Preview both the selected project and exact ordered versions. [CLI push flags](https://supabase.com/docs/reference/cli/supabase-db-push)
+Construct an external migration workdir that contains **only** the 23 verified, already-applied versions plus the 33 selected files below after successful rehearsal, or a revised list that has independently passed rehearsal. No other SQL files, seeds, roles, or Vault updates are included. Use the fresh live history and abort if it differs from the expected baseline. Run `--include-all` only in this workdir, since selected missing versions precede already-applied versions. Preview both the selected project and exact ordered versions. [CLI push flags](https://supabase.com/docs/reference/cli/supabase-db-push)
 
 ```powershell
 $baseline = @(
@@ -183,7 +374,10 @@ $selected = @(
     '20260928140000','20260930160000','20261001014515','20261004120000',
     '20261004130000','20261008120000','20261008173000','20261206175949',
     '20261206184202','20261223100000','20261223110000','20261223120000',
-    '20261223130000'
+    '20261223130000','20261224100000','20261224110000','20261224120000',
+    '20261224130000','20261224140000','20261224150000','20261224160000',
+    '20261224170000','20261224180000','20261224190000','20261224200000',
+    '20261224210000','20261224220000','20261224230000','20261224240000','20261224250000'
 )
 $workspace = Join-Path $env:TEMP ('CapyVocab-core-release-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $workspace | Out-Null
@@ -196,12 +390,12 @@ foreach ($version in ($baseline + $selected)) {
     if ($files.Count -ne 1) { throw "Expected one file for $version" }
     Copy-Item -LiteralPath $files[0].FullName -Destination $stage
 }
-if (@(Get-ChildItem $stage -File).Count -ne 40) { throw 'Unexpected staged file count' }
+if (@(Get-ChildItem $stage -File).Count -ne 56) { throw 'Unexpected staged file count' }
 & $cli db push --workdir $workspace --project-ref $production --include-all --skip-vault --dry-run
 if ($LASTEXITCODE -ne 0) { throw 'Dry-run failed' }
 ```
 
-The dry-run must propose exactly the **17 ordered versions** in `$selected`. Treat the proposed list as a gate. Pause before any production write. Validate the same file hashes and baseline again at the approved apply window.
+The dry-run must propose exactly the **33 ordered versions** in `$selected`. Treat the proposed list as a gate. Pause before any production write. Validate the same file hashes and baseline again at the approved apply window.
 
 ### 3. Apply only after approval, then verify every boundary
 
@@ -243,7 +437,7 @@ WHERE n.nspname='public' AND c.relname IN (
 GROUP BY c.relname,c.relrowsecurity ORDER BY c.relname;
 ```
 
-Expected after an unchanged 17-version wave: 40 applied versions with the former 23 still present, the planned RPC signatures and RLS tables, a union in the view, both helpers reading the view, and both capture EXECUTE results false. Repeat read-only advisor checks. Use approved synthetic accounts for any production smoke. Keep social gating and both scan deployments unchanged.
+Expected after an unchanged 19-version wave: 42 applied versions with the former 23 still present, the planned RPC signatures and RLS tables, a union in the view, both helpers reading the view, and both capture EXECUTE results false. Repeat read-only advisor checks. Use approved synthetic accounts for any production smoke. Keep social gating and both scan deployments unchanged.
 
 ### Rollback by boundary
 

@@ -68,3 +68,6 @@ macos/Flutter/GeneratedPluginRegistrant.swift
 # Symbol files
 *.symbols
 *.niko
+
+# Cloudflare publishing tool cache
+.wrangler/

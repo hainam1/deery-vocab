@@ -62,7 +62,7 @@ Milestone này phải tạo đầu vào ổn định cho bảng xếp hạng b�
 - Màn Bạn bè có `Thêm bạn`, ba tab request/accepted và lối mở Chat sau cờ
   `FRIENDS_ENABLED`. Runner Web/Android exact Staging bật cờ rõ ràng; default và
   Production vẫn tắt.
-- UI Search chỉ hiển thị exact username, debounce 350 ms, validation local,
+- UI Search tìm theo tên hoặc username (`search_people`, từ 24/12/2026), debounce 350 ms, validation local,
   stale-query/account cancellation, offline fail-fast và result chỉ chứa public
   profile. Send không tự giả accepted và refresh outgoing sau kết quả server.
 - Email/phone discovery, opt-in và OTP không còn được render trong Settings hay

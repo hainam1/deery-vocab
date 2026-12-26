@@ -51,7 +51,8 @@ flutter test test/features/ai_scan test/features/vocab_scan `
 8. Edge Function gọi chuỗi model Gemini, chuẩn hóa kết quả.
 9. Flutter parse, validate, deduplicate, rank và normalize bounding box.
 10. Lưu record kết quả vào SQLite trên native hoặc RAM trên web.
-11. Vẽ bounding box, connector và card từ vựng trực tiếp trong bottom sheet.
+11. Vẽ connector và card từ vựng trực tiếp trong bottom sheet. Bounding box chỉ
+    dùng để đặt nhãn và mũi tên, không được vẽ lên ảnh.
 12. Cho phép mở fullscreen và zoom/pan toàn bộ ảnh + overlay.
 13. Chọn style label Mặc định, Tối giản hoặc Tự thiết kế; style được áp dụng
     đồng nhất cho preview và fullscreen.
@@ -156,7 +157,7 @@ UI có hai nút:
 
 | Nút | Key | Luồng |
 | --- | --- | --- |
-| Chụp ảnh thô | `pick-camera-button` | `_captureAndScan()` |
+| Chụp ảnh | `pick-camera-button` | `_captureAndScan()` |
 | Tải ảnh lên | `pick-gallery-button` | `_pickAndScan(gallery)` |
 
 `_pickAndScan()` là orchestration method chính trong
@@ -394,6 +395,21 @@ Content-Type: application/json; charset=utf-8
 - Timeout tổng phía Flutter: 90 giây.
 - `http.ClientException` được chuyển thành `GeminiApiException(statusCode: 0)`.
 
+Trường tùy chọn (26/12/2026):
+
+- `learning_language`: ngôn ngữ của từ trả về, mặc định `en`.
+- `scan_topic`: `food`, `fruit`, `body`, `clothes`, `vehicle`, `animals`,
+  `nature` hoặc `street` (`ScanTopic` phía app, `SCAN_TOPICS` trong
+  `scan_topic.ts`). Thiếu hoặc lạ -> quét tự động: ảnh món ăn trả về món và
+  nguyên liệu, ảnh cận cảnh người, xe, con vật trả về các bộ phận, ảnh khác trả
+  về vật nguyên vẹn như trước.
+
+Mỗi từ trong phản hồi có thể kèm `topic`, một trong 15 chủ đề của bài tập chụp
+ảnh; giá trị lạ bị bỏ. App dùng nó để lọc "Từ của tôi" (`docs/my_words.md`) và
+để báo khi ảnh không có gì thuộc chủ đề đã chọn. Dòng "Chủ đề"
+mở danh sách chủ đề; sau khi quét, đổi sang chủ đề khác thì hiện nút "Quét lại
+ảnh này", quét lại đúng ảnh đang xem: request ID mới, thêm một lượt, thêm một Photo Note.
+
 ### 5.3 Edge input validation
 
 Edge Function:
@@ -431,6 +447,12 @@ Edge prompt yêu cầu tối đa 12 vật thể:
 - tên tiếng Anh tự nhiên, lowercase, thường là singular;
 - không suy diễn subtype/brand/function/đặc điểm không nhìn thấy;
 - IPA;
+- số nhiều (`plural`) với tiếng Anh, Pháp, Đức, Tây Ban Nha, Ý, Bồ Đào Nha, Nga.
+  Server ghép sau phiên âm: `/ʃtuːl/ · Pl. die Stühle`; app tách ở ` · Pl. `
+  (`lib/core/utils/word_reading.dart`);
+- khi ảnh có người hoặc con vật đang làm gì đó: thêm 1–3 cụm từ cố định ở cuối
+  danh sách, ví dụ `ride a bicycle`, `Fahrrad fahren` (`phrase: true`). Để đồ vật
+  trước vì `gemini-3.5-flash-lite` bỏ sót đồ vật khi cụm từ đứng trước;
 - nghĩa tiếng Việt sát vật thể;
 - bounding box nguyên trong hệ tọa độ 0..1000;
 - JSON thuần, không explanation.
@@ -456,14 +478,16 @@ trên mỗi word.
 
 ### 6.2 Model chain hiện tại
 
-`supabase/functions/gemini-vision-scan/gemini_client.ts`:
+`model_policy.ts` chọn model, `gemini_client.ts` và `key_failover.ts` chạy theo thứ tự:
 
 ```text
-1. gemini-3.5-flash-lite
-2. gemini-3.7-flash
-3. gemini-3.5-flash
-4. gemini-3.6-flash
+1. gem/gemini-3.6-flash      key chính
+2. gemini-3.5-flash-lite     cùng key: khi 403, 404, 429, 5xx, hết giờ, mất mạng hoặc không đọc được từ nào
+3. key dự phòng, cũng theo thứ tự 1 rồi 2
 ```
+
+401 và 402 (key bị từ chối, hết tiền) sang thẳng key dự phòng. Cả lượt quét không
+bắt đầu yêu cầu nào có thể kéo quá 80 giây, vì app chỉ chờ 90 giây.
 
 Config chung:
 
@@ -704,7 +728,7 @@ bộ geometry/text/stroke sang viewport.
 
 Resize canvas/zoom/rebuild không làm solve lại nếu key không đổi. Thay word hoặc
 kích thước ảnh thật mới recompute. Nếu words > 15 hoặc solver ném exception,
-widget fallback sang chỉ vẽ bounding box, không crash UI.
+widget chỉ hiển thị ảnh, không có nhãn, và không crash UI.
 
 ### 11.4 Placement pipeline
 
@@ -738,16 +762,16 @@ fallbackEdge
 
 Painter vẽ theo thứ tự:
 
-1. Bounding box amber fill alpha 0.22.
-2. Border deep orange 2 px.
-3. Connector/arrow.
-4. Label card màu warm white, viền Capy brown.
-5. Number badge hai chữ số (`01`, `02`, ...).
-6. Deer sticker/cookie decoration nếu geometry đủ chỗ.
-7. Ba dòng text:
+1. Connector/arrow.
+2. Label card màu warm white, viền Capy brown.
+3. Number badge hai chữ số (`01`, `02`, ...).
+4. Deer sticker/cookie decoration nếu geometry đủ chỗ.
+5. Ba dòng text:
    - English word;
    - IPA;
    - Vietnamese meaning.
+
+Từ 24/12/2026 không vẽ nền hay khung quanh vật thể.
 
 Label hit testing có hỗ trợ card, badge và decoration; label vẽ sau nhận tap
 trước nếu fallback buộc overlap. Tuy nhiên current callers không truyền
@@ -868,7 +892,8 @@ Edge runtime dùng:
 ```text
 GEMINI_API_KEY             required (Vilao consumer API key)
 GEMINI_BASE_URL            optional; defaults to https://api.vilao.ai/v1
-GEMINI_MODEL               optional; defaults to gemini-3.5-flash-lite
+GEMINI_MODEL               optional; defaults to gem/gemini-3.6-flash
+GEMINI_FALLBACK_MODEL      optional; defaults to gemini-3.5-flash-lite
 SUPABASE_URL               required cho auth, entitlement, ledger và health
 SUPABASE_SERVICE_ROLE_KEY  required cho entitlement, ledger và health
 SUPABASE_ANON_KEY          hoặc publishable key format, required cho auth
@@ -932,7 +957,7 @@ Các path `data/...` trong bảng trên nằm dưới `lib/features/ai_scan/`.
 | File | Trách nhiệm |
 | --- | --- |
 | `lib/features/ai_scan/presentation/widgets/vocab_canvas_overlay.dart` | Image load/cache/composition/painter/hit-test |
-| `lib/features/ai_scan/presentation/label_visual_style.dart` | Preset Mặc định/Tối giản; style độc lập cho box label, badge, connector, bounding box và trang trí |
+| `lib/features/ai_scan/presentation/label_visual_style.dart` | Preset Mặc định/Tối giản; style độc lập cho box label, badge, connector và trang trí |
 | `lib/features/ai_scan/presentation/label_template_store.dart` | Lưu/đọc mẫu custom bằng SharedPreferences và cập nhật khi trùng tên |
 | `lib/features/ai_scan/presentation/widgets/note_template_selector.dart` | Adaptive grid gồm hai preset, các mẫu đã lưu và card Tự thiết kế luôn ở cuối; Free được tạo một mẫu, Pro được tạo thêm qua entitlement hook |
 | `lib/features/ai_scan/presentation/widgets/custom_label_style_editor.dart` | Preview trước/sau, năm nhóm đóng mở và luồng đặt tên → lưu → áp dụng mẫu |
@@ -1076,10 +1101,10 @@ Trước khi sửa:
 - Fullscreen biến đổi ảnh và overlay cùng nhau.
 - Mẫu Tối giản áp dụng chữ/viền/mũi tên đen trắng và bỏ trang trí ở preview
   lẫn fullscreen.
-- Custom editor không overflow ở viewport rộng 320 px; năm nhóm đóng mở cập
-  nhật box label, badge độc lập, connector, bounding box và trang trí.
+- Custom editor không overflow ở viewport rộng 320 px; các nhóm đóng mở cập
+  nhật box label, badge độc lập, connector và trang trí.
 - Preview Tự thiết kế hiển thị so sánh trước/sau; connector có đủ nét liền/đứt,
-  ba đầu mũi tên và trạng thái tắt halo; bounding box có thể tắt hoàn toàn.
+  ba đầu mũi tên và trạng thái tắt halo; không có khung quanh vật thể.
 - Mẫu custom được đặt tên và lưu local; tên trùng không phân biệt hoa/thường sẽ
   cập nhật mẫu cũ thay vì tạo bản sao. Card mẫu đã lưu nằm trước Tự thiết kế,
   có thể chạm để áp dụng mà không mở editor. Gói Free chỉ tạo một mẫu; lần tạo

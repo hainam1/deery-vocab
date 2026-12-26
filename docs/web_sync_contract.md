@@ -1,6 +1,6 @@
 # Hợp đồng đồng bộ Web ↔ App
 
-> Cập nhật 23/12/2026. Dành cho người làm bản web dùng chung tài khoản, xu, thú cưng và trận đấu với app.
+> Cập nhật 24/12/2026. Dành cho người làm bản web dùng chung tài khoản, xu, thú cưng và trận đấu với app.
 > Đã kiểm chứng trên Supabase cục bộ. Production và Staging **chưa** có các migration `202612*`.
 
 ## 1. Chọn cách làm web
@@ -26,35 +26,62 @@ Luật xu và bảng giá: [coin_rules_plan.md](coin_rules_plan.md).
 
 | RPC | Tham số | Kết quả hoặc mã lỗi |
 |---|---|---|
-| `get_shop_state` | không | `{user_id, balance, loadout, items[]}` |
+| `get_shop_state` | không | `{user_id, balance, loadout, deals_end_at, items[]}` |
 | `purchase_shop_item` | `p_operation_id, p_item_id, p_expected_price, p_quantity` (1–10) | Lỗi: `insufficient_coins`, `price_changed`, `already_owned`, `item_unavailable`, `operation_conflict`, `invalid_purchase`, `profile_not_found` |
 | `equip_shop_item` | `p_item_id, p_equipped` | Lỗi: `item_not_owned`, `slot_required`, `item_not_equippable` |
 
-- `loadout`: `{pet, background, head?, face?, neck?}`, giá trị là ID vật phẩm.
-- `items[]`: `{id, name, description, price, rarity, category, slot, effect, max_quantity, quantity}`.
+- `loadout`: `{pet, background, map, head?, face?, neck?, back?, hand?, companion?, effect?}`, giá trị là ID vật phẩm.
+- `items[]`: `{id, name, description, price, list_price, is_reward, rarity, category, slot, effect, max_quantity, quantity}`.
+- `category`: `pet`, `accessory`, `companion`, `background`, `map`, `effect` hoặc `skill`. Gặp giá trị lạ thì bỏ qua món đó.
+- `map` là nền bản đồ học tập ở Trang chủ. Luôn có giá trị, mặc định `map_forest`. Đường dẫn mở thẳng mục này: `/pet-shop?tab=map`.
+- `price` là giá đang bán, đã trừ ưu đãi; gửi đúng số này trong `p_expected_price`. Món đang giảm có `price` nhỏ hơn `list_price`. Ưu đãi đổi lúc `deals_end_at`; khi đó giá cũ trả lỗi `price_changed`.
+- Món có `is_reward` không bán, chỉ nhận từ nhiệm vụ.
+- Người dùng có thể đổi đồ trên thiết bị khác. Gọi lại `get_shop_state` khi tab được mở trở lại, và khi `users.total_coins` nhận qua Realtime khác `balance` đang giữ. Việc chỉ đổi đồ, không tốn xu, không phát sự kiện Realtime.
 - Lịch sử xu: đọc bảng `coin_ledger` (chỉ thấy dòng của mình).
-- Hình thú cưng, phụ kiện và bối cảnh được vẽ bằng code trong [art/](../lib/features/pet_shop/presentation/art/), không có file ảnh. Web viết riêng phải vẽ lại hoặc xuất SVG.
+- Hình thú cưng, phụ kiện, bối cảnh và bản đồ học tập được vẽ bằng code trong [art/](../lib/features/pet_shop/presentation/art/), không có file ảnh. Web viết riêng phải vẽ lại hoặc xuất SVG.
+
+### Nhiệm vụ
+
+| RPC | Tham số | Kết quả hoặc mã lỗi |
+|---|---|---|
+| `get_quest_board` | không | `{user_id, day_ends_at, week_ends_at, quests[]}` |
+| `claim_quest` | `p_quest_id, p_period` | Trả lại cả bảng mới. Lỗi: `quest_not_ready`, `quest_locked`, `quest_expired` |
+
+- `quests[]`: `{id, board, chapter, metric, title, detail, goal, progress, coins, period, unlocked, claimed, reward, items}`.
+- `board`: `daily`, `weekly`, `journey`, `achievement` hoặc `collection`. Gặp giá trị lạ thì bỏ qua.
+- Gửi lại nguyên giá trị `period` nhận được. Gọi lặp lại an toàn: mỗi kỳ chỉ trả một lần.
+- `reward` là món quà kèm theo, `items` là các món của bộ sưu tập. Cả hai có cùng dạng với `items[]` của cửa hàng.
+- Sau khi nhận, gọi lại `get_shop_state` để cập nhật số xu và kho đồ. Sau khi mua đồ, gọi lại `get_quest_board`.
 
 ## 4. Đấu trường
 
 | RPC | Tham số |
 |---|---|
-| `create_arena_match` | `p_operation_id, p_guest_id` (null = đấu tập), `p_bet` (0–200, bước 10) |
+| `create_arena_match` | `p_operation_id, p_guest_id` (null = đấu tập), `p_bet` (0–200, bước 10), `p_game` (mặc định `quiz`), `p_language` (`vi`, `en`, `zh`, `ja`, `ko`, `fr`, `de`, `es`, `it`, `pt`, `ru`) và `p_level` (`easy`, `medium`, `hard`, `extreme`, `mix`); bỏ trống hai tham số cuối thì lấy theo hồ sơ người chơi. `chain`, `scramble`, `missing` không có cho `zh`, `ja`, `ko`, `vi`: lỗi `game_not_in_language` |
 | `respond_arena_match` | `p_match_id, p_accept` |
-| `cancel_arena_match` | `p_match_id` |
+| `leave_arena_match` | `p_match_id`: hủy hoặc từ chối lời mời, hoặc rời trận; trận đóng ngay |
+| `get_arena_live` | `p_match_id`, chỉ cho trận với bạn bè → `{match, phase, position, starts_in_ms, expires_in_ms, turn, opponent}` |
+| `get_arena_invites` | không → `[{match, expires_in_ms}]` |
+| `send_arena_emote` | `p_match_id, p_emote` (`laugh`, `love`, `wow`, `cry`, `angry`, `clap`, `fire`, `good`), trong 10 phút sau trận |
 | `list_arena_matches` | không |
 | `get_arena_match` | `p_match_id` (kèm phần xem lại khi trận đã xong) |
-| `next_arena_question` | `p_match_id` → câu hỏi, hoặc `null` khi hết |
+| `next_arena_question` | `p_match_id` → câu hỏi, hoặc `null` khi hết; chỉ cho đấu tập, trận với bạn bè báo lỗi `update_required` |
 | `use_arena_skill` | `p_match_id, p_position, p_skill` (`fifty`, `time`, `shield`, `double`) |
-| `answer_arena_question` | `p_match_id, p_position, p_choice` (null = hết giờ) |
+| `answer_arena_question` | `p_match_id, p_position`, rồi `p_choice` hoặc `p_text` (cả hai null = hết giờ) |
 
-- `answer_arena_question` trả `{retry:true, turn}` khi khiên đỡ, còn lại `{retry:false, is_correct, choice, correct_index, points, score, finished}`.
-- Trận: `id, mode, status, end_reason, is_host, bet, question_count, created_at, expires_at, finished_at, answered, my_score, my_finished, opponent_finished, opponent_score, outcome, opponent`.
+- `get_friends_presence` (không tham số) → `{"<id bạn>": "online" | "idle"}`, chỉ gồm bạn bè hai bên đã chấp nhận và đang mở app; ai không có trong kết quả là offline. Trang Bạn bè gọi lại mỗi 30 giây khi đang hiện. Cần migration `20261228110000` (đã lên Production ngày 26/12/2026).
+- Phần đấu cùng lúc cần migration `20261228100000` (đã lên Production ngày 26/12/2026).
+- `phase`: `waiting`, `lobby`, `countdown`, `question`, `answered`, `reveal`, `over`. `turn` chỉ có ở `question`; `starts_in_ms` ở `countdown` và `reveal`; `expires_in_ms` ở `waiting`. `opponent`: `{score, answered, last_correct, here}`.
+- Gọi `get_arena_live` mỗi 2 giây khi đang trong trận, thêm khi có tín hiệu Realtime và khi hết `starts_in_ms`. Lần gọi này cũng báo người chơi còn ở đó: im 30 giây là rời trận.
+- `answer_arena_question` trả `{retry:true, turn}` khi khiên đỡ, còn lại `{retry:false, is_correct, choice, correct_index, answer, timed_out, points, score, finished}`.
+- `game`: `quiz`, `chain`, `pairs`, `scramble`, `missing`, `listen`. `pairs` và `scramble` trả lời bằng `p_text`: chuỗi 4 chữ số (vị trí nghĩa của từng từ) hoặc từ tiếng Anh. Các trò khác dùng `p_choice` 0–3.
+- Trận: `id, mode, game, status, end_reason, is_host, bet, question_count, created_at, expires_at, finished_at, answered, my_score, my_finished, opponent_finished, opponent_score, outcome, opponent`.
   - `status`: `waiting`, `in_progress`, `completed`, `cancelled`.
-  - `end_reason`: `finished`, `forfeit`, `declined`, `withdrawn`, `expired`, `replaced`.
-- Câu hỏi: `position, total, direction (en_vi|vi_en), prompt, options[4], removed, shield_ready, doubled, remaining_ms, score, used_skills, skills`.
+  - `end_reason`: `finished`, `forfeit`, `declined`, `withdrawn`, `expired`, `replaced`, `left`, `no_show`, `closed`.
+  - Trận với bạn bè đã xong có thêm `can_emote, my_emote, my_emotes, opponent_emote, opponent_emotes`.
+- Câu hỏi: `game, position, total, direction (en_vi|vi_en), prompt` (`pairs`: 4 từ nối bằng `|`)`, note, options` (`scramble`: các chữ cái)`, hint, removed, shield_ready, doubled, remaining_ms, score, used_skills, skills`.
 - Đồng hồ chạy theo `remaining_ms` của máy chủ. Tải lại trang không được thêm giờ.
-- Mã lỗi: `friend_required`, `match_already_open`, `too_many_challenges`, `invalid_match`, `match_not_found`, `match_already_started`, `stake_age_restricted`, `stake_requires_lesson`, `stake_daily_limit`, `skill_limit`, `skill_already_used`, `skill_not_owned`, `turn_closed`, `invalid_choice`, `insufficient_coins`, `operation_conflict`, `profile_not_found`.
+- Mã lỗi: `friend_required`, `match_already_open` (chi tiết `your_turn` hoặc `invite_received`, gợi ý là id trận), `friend_busy`, `too_many_challenges`, `update_required`, `invalid_emote`, `emote_closed`, `invalid_match`, `match_not_found`, `match_already_started`, `stake_age_restricted`, `stake_requires_lesson`, `stake_daily_limit`, `skill_limit`, `skill_already_used`, `skill_not_owned`, `turn_closed`, `invalid_choice`, `insufficient_coins`, `operation_conflict`, `profile_not_found`.
 
 ## 5. Thông báo và cập nhật tức thì
 
@@ -62,21 +89,28 @@ Luật xu và bảng giá: [coin_rules_plan.md](coin_rules_plan.md).
 - `route` cho biết nơi mở khi bấm: `/friends`, `/pet-shop`, `/solo-arena` hoặc `/solo-arena/<id>`.
 - Nghe Realtime trên `users` (số dư, chuỗi học), `notifications` và `solo_arena_matches`. Khi có tín hiệu thì gọi lại RPC; đừng cộng trừ xu ở client.
 
-## 6. Ngôn ngữ giao diện
+## 6. Ngôn ngữ
 
-- 7 ngôn ngữ: `vi`, `en`, `zh`, `ja`, `ko`, `es`, `fr`. Mặc định theo ngôn ngữ máy; ngôn ngữ ngoài danh sách dùng tiếng Anh.
-- Lựa chọn lưu **trên từng thiết bị** (`app_interface_language`), không lưu theo tài khoản. App và web vì vậy có thể khác nhau.
-- Khóa dịch là chính câu tiếng Việt; từ điển ở [catalogs/](../lib/core/i18n/catalogs/). Web riêng nên xuất các file này sang JSON thay vì dịch lại.
-- Tên vật phẩm, thông báo và mô tả xu từ máy chủ là tiếng Việt. Client dịch bằng cùng từ điển, xem [tr.dart](../lib/core/i18n/tr.dart).
-- Bản dịch do máy tạo, chưa có người bản ngữ duyệt. Một số tên emoji, sticker và quốc gia mới có tiếng Anh.
+- Giao diện chỉ có tiếng Việt và tiếng Anh. Khóa dịch là chính câu tiếng Việt; bản tiếng Anh ở [en.dart](../lib/core/i18n/catalogs/en.dart). Web viết riêng nên xuất file này sang JSON.
+- Lựa chọn giao diện lưu **trên từng thiết bị** (`app_interface_language`), không theo tài khoản.
+- Ngôn ngữ muốn học lưu theo tài khoản (`user_language_profiles.learning_language_code`), có 13 lựa chọn. Quét ảnh trả từ bằng ngôn ngữ này, nghĩa theo tiếng Việt hoặc tiếng Anh. Danh sách phải giống nhau ở app, migration `20261224150000` và `gemini-vision-scan`.
+- Đấu trường vẫn dùng bộ từ tiếng Anh.
+
+### Ảnh và album
+
+- Đồng bộ chỉ chạy sau khi người dùng đồng ý; `user_settings.photo_sync_enabled` áp dụng cho cả tài khoản.
+- Ảnh nằm trong kho riêng tư `photo_notes`, đường dẫn `{user}/{media}/display.webp` hoặc `.jpg`. Kích thước và SHA-256 phải khớp `media_assets`.
+- Client nén ảnh cạnh dài tối đa 1024 px, WebP 82, hoặc JPEG 85 khi trình duyệt không ghi được WebP. Gửi quét và lưu cùng một file.
+- Thiết bị khác nhận tín hiệu qua `library_change_events` rồi kéo phần thay đổi. Ảnh tải khi hiển thị.
+- Album và ảnh trong album: dòng có `updated_at` mới hơn thắng; xóa là đánh dấu, không xóa dòng.
 
 ## 7. Phần web chưa ngang app
 
 | Phần | Hiện trạng trên web |
 |---|---|
-| Ảnh quét và Thư viện | Lưu trong trình duyệt; sao lưu đám mây đang tắt trên web |
-| Album và lịch ôn từ (SRS) | Chưa có hợp đồng đồng bộ, kể cả giữa hai điện thoại |
-| Bạn bè, nhóm, chat | Client chỉ mở khi chạy với Staging; nơi khác hiện "chưa sẵn sàng" |
+| Lịch ôn từ (SRS) | Chưa có hợp đồng đồng bộ, kể cả giữa hai điện thoại |
+| Trạng thái đã đọc của chat | Từ `20261225110000` lưu trên máy chủ (`chat_read_positions`), dùng chung cho web và app. Chỉ chính chủ đọc được, không phải dấu "đã xem" |
+| Bạn bè, nhóm, chat | Client mở với Staging, máy chủ cục bộ, và Production khi build với `SOCIAL_PRODUCTION=true`; chỉ dùng cờ này sau khi chạy đủ migration trên Production |
 | Email liên hệ cho bạn bè xem | Cần migration `20260924120000`; khi thiếu, Cài đặt chỉ hiện email |
 | Font Trung, Nhật, Hàn | Flutter Web tải Noto từ mạng ở lần đầu |
 | Thanh toán tiền thật | Chưa có |
@@ -84,5 +118,5 @@ Luật xu và bảng giá: [coin_rules_plan.md](coin_rules_plan.md).
 ## 8. Trước khi mở web cho người dùng
 
 1. Sao lưu và chạy migration theo [PROD_ROLLOUT_CORE.md](release/PROD_ROLLOUT_CORE.md).
-2. Thêm địa chỉ web vào danh sách redirect của Supabase Auth, và vào Google/Facebook nếu dùng.
+2. Thêm địa chỉ web vào danh sách redirect của Supabase Auth, và bật Google/Facebook theo [SOCIAL_SIGN_IN.md](release/SOCIAL_SIGN_IN.md).
 3. Thử một tài khoản trên app và web cùng lúc: mua đồ ở app thì web phải đổi số dư, và ngược lại.

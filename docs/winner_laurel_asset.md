@@ -1,5 +1,7 @@
 # Winner laurel artwork
 
+> No longer used since 2026-12-24: replaced by the podium in `lib/features/home/presentation/widgets/mini_leaderboard_podium.dart`. The image file was removed on 2026-12-25; it is in the git history up to `dea122f`.
+
 - Artwork: Golden Laurel Wreath, by GDJ (user-selected metallic broad leaves).
 - Source: https://www.clipsafari.com/clips/o242637-golden-laurel-wreath
 - License: CC0 1.0 / public domain, as stated on the source page.

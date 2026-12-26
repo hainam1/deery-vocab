@@ -161,6 +161,12 @@ black
 
 dark green
 
+Không dùng chữ trắng trên nền xanh lá, cam, xanh dương, coral, mint hay vàng.
+
+Chữ thường cần độ tương phản từ 4,5 trở lên, chữ lớn và biểu tượng từ 3 trở lên. `StickerButton` tự chọn màu chữ đọc được theo nền (`AppColors.readableOn`). Khi cần chữ hoặc biểu tượng có màu trên nền sáng, dùng `redText`, `orangeText`, `greenText`, `blueText`, không dùng màu nền rực.
+
+App chỉ có một giao diện sáng, kể cả khi máy để chế độ tối.
+
 Không dùng
 
 gradient làm visual chính
@@ -1414,3 +1420,85 @@ Modern EdTech              10% → Learning Experience
 Design mantra
 
 Chỉ những thứ quan trọng mới được phép “ồn”.
+
+## Bố cục web (24/12/2026)
+
+- Từ 1024 px: menu dọc bên trái, mỗi chức năng một hàng, Cài đặt nằm dưới cùng. Dưới 1024 px: thanh điều hướng dưới. Mã: `lib/shared/navigation/side_nav_bar.dart`.
+- Nội dung là một cột căn giữa, rộng tối đa 1200 px, cuộn từ trên xuống. Không chia trang thành hai cột.
+- Nút chat cạnh menu to 88 px, cố định cách góc dưới bên phải 28 px, không tự ẩn và không kéo được; hộp chat mở ngay tại góc đó. Dưới 1024 px nút vẫn 64 px, kéo được và tự nép vào mép.
+- Nhiệm vụ, Đấu trường, Thông báo, Cài đặt và Nhóm mở thành hộp nổi khi cửa sổ từ 600×480; nhỏ hơn thì toàn màn hình. Mã: `lib/shared/navigation/popup_box.dart`.
+- Nút, thẻ, ô nhập, hộp thoại lấy viền mực và bóng cứng từ `AppTheme.light` và `InkShape`. Đừng đặt `shape`/`side` riêng trong `styleFrom`, trừ khi nút nằm trong khung đã có bóng.
+
+## Nhân vật Deery (24/12/2026)
+
+- App không còn dùng video. Deery là hình vẽ bằng code (`paintPet` với `pet_deery`), nên nét ở mọi kích thước và giống thú cưng trong Cửa hàng.
+- Màn hình đăng nhập: `DeeryWorldPicture` trong `lib/shared/widgets/deery_pictures.dart`, tự đổi bố cục theo khung ngang hay dọc.
+- Thiết lập ban đầu: `DeeryNoteTaker`. Mỗi bước một cảnh và trang phục. Deery viết khi câu trả lời thay đổi, ngừng sau 1,1 giây rồi cười. Khi máy bật giảm chuyển động, tranh đứng yên nhưng trang giấy vẫn thêm chữ.
+
+## Cửa hàng, ngôn ngữ và ảnh (24/12/2026)
+
+- Cửa hàng chia mỗi mục thành kệ theo bậc, từ Thường đến Huyền thoại, trong kệ xếp rẻ trước; quà hành trình ở cuối. Tiêu đề kệ có màu bậc, số sao và "Đã có x/y". Mã: `TierTitle` trong `shop_shelves.dart`.
+- Bộ sưu tập xếp một cột trên điện thoại, tối đa ba cột trên màn rộng.
+- Bản đồ và bối cảnh xu hướng ghép từ một kho đạo cụ chung trong `map_props.dart` (quán, tháp, đèn neon, đồ ăn, cây, xe). Cảnh mới chỉ cần danh sách đạo cụ và vị trí trong `map_scenes_trend.dart` hoặc `background_art_trend.dart`; đạo cụ không đè lên bảy chặng của bản đồ.
+- Mọi danh sách chọn (ngôn ngữ, trình độ, chủ đề bài tập, album trong chat) dùng `InkSelectField` / `showInkPicker` trong `lib/shared/widgets/ink_select.dart`: ô viền mực có cờ, danh sách nổi cuộn được, chỉ dòng đang chọn có viền, nền vàng nhạt và dấu tích, các dòng khác không viền, có thể kèm icon; mỗi dòng cao từ 52 px. Màu chữ đặt cố định theo nền, không lấy từ theme. Đừng dùng `DropdownButton`.
+- Chọn ngôn ngữ muốn học và trình độ ở bước 2 của thiết lập ban đầu và trong Cài đặt. Chọn giao diện chỉ có Tiếng Việt và English.
+- Đầu trang Album có một nhãn trạng thái: Đang đồng bộ, Đã đồng bộ hoặc Offline. Kéo xuống để đồng bộ ngay. Thẻ hỏi bật đồng bộ chỉ hiện khi tài khoản chưa trả lời.
+- Cài đặt → Ảnh trên máy: số ảnh, dung lượng và nút dọn. Luôn hỏi lại và nói rõ ảnh nào được giữ.
+- Nhắc học: app xin quyền một lần ở Trang chủ, lên lịch 14 ngày tới và lên lại mỗi lần mở app. Hôm đã thắp lửa thì không nhắc. Lời nhắc thân thiện, xoay vòng bốn câu, biểu tượng đầu Deery một màu (`ic_stat_deery`). Chưa dùng trên web.
+
+## Góc vui, ảnh chia sẻ và ảnh đại diện (24/12/2026)
+
+- Thẻ "Góc vui" ở Trang chủ gom Flashcard (một ô rộng cả hàng ở trên cùng) và sáu lối vào, 2, 3 hoặc 6 ô một hàng theo bề rộng thẻ và cỡ chữ (`EntryGrid.columnsFor`), để hàng nào cũng đầy. Mã: `home_fun_card.dart`.
+- Trên cảnh thú cưng chỉ có ba nút biểu tượng 46 px (tay cầm game, loa, móc áo), có tooltip và nhãn cho trình đọc màn hình, không có chữ để khỏi che nền. Mã: `SceneButton` trong `lib/shared/widgets/scene_button.dart`.
+- Thẻ Đấu trường ở Trang chủ có sáu ô trò chơi, rồi một hàng hai ô (Đại chiến lớp, Trận đấu của tôi), chạm cả ô để mở; không có nút "Chơi" riêng.
+- Thứ tự Trang chủ: thú cưng và chuỗi ngày, nhiệm vụ hôm nay, bản đồ, Góc vui, Đấu trường. Bảng xếp hạng chỉ có ở trang Bạn bè. Bản đồ hiện ba ngày gần nhất, bấm "Xem cả bản đồ" để mở hết và "Thu gọn bản đồ" để gọn lại; máy nhớ lựa chọn. Ở bản đồ tháng, nút "Đổi bản đồ" nằm giữa hai mũi tên; không đủ chỗ cho chữ thì xuống hàng riêng.
+- Chấm trạng thái ở góc ảnh đại diện trong trang Bạn bè: xanh (đang dùng), vàng (mở app nhưng năm phút không chạm), xám (offline). Có tooltip và nhãn cho trình đọc màn hình; chưa biết trạng thái thì không hiện chấm. Mã: `friend_presence_dot.dart`.
+- Quét ảnh chỉ có ở nút tròn cam của thanh dưới (trên máy tính: menu bên trái), Trang chủ không lặp lại. Flashcard là ô đầu tiên của Góc vui, rộng cả hàng, để không gì chen giữa thú cưng, nhiệm vụ và bản đồ. Lớp học nằm ở trang Bạn bè, trên máy tính là menu bên trái; Trang chủ không lặp lại. Khi có menu bên trái thì Trang chủ cũng không lặp lại chuông và cài đặt. Các lối vào khác dùng `EntryTile`: một cảnh nhỏ có Deery, bạn bè hoặc đồ vật ở trên, tên ở dưới, không chú thích. Mọi ô trong một thẻ chung một nền nhạt (Góc vui vàng nhạt, Đấu trường xanh nhạt); tranh phân biệt các ô, không tô mỗi ô một màu nền. Cảnh vẽ trong `lib/shared/widgets/entry_pictures.dart`, chỉ dùng vàng, san hô, bạc hà, xanh trời và trắng.
+- Nút "Thắp lửa" xanh khi hôm nay chưa tính vào chuỗi; đã tính thì xám, không bấm được và ghi "Đã thắp hôm nay". Quy tắc: `docs/daily_flame_checkin.md`.
+- Ảnh chia sẻ có khung 360×640 và xuất ra 1080×1920. Luôn bọc trong `SharePicture` để ảnh giống nhau trên mọi màn hình, không phụ thuộc cỡ chữ của máy. Không ảnh nào tự đăng: người dùng phải bấm Chia sẻ. Mã: `lib/shared/share/`.
+- Nút quay lại ở mọi trang là `AppBackButton`: mũi tên trơn, trong hộp nổi thì là dấu X. Không vẽ kiểu riêng.
+- Nút bấm được tối thiểu 44 px, kể cả trên web (`AppTheme` đặt `MaterialTapTargetSize.padded`).
+- Thanh dưới trên điện thoại có tên dưới mỗi nút.
+- Web có bản mới thì tab tự nạp lại lúc không ai bị phiền; ở yên một trang chính thì hiện thanh nhỏ "Có bản mới · Cập nhật" phía trên thanh dưới (`web_update_bar.dart`). Không hiện khi có trang hoặc hộp thoại ở trên. Quy tắc: `deploy/cloudflare/README.md`.
+- Bong bóng chat chỉ có ở Trang chủ và Bạn bè. Cuộn trang thì nó nép vào mép. Trên máy tính nó nằm ở mép phải, hiện ra khi rê chuột tới hoặc khi có tin chưa đọc.
+- Từ dùng: "Lớp" cho lớp học và Đại chiến lớp, "nhóm" chỉ cho nhóm chat của bạn bè, "Thẻ ảnh" cho thẻ chia sẻ, "Flashcard" cho thẻ học.
+- Bản đồ: ngày chưa tới có khóa xám nhạt, hôm nay chưa có ảnh thì hiện biểu tượng chụp ảnh, ngày có ảnh màu xanh lá.
+- Trang mở thành hộp nổi dùng `PopupPage`: nút đóng, tiêu đề, một cột cuộn rộng tối đa 560 px. Trên điện thoại trang chiếm toàn màn hình.
+- Việc không hoàn tác được phải hỏi lại bằng `confirmDialog`. Nút xác nhận ghi rõ hành động; đặt `destructive: true` khi có thứ bị xoá.
+- Ảnh đại diện thú cưng vẽ bằng `PetAvatarPainter`: mặt thú cưng trên nền phấn. Mọi nơi hiện người dùng đều dùng `AppUserAvatar`, không tự vẽ vòng tròn riêng. Người dùng chỉ chọn được thú cưng đã có và avatar đã nhận; món chưa có hiện ổ khóa cùng cách lấy. 12 avatar `avt_*` có cảnh nền riêng, bậc Sử thi và Huyền thoại có khung màu.
+- Độ khó của chặng hành trình luôn hiện bằng 1–4 ngọn lửa kèm chữ, không chỉ bằng màu.
+- Thẻ bấm được phải có nhãn nút cho trình đọc màn hình (`Semantics(button: true)` khi dùng `InkWell`).
+
+## Đấu trường: hai người đấu cùng lúc (25/12/2026)
+
+- Người mời vào thẳng phòng chờ: hai thú cưng (thú cưng của bạn mờ đi khi chưa vào phòng), đồng hồ của lời mời, thông tin trận và nút "Hủy lời mời". Đủ hai người thì đếm ngược rồi vào câu đầu. Mã: `arena_duel_view.dart`.
+- Lời mời là thẻ giữa màn hình, trên mọi trang, nền phía sau tối và không bấm được; chỉ có "Vào đấu" và "Từ chối". Lời mời không nằm trong Thông báo. Mã: `arena_invite_host.dart`.
+- Điểm của hai người nằm cạnh tên trên sân khấu. Dưới sân khấu là một dòng trạng thái ("Đang chờ … trả lời…", "… đã trả lời!", "Mất kết nối, đang thử lại…"). Dòng này luôn chiếm chỗ để câu hỏi và nút trả lời không bị xê dịch.
+- Kết quả từng câu của bạn chỉ hiện khi câu đã đóng cho cả hai.
+- Hết trận, thú cưng thắng vui, thú cưng thua buồn. Tám biểu cảm cố định (`ArenaEmote`), không gõ chữ được; biểu cảm hiện trong bong bóng trên thú cưng của người gửi và bật lại mỗi lần gửi.
+- Rời trận đang đấu phải hỏi lại và nói rõ ai thắng. Đồng hồ đếm bằng `SecondsLeft` hoặc `CountdownBar`, theo thời gian máy chủ báo, và vẫn chạy khi máy giảm chuyển động.
+
+## Camera và nhãn trên ảnh (24/12/2026)
+
+- Camera trên web mở bằng camera sau; nút đổi camera nằm cạnh nút chụp. Khung ngắm là một tấm ảnh in viền mực trên nền giấy kẻ, nút chụp màu vàng. Mã: `camera_capture_view.dart`. App Android vẫn dùng camera của máy.
+- Ảnh đã quét chỉ có mũi tên và nhãn từ. Không vẽ khung hay nền quanh vật thể, cả trong mẫu nhãn tự thiết kế.
+
+## Chuyển động và độ mượt trên web (24/12/2026)
+
+- Trang trí lặp mãi (lửa, thú cưng, rương, pháo hoa) dùng `AmbientMotion`, không tự tạo `AnimationController.repeat()`. Mọi trang trí chạy chung một nhịp 20 hình/giây trên web, 30 trên app; đứng yên khi giảm chuyển động, khi bị trang khác che, khi ra khỏi màn hình và khi đang cuộn.
+- Hình vẽ nhiều nét mà đứng yên thì bọc `StillPicture`; `subject` phải kể đủ mọi thứ làm hình thay đổi. Thẻ lớn trong trang cuộn thì bọc `ScrollPicture`.
+- Mã và lý do: `lib/shared/motion/`.
+
+## Âm thanh của cảnh (25/12/2026)
+
+- Mỗi bối cảnh và bản đồ có một đoạn âm thanh lặp. Mặc định tắt. Bật bằng nút loa trên cảnh thú cưng, trên bản đồ học tập và trên sân khấu của Cửa hàng; nhãn đọc màn hình là "Bật âm thanh" hoặc "Tắt âm thanh".
+- Mỗi lúc chỉ một âm thanh, chỉ khi đang xem Trang chủ hoặc Cửa hàng. Không báo lỗi khi không phát được: âm thanh chỉ là trang trí.
+- Trong Cửa hàng, món có âm thanh ghi "Có âm thanh" dưới mô tả và nghe thử được trước khi mua.
+- Cách hoạt động và cách thêm âm thanh: `docs/scene_sounds.md`.
+
+## Trang quản trị (24/12/2026)
+
+- Giao diện riêng, trầm hơn app: nền kem nhạt, thẻ trắng viền mảnh, thanh bên màu mực. Màu chỉ dành cho số liệu và việc đang chờ. Mã: `lib/features/admin/presentation/widgets/`.
+- Biểu đồ dùng `DayChart` (theo ngày) và `RankBars` (xếp hạng), một trục duy nhất. Màu theo thứ tự cố định: xanh dương, cam; đỏ chỉ cho lỗi. Mỗi biểu đồ theo ngày xem được dạng bảng.
+- Trạng thái luôn có biểu tượng và chữ (`StateLabel`), không chỉ bằng màu.
+- Bảng từ 620 px là hàng và cột; hẹp hơn thì mỗi dòng thành một khối (`AdminTable`).

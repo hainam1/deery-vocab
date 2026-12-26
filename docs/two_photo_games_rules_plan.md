@@ -1,16 +1,19 @@
 # Kế hoạch rule cho hai mini-game dùng ảnh
 
-## Luồng ngày chụp cập nhật 2026-10-08
+## Luồng hiện hành từ 2026-12-25: chỉ còn game điền chữ
 
-Bài học theo ngày chạy bắt buộc hai vòng: nối từ đúng hết trước, rồi điền chữ.
-Mỗi ảnh được chia thành các nhóm tối đa bốn đồ vật; ảnh và số đánh dấu của nhóm
-được giữ giống nhau trong hai vòng. Nếu một nhóm còn câu sai, nhóm đó được làm
-lại đầy đủ. Game 2 hiển thị ô ký tự riêng cho từng đồ vật, dùng một vùng nhập
+Game ghép từ với đồ vật (`photo_order_quiz`, "Nối từ" trong bài học) đã bỏ khỏi
+bài ngày, lượt chơi lại và ôn tập Library. Trò "Nối từ" của đấu trường là trò
+khác, không đổi.
+
+Bài ngày và lượt chơi lại đi lần lượt từng ảnh, mỗi câu tối đa bốn đồ vật chưa
+thuộc, có số đánh dấu. Điền đúng hết câu mới tính các từ của câu là đã thuộc;
+còn từ sai thì làm lại cả câu. Mỗi đồ vật có ô ký tự riêng, dùng một vùng nhập
 liên tục cho mỗi từ để giữ bộ gõ và Backspace hoạt động; chạm ô để sửa ký tự,
 giữ khoảng trắng của từ ghép và chấm theo normalizer Unicode hiện hành.
 
 Mỗi box có bóng đèn 3D nhỏ bên phải dòng đồ vật/số ký tự. Ba lần bấm mở
-lần lượt nghĩa tiếng Việt, phiên âm và đáp án tiếng Anh, giữ các gợi ý trước.
+lần lượt nghĩa tiếng Việt, phiên âm và từ vựng, giữ các gợi ý trước.
 Mức gợi ý của từng đồ vật lưu cùng bản nháp; không tự điền ô chữ và không thay
 đổi cách chấm/thưởng. Dữ liệu thiếu được báo rõ. Nguồn icon và giấy phép xem
 [fluent_light_bulb_asset.md](fluent_light_bulb_asset.md).
@@ -18,22 +21,35 @@ Khung gợi ý tự ẩn sau 5 giây đọc (tính sau khi tải xong dữ liệ
 sau mức 3 để xem lại; mỗi đồ vật có thời gian riêng. Mức gợi ý được giữ khi mở
 lại bài, còn khung gợi ý chỉ hiện khi chủ động bấm.
 
-Chỉ sau vòng điền đúng hết mới tạo kết quả hoàn thành và bản ghi chờ đồng bộ
-thưởng. SQLite v9 thêm `lesson_sessions.game_sequence_version`; câu hỏi, bản
-nháp và lịch sử vẫn lưu trong các trường JSON hiện có. Phiên ngày chưa xong
-được chuyển sang luật hai vòng khi mở lại, giữ ảnh nguồn và lịch sử nối từ;
-tiến trình hoàn thành tính lại theo game điền. Phiên đã kết thúc giữ kết quả cũ.
-Lượt chơi lại chạy hai vòng kể cả khi bài gốc dùng luật một vòng; lượt chơi lại
-chưa xong được chuyển sang luật mới khi mở. Ôn tập Library chọn ghép từ hoặc
-trộn cũng có vòng điền tiếp theo; chọn riêng điền chữ giữ luồng một game.
+Ôn tập từ một ảnh trong Library có hai lựa chọn: **Điền chữ** (từng từ một,
+không thưởng) và **Flashcard** (`/flashcards?photo=<id>`).
 
-Sau khi đúng hết game 1, màn kết quả có hai nút: **Về Home** lưu bài ngày ở
-trạng thái tạm dừng với câu hỏi game 2, hoặc **Tiếp đến game điền từ** mở vòng
-điền ngay. Chưa tạo kết quả hoàn thành hay thưởng khi chỉ xong game 1.
-Thông báo kết quả mỗi lượt hiển thị trong khung giữa màn hình trên nền game
-làm mờ; bàn phím được ẩn khi chấm bài. Khung có thể cuộn nếu nội dung dài.
-Phần kế hoạch cũ bên dưới là thông tin lịch sử. Kiểm chứng và giới hạn xem
-[db_status.md](../db_status.md).
+**Khung đánh dấu trên ảnh** chỉ là đường viền vàng giữa hai nét tối, nằm quanh
+đồ vật. Không dùng `BoxShadow` cho khung: Flutter tô kín hình chữ nhật của bóng
+nên đồ vật bị che đen. Số nằm cạnh khung, ở vị trí che ít đồ vật nhất; chỉ khi
+đồ vật gần kín ảnh thì số mới nằm trong góc.
+
+**Bài đang làm dở từ bản cũ** vẫn mở và hoàn thành được:
+
+- Đang ở câu ghép từ: bỏ câu và bản nháp ghép, chuyển sang câu điền chữ.
+- Đang dừng giữa hai game, hoặc đang điền: giữ đúng câu và bản nháp.
+- Bài theo luật trộn trước 2026-10-08 (`game_sequence_version = 1`): từ đã điền
+  đúng vẫn tính, từ mới chỉ ghép đúng thì điền lại.
+- Bài đã xong giữ kết quả cũ. Lịch sử ghép từ được giữ, không còn ảnh hưởng
+  tiến trình.
+
+SQLite vẫn là v9: cột `game_sequence_version` và loại `photo_order_quiz` giữ
+nguyên để đọc dữ liệu cũ; phiên mới ghi giá trị 2. Kết quả hoàn thành và bản ghi
+chờ thưởng chỉ tạo sau khi điền đúng hết. Máy chủ chỉ đếm từ có câu trả lời đúng,
+không xét loại game, nên mức thưởng không đổi.
+
+**Chỗ dành cho game tiếp theo:** nhánh `gameSequence` trong
+`LessonQuestionBuilder.next`. Thêm một loại câu hỏi ở đó và quyết định trong
+`applyLessonAttempt` game nào tính là đã thuộc từ.
+
+Kết quả mỗi câu hiển thị trong khung giữa màn hình trên nền game làm mờ; bàn phím
+được ẩn khi chấm bài. Khung có thể cuộn nếu nội dung dài. Phần kế hoạch cũ bên
+dưới là thông tin lịch sử. Kiểm chứng và giới hạn xem [db_status.md](../db_status.md).
 
 ## Đồng bộ GitHub ngày 2026-10-07
 
@@ -92,7 +108,7 @@ Phần kế hoạch cũ bên dưới là thông tin lịch sử. Kiểm chứng 
 
 Khi offline, game được đọc local Library và chạy local. Sync/cloud không phải điều kiện bắt đầu. Nếu lựa chọn sản phẩm có lưu run, dùng transaction local owner-scoped cho attempt + progress + learning event; retry bằng cùng `attempt_id`/`run_id`. Nếu mất ACK giữa commit và UI, đọc lại run state thay vì chấm lại. Media cloud-only chỉ hiện hướng dẫn tải qua luồng Library do người dùng chủ động chọn. Việc có cho pause/resume qua app restart hay luôn hủy run cần chốt trước khi làm persistence; trong cả hai trường hợp không được mất hoặc nhân đôi kết quả đã commit.
 
-## 5. Game 1 — Sắp xếp từ theo ảnh (`photo_order_quiz`)
+## 5. Game 1 — Sắp xếp từ theo ảnh (`photo_order_quiz`) — ĐÃ BỎ 2026-12-25
 
 **Chưa rõ từ repo:** người chơi sắp các thẻ từ theo thứ tự nào. Tên game không xác định đó là trái→phải theo vị trí đồ vật, thứ tự phát hiện, thứ tự câu chuyện hay một dãy đã biên tập. Rule dưới đây chỉ có hiệu lực khi mỗi câu hỏi có `canonical_sequence` **được tạo bằng cơ chế đã duyệt và có thể giải thích cho người chơi**. `displayOrder` của scan không tự động là đáp án đúng.
 

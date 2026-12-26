@@ -14,6 +14,7 @@ Chủ dự án giao quyền thiết kế; phần này trả lời các câu hỏ
 | Chơi lại bài | 1/3 mức thưởng |
 | Chuỗi bài học 3 / 7 / 14 / 30 / 60 / 100 ngày | 30 / 70 / 150 / 300 / 600 / 1000 |
 | Thắp lửa thủ công | 0 |
+| Nhiệm vụ | Xem bảng nhiệm vụ bên dưới |
 
 **Giá cửa hàng**
 
@@ -25,14 +26,91 @@ Chủ dự án giao quyền thiết kế; phần này trả lời các câu hỏ
 | Bối cảnh | Đồng cỏ (tặng), Bãi biển 300, Hoa anh đào 450, Suối nóng 700, Ngân hà 1000 |
 | Kỹ năng (dùng một lần, giữ tối đa 99) | Thêm 10 giây 30, Loại 50% 40, Khiên 60, Nhân đôi 80 |
 
+Bản mở rộng thêm 59 món, tổng cộng 84. Giá từng món nằm trong [migration nhiệm vụ và cửa hàng](../supabase/migrations/20261224100000_add_quests_and_shop_expansion.sql).
+
+| Nhóm thêm mới | Số món | Khoảng giá |
+|---|---:|---|
+| Thú cưng | 10 | 450–2800 |
+| Phụ kiện, có thêm vị trí sau lưng và cầm tay | 23 | 90–950 |
+| Bạn nhỏ đi cùng thú cưng | 6 | 250–900 |
+| Hiệu ứng | 6 | 180–700 |
+| Bối cảnh | 8 | 400–1200 |
+| Quà hành trình, không bán | 6 | 0 |
+
+**Nền bản đồ học tập** thêm 12 món, thành 96. Nguồn: [migration nền bản đồ](../supabase/migrations/20261224110000_add_learning_map_themes.sql).
+
+| Bản đồ | Cách có |
+|---|---|
+| Rừng xanh | Tặng sẵn |
+| Sa mạc cổ đại 350, Quần đảo kho báu 500, Thung lũng tuyết 550, Quê hương Việt Nam 650, Vương quốc kẹo 700, Xứ sở khủng long 850, Lòng biển sâu 900, Đêm hội hoa đăng 1100, Du hành vũ trụ 1500 | Mua bằng xu |
+| Công viên kỳ diệu | Thành tựu: thắng 15 trận đấu trường |
+| Vương quốc trên mây | Thành tựu: 30 ngày có bài học |
+
+**Kệ xu hướng** thêm 146 món, tổng cộng 242. Nguồn: [migration kệ xu hướng](../supabase/migrations/20261224170000_add_trend_shop_items.sql).
+
+| Nhóm | Món mới | Tổng | Giá món mới (xu) |
+|---|---|---|---|
+| Thú cưng: 12 con giáp, 12 nhân vật xu hướng | 24 | 41 | 450–2600 |
+| Phụ kiện: 12 đội đầu, 5 trên mặt, 5 quanh cổ, 5 sau lưng, 9 cầm tay | 36 | 72 | 110–980 |
+| Bạn nhỏ | 22 | 29 | 250–950 |
+| Hiệu ứng | 22 | 28 | 200–720 |
+| Bối cảnh | 21 | 35 | 380–1200 |
+| Bản đồ | 21 | 33 | 380–1500 |
+
+- Tất cả mua bằng xu, chỉ để trang trí, không có món nào cho lợi thế khi đấu.
+- Kỹ năng giữ nguyên 4 món. Mỗi kỹ năng là một luật thật do máy chủ tính trong trận, nên thêm kỹ năng phải thiết kế và cân bằng riêng.
+- Mọi hình đều tự vẽ bằng code, không dùng nhân vật có bản quyền.
+
+- Mỗi ngày có 4 món giảm 25%, làm tròn xuống bội số của 10. Ưu đãi giống nhau cho mọi người và đổi lúc 0 giờ Việt Nam. Kỹ năng và quà hành trình không giảm giá.
+
 - Vật phẩm đã mua không hoàn xu. Chưa có nạp xu bằng tiền thật.
 - Mua đồ không làm tụt hạng theo ngày, tuần, tháng.
 
+**Nhiệm vụ**
+
+| Bảng | Nội dung | Thưởng |
+|---|---|---|
+| Hằng ngày | 3 nhiệm vụ đổi theo người và theo ngày: học, đấu, khám phá | 15–20 xu mỗi nhiệm vụ |
+| Rương hằng ngày | Nhận đủ 3 nhiệm vụ | 10 xu + 1 Thêm 10 giây |
+| Hằng tuần | 3 nhiệm vụ cố định + 1 thử thách đổi theo tuần | 25–40 xu mỗi nhiệm vụ |
+| Rương tuần | Nhận đủ 4 nhiệm vụ | 40 xu + 1 Khiên |
+| Hành trình | 9 chương mở lần lượt, mỗi chặng ghi độ khó 1–4 | 20–150 xu mỗi chặng; cuối chương có quà riêng; thử thách phụ tặng avatar |
+| Thành tựu | 12 mốc dài hạn | 30–300 xu; hai mốc tặng nền bản đồ thay cho xu |
+| Bộ sưu tập | 34 bộ đồ | 90–540 xu, khoảng 10% giá cả bộ |
+
+- Avatar đặc biệt có 12 cái, chỉ nhận trong Hành trình, không bán. Độ hiếm đi theo độ khó: Phổ thông ở chặng dễ và vừa, Hiếm ở chặng khó, Sử thi và Huyền thoại ở chặng rất khó.
+- Quà cuối chương chỉ cần đủ số chặng chính, không bắt buộc làm thử thách phụ. Chương đã xong vẫn làm tiếp thử thách phụ được.
+
+**Chống lạm phát** (migration `20261224240000`)
+
+| Xu thưởng thêm đã nhận trong tuần | Nhiệm vụ ngày và tuần trả |
+|---|---|
+| Dưới 250 | 100% |
+| Từ 250 | 50% |
+| Từ 400 | 25% |
+
+- Xu thưởng thêm gồm nhiệm vụ ngày và tuần, săn từ, vàng thú cưng chung, giải lớp. Chỉ nhiệm vụ ngày và tuần bị giảm; vật phẩm trong rương, xu bài học và Hành trình luôn trả đủ.
+- App báo rõ khi mức xu đang giảm, và số xu ghi trên nhiệm vụ là số sẽ nhận.
+- Hai người chỉ cược được 3 trận có kết quả trong 7 ngày, để không dùng tài khoản phụ chuyển xu.
+- Ước tính bằng mô hình với thói quen giả định, chưa phải số liệu người dùng: người học rất nhiều nhận khoảng 1.862 xu mỗi tuần thay vì 2.096; người học ít và vừa không đổi.
+
+- Máy chủ đo tiến độ từ bài học, trận đấu và ảnh quét đã ghi nhận. Client không gửi tiến độ.
+- Mỗi nhiệm vụ trả một lần trong mỗi kỳ. Phải bấm nhận trong kỳ đó; sang ngày hoặc tuần mới thì phần chưa nhận mất.
+- Ngày và tuần tính theo múi giờ trong hồ sơ, tuần bắt đầu từ thứ Hai.
+- Rương luôn ghi rõ bên trong có gì; không có vật phẩm ngẫu nhiên.
+- Thắp lửa thủ công không tính cho nhiệm vụ. Chưa có nhiệm vụ cần bạn bè vì Bạn bè còn khóa ngoài Staging.
+
 **Đấu trường**
 
-- 10 câu, mỗi câu 15 giây. Đúng được 100 điểm và tối đa 50 điểm tốc độ. Mỗi trận dùng tối đa 2 kỹ năng.
+- Sáu trò: Đố nghĩa, Đúng hay Sai, Ghép cặp, Xếp chữ, Chữ còn thiếu, Nghe chọn từ. Luật xu giống nhau ở mọi trò. Nối từ đã bỏ từ 2026-12-25: không mở trận mới được trong app, trận cũ vẫn chơi nốt và xem lại được. Máy chủ vẫn nhận Nối từ cho bản web cũ.
+- Đúng hay Sai: một từ kèm một nghĩa, 8 giây mỗi câu, có ở cả 11 ngôn ngữ. Đúng được 100 điểm và điểm tốc độ như các trò khác, sai bị trừ 100, bỏ qua 0 điểm; tổng điểm không xuống dưới 0. Không có 50:50. Khiên chặn điểm trừ, không cho chọn lại.
+- Mức trừ chọn theo mô phỏng 40.000 trận: người đoán bừa thắng người biết nửa số từ và bỏ qua phần còn lại 31% số trận nếu trừ 50, và 18% nếu trừ 100.
+- 10 câu, mỗi câu 15 giây; Ghép cặp và Xếp chữ 25 giây. Đúng được 100 điểm và tối đa 50 điểm tốc độ, tính trong 15 giây đầu. Mỗi trận dùng tối đa 2 kỹ năng. Với Ghép cặp và Xếp chữ, 50:50 mở sẵn nửa đầu đáp án.
 - Đấu tập với Capy máy không cược. Đấu bạn bè cược 0–200 xu, bước 10; người thắng nhận cả hai phần, không thu phí.
-- Hòa, từ chối, rút lời mời hoặc hết hạn khi chưa ai chơi xong: hoàn cược. Trận hết hạn sau 24 giờ; nếu chỉ một người đã chơi xong thì người đó thắng.
+- Hòa, từ chối, rút lời mời hoặc hết hạn khi chưa ai chơi: hoàn cược. Trận hết hạn sau 24 giờ; nếu chỉ một người đã chơi xong thì người đó thắng.
+- Rời trận: đã vào chơi mà quá 5 phút sau khi câu đang mở hết giờ vẫn không quay lại thì tính là chơi xong với số điểm đang có, câu chưa trả lời được 0 điểm. Cả hai cùng xong hoặc cùng rời thì trận kết thúc theo điểm. Người đã nhận lời mà chưa vào chơi vẫn có đủ 24 giờ. Rời trận không tính vào nhiệm vụ chơi trận.
+- Mời lại: trận chỉ còn chờ người kia không chặn lời mời mới. Chỉ bị chặn khi mình chưa chơi xong trận trước, hoặc hai người đang có một lời mời chưa trả lời.
+- Trận cược còn đang chơi cũng tính vào giới hạn 3 trận mỗi 7 ngày của hai người.
 - Muốn cược phải từ 13 tuổi, đã nhận thưởng ít nhất một bài học và không quá 5 trận cược trong 24 giờ.
 - Điểm đối thủ được giấu tới khi mình chơi xong.
 

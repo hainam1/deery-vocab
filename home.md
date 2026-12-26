@@ -1,5 +1,10 @@
 # KẾ HOẠCH CHỨC NĂNG VÀ LUỒNG UX — TRANG CHỦ (HOME)
 
+> Cập nhật 25/12/2026: bảng xếp hạng rời Home, chỉ còn ở trang Bạn bè. Thứ tự
+> mới: thú cưng, nhiệm vụ hôm nay, bản đồ (ba ngày
+> gần nhất, bấm "Xem cả bản đồ" để mở hết), Góc vui, Đấu trường. Quét ảnh chỉ ở thanh dưới. Xem
+> [docs/design-system.md](docs/design-system.md).
+
 > Cập nhật 23/12/2026: Home có thú cưng, chuông thông báo và số dư dẫn tới cửa
 > hàng. Hạng **Hôm nay / Tuần này / Tháng này** cộng thêm xu thắng và trừ xu
 > thua ở Đấu trường, không xuống dưới 0. Luật xu đầy đủ:
@@ -526,9 +531,8 @@ Kết quả H2D ngày 28/09/2026:
 
 - Hai game tách riêng widget, interaction, grader và test nhưng dùng chung đúng
   một `LessonSession`, mastery queue, tiến trình `X/Y`, persistence và kết quả.
-- Nhiệm vụ ngày tự phối hợp hai game; người chơi không phải chọn game và không
-  có hai tiến trình cạnh tranh. Chế độ ôn lại từ Library mới cho phép chọn
-  `Ghép từ`, `Điền chữ` hoặc `Trộn cả hai`.
+- Người chơi không phải chọn game trong nhiệm vụ ngày và không có hai tiến trình
+  cạnh tranh.
 - Một từ hợp lệ tạo một mastery item owner-scoped gồm ID nguồn ổn định,
   Photo Note, MediaAsset, target detection/annotation, bbox, effective answer,
   source revision và rule version. Không dùng list index hoặc đường dẫn file làm
@@ -536,33 +540,24 @@ Kết quả H2D ngày 28/09/2026:
 - Danh sách từ của session được đóng băng khi bắt đầu. Photo Note tạo thêm sau
   đó không chen vào session đang chơi; Home đọc `X/Y` của session cho đến khi
   session kết thúc.
-- Cập nhật 2026-10-08: bài ngày phải nối đúng mọi nhóm ảnh trước khi chuyển
-  sang điền chữ trên cùng ảnh và số đánh dấu. Một nhóm điền đúng hết mới chuyển
-  các từ của nhóm thành `mastered`; nhóm còn sai được thử lại đầy đủ với ID mới.
-  SQLite v9 lưu phiên bản luồng và bản nháp từng ô. Phiên ngày chưa xong được
-  chuyển sang luật này khi mở lại, giữ nguồn và lịch sử; `X/Y` nay đếm từ đã qua
-  game điền. Lượt chơi lại và ôn tập Library bắt đầu bằng ghép từ cũng chạy hai
-  vòng; lựa chọn riêng điền chữ giữ luồng một game. Sau game 1 có hai lựa chọn:
-  `Về Home` lưu tạm dừng ở game 2, hoặc `Tiếp đến game điền từ` mở vòng điền.
+- Cập nhật 2026-12-25 (thay luật hai vòng ngày 2026-10-08): đã bỏ game ghép từ.
+  Bài ngày và lượt chơi lại chỉ còn điền chữ, đi từng ảnh, tối đa bốn đồ vật có
+  số trong một câu. Điền đúng hết câu mới chuyển các từ thành `mastered`; còn từ
+  sai thì làm lại cả câu với ID mới. `X/Y` đếm từ đã điền đúng. Bài dở dang của
+  bản cũ vẫn mở và hoàn thành được, SQLite vẫn v9, mức thưởng không đổi. Ôn tập
+  Library chọn `Điền chữ` hoặc `Flashcard`. Chi tiết:
+  `docs/two_photo_games_rules_plan.md`.
 
-#### H3.2. Game 1 — Ghép từ với đồ vật được đánh số
+#### H3.2. Game 1 — Ghép từ với đồ vật được đánh số (đã bỏ 2026-12-25)
 
-- `photo_order_quiz` dùng một ảnh local có 2–4 target hợp lệ. Mỗi bbox được gắn
-  marker số rõ ràng; bên dưới là các thẻ từ bị xáo trộn và các slot tương ứng.
-- Người chơi có thể kéo thả hoặc chạm thẻ rồi chạm slot; drag không được là
-  thao tác duy nhất. Mọi touch target tối thiểu 48 dp và cách nhau ít nhất 8 dp.
-- Nút `Kiểm tra` chỉ bật khi mọi slot đã có đúng một card ID và không có card
-  lạ/trùng. Grader so sánh theo target/card ID đã frozen, không so theo index UI.
-- Chấm từng slot: từ đặt đúng được mastery ngay; từ đặt sai hiển thị mapping đúng
-  rồi quay lại queue. Một câu sai một phần không bắt người chơi làm lại các từ
-  đã đặt đúng.
-- Canonical mapping là marker số nhìn thấy trên ảnh → target ID → answer ID.
-  Người chơi không phải đoán `displayOrder`, trái→phải hoặc một thứ tự ẩn.
+- `photo_order_quiz` chỉ còn trong lịch sử của các session cũ. Chưa có game thay
+  thế; chỗ thêm game mới nằm ở nhánh `gameSequence` của `LessonQuestionBuilder`.
 
-#### H3.3. Game 2 — Điền từ cho đồ vật được chỉ định
+#### H3.3. Game điền từ cho đồ vật được chỉ định
 
-- `photo_letter_fill` hiển thị ảnh và highlight đúng một target bbox; ảnh có
-  nhiều đồ vật nhưng không được bắt người chơi đoán target.
+- `photo_letter_fill` hiển thị ảnh và khoanh rõ từng target bbox; ảnh có nhiều đồ
+  vật nhưng không được bắt người chơi đoán target. Khung chỉ là đường viền quanh
+  đồ vật và số nằm cạnh khung, không được che đồ vật.
 - Một `TextField` thật là nguồn input để giữ IME, Unicode và accessibility;
   các ô chữ chỉ là presentation. Input rỗng hoặc quá giới hạn không tạo attempt.
 - Normalizer v1 dùng Unicode NFC, trim khoảng trắng đầu/cuối và so sánh không
@@ -573,9 +568,8 @@ Kết quả H2D ngày 28/09/2026:
 
 #### H3.4. Điều phối câu hỏi và state machine
 
-- Ưu tiên Game 1 khi queue có 2–4 item pending cùng một Photo Note và đều có
-  target rõ; item đơn hoặc item còn lại dùng Game 2. Một item sai ở Game 1 có
-  thể xuất hiện lại trong Game 2 và ngược lại.
+- Bài ngày và lượt chơi lại hỏi các từ còn lại của từng ảnh, tối đa bốn đồ vật
+  một câu; ôn tập `Điền chữ` hỏi từng từ và đưa từ sai về cuối hàng đợi.
 - State chung: `loading → ready → answering → submitting → feedback → next`;
   `next` quay lại `answering` hoặc sang `completed`. Nhánh khác gồm `empty`,
   `error`, `paused`, `blocked`, `abandoned` và `expired`.
@@ -833,6 +827,7 @@ cannot open lessons; elapsed days remain green with photos or gray without them.
 Past months support all days. Navigation stops at both ends.
 The scroll instruction and status legend are removed. Month lengths of
 28/29/30/31 days are respected.
+(Replaced on 2026-12-24 by the animated maps of the pet shop; the image is gone.)
 The seven-slot forest landscape uses the bundled reference-edited raster asset
 `assets/images/learning_map_forest_background.png` (960 x 1639). The trees,
 clouds, pond, bridge, signs, islands and beige dashed path stay fixed when paging;
