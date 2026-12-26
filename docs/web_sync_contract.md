@@ -74,6 +74,10 @@ Luật xu và bảng giá: [coin_rules_plan.md](coin_rules_plan.md).
   - `list_friends_by_activity` (không tham số) → danh sách ID bạn bè, ai dùng app gần nhất đứng trước, không kèm giờ.
   - Lớp, chỉ giáo viên của lớp: `add_learning_group_members` (`p_group_id, p_user_ids`) → số người vừa vào lớp; `delete_learning_group` (`p_group_id`); `list_learning_group_activity` (`p_group_id`) → `student_user_id, presence, days_ago` (null = chưa từng thấy); `get_learning_group_task_progress` (`p_task_id`) → `student_user_id, display_name, learned_word_count, is_done` (`learned_word_count` null = học viên không chia sẻ kết quả); `remind_learning_group_task` (`p_task_id`) → số người được nhắc, lỗi `reminded_recently`, `task_over`.
   - Nhóm chat, chỉ trưởng nhóm: `add_social_chat_group_members` (`p_conversation_id, p_member_ids`), `remove_social_chat_group_member` (`p_conversation_id, p_member_id`), `delete_social_chat_group` (`p_conversation_id`), `open_class_of_chat_group` (`p_conversation_id, p_create`) → ID lớp hoặc null.
+- Ghim trong chat cần migration `20261229120000` (đã lên Production ngày 27/12/2026):
+  - `list_chat_pins` (`p_conversation_id`) → `{can_pin, pins}`, tối đa 50 tin mới ghim nhất, kèm nội dung tin. Gọi lại mỗi 30 giây khi đang mở chat.
+  - `set_chat_message_pin` (`p_conversation_id, p_message_id, p_pinned`). Lớp: chỉ giáo viên; nhóm bạn: mọi thành viên; chat riêng: cả hai người. Sai quyền: lỗi `pin_denied`.
+  - Thông báo mới của lớp được ghim sẵn. Bài tập còn hạn luôn nằm trên thanh ghim, không cần gọi hàm nào.
 - Phần đấu cùng lúc cần migration `20261228100000` (đã lên Production ngày 26/12/2026).
 - `phase`: `waiting`, `lobby`, `countdown`, `question`, `answered`, `reveal`, `over`. `turn` chỉ có ở `question`; `starts_in_ms` ở `countdown` và `reveal`; `expires_in_ms` ở `waiting`. `opponent`: `{score, answered, last_correct, here}`.
 - Gọi `get_arena_live` mỗi 2 giây khi đang trong trận, thêm khi có tín hiệu Realtime và khi hết `starts_in_ms`. Lần gọi này cũng báo người chơi còn ở đó: im 30 giây là rời trận.

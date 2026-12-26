@@ -28,6 +28,8 @@ final class ScanSaveRequest {
     required this.templateId,
     required this.startedAt,
     required this.completedAt,
+    this.chatRecipientId,
+    this.albumId,
   });
 
   final String localPath;
@@ -38,6 +40,10 @@ final class ScanSaveRequest {
   final String templateId;
   final DateTime startedAt;
   final DateTime completedAt;
+
+  /// Imported labels came from a received photo, without a new model call.
+  final String? chatRecipientId;
+  final String? albumId;
 }
 
 class ScanResultRecord {
@@ -92,6 +98,10 @@ class ScanResultLocalDataSource implements ScanResultStore {
     if (userId == null) {
       throw StateError('An authenticated user is required to save a scan');
     }
+    final imported = request.chatRecipientId != null;
+    if (imported && userId != request.chatRecipientId) {
+      throw StateError('Chat account changed before import.');
+    }
     final createdAt = request.completedAt.toUtc();
     final rawResponse = Map<String, Object?>.from(
       request.result.rawResponseJson ?? request.result.toJson(),
@@ -99,7 +109,11 @@ class ScanResultLocalDataSource implements ScanResultStore {
     final vocabJson = jsonEncode(rawResponse);
     final (width, height) = await _readImageSize(request.imageBytes);
     final isWebp = isWebpImage(request.imageBytes);
-    final preprocessingVersion = isWebp ? 'scan-webp-v1' : 'scan-jpeg-v1';
+    final preprocessingVersion = imported
+        ? 'chat-import-v1'
+        : isWebp
+            ? 'scan-webp-v1'
+            : 'scan-jpeg-v1';
     final mediaId = _idGenerator();
     final scanRunId = _idGenerator();
     final photoNoteId = _idGenerator();
@@ -136,9 +150,11 @@ class ScanResultLocalDataSource implements ScanResultStore {
         orientation: 0,
         byteSizeDisplay: request.imageBytes.lengthInBytes,
         preprocessingVersion: preprocessingVersion,
-        captureSource: request.captureSource == ScanImageSource.camera
-            ? library_domain.CaptureSource.camera
-            : library_domain.CaptureSource.gallery,
+        captureSource: imported
+            ? library_domain.CaptureSource.imported
+            : request.captureSource == ScanImageSource.camera
+                ? library_domain.CaptureSource.camera
+                : library_domain.CaptureSource.gallery,
         capturedAt: createdAt,
         createdAt: createdAt,
         syncStatus: library_domain.SyncStatus.localOnly,
@@ -148,10 +164,13 @@ class ScanResultLocalDataSource implements ScanResultStore {
         userId: userId,
         mediaAssetId: mediaId,
         requestId: request.requestId,
-        provider: 'google_gemini',
-        modelName: request.result.modelUsed ?? 'unknown-gemini-model',
+        provider: imported ? 'chat_import' : 'google_gemini',
+        modelName: imported
+            ? 'shared-labels'
+            : request.result.modelUsed ?? 'unknown-gemini-model',
         serviceTier: request.result.serviceTier,
-        promptVersion: 'gemini-vision-hierarchy-v2-20260903',
+        promptVersion:
+            imported ? 'none' : 'gemini-vision-hierarchy-v2-20260903',
         responseSchemaVersion: _responseSchemaVersion(rawResponse),
         preprocessingVersion: preprocessingVersion,
         rawResponseJson: rawResponse,
@@ -175,6 +194,9 @@ class ScanResultLocalDataSource implements ScanResultStore {
       annotations: const [],
     );
     final libraryStore = await _libraryStore;
+    if (imported && _currentUserId() != userId) {
+      throw StateError('Chat account changed during import.');
+    }
     final id = await libraryStore.saveCapturedPhotoNoteWithLegacy(
       accountIfMissing: library_domain.LocalAccount(
         userId: userId,
@@ -189,6 +211,7 @@ class ScanResultLocalDataSource implements ScanResultStore {
       snapshot: snapshot,
       legacyLocalPath: request.localPath,
       legacyVocabJson: vocabJson,
+      albumId: request.albumId,
     );
 
     return ScanResultRecord(

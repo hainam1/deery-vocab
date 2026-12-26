@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,11 +15,13 @@ import '../../../shared/widgets/sticker_button.dart';
 import '../../ai_scan/presentation/widgets/scan_paper_background.dart';
 import '../../groups/domain/group_models.dart' show GroupOwner;
 import '../../groups/presentation/group_management_sheet.dart';
+import '../../groups/presentation/class_notice_card.dart';
 import '../../groups/presentation/photo_homework_banner.dart';
 import '../../language_profile/presentation/language_profile_provider.dart';
 import '../../pet_shop/presentation/art/pet_avatar.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_message_body.dart';
+import 'chat_message_actions.dart';
 import 'operational_chat_correction_panel.dart';
 import 'operational_chat_album_image_message.dart';
 import 'operational_chat_album_image_picker.dart';
@@ -1407,6 +1410,34 @@ class _MailboxConversationViewState
     _canSend = ready;
     final messages =
         ref.watch(operationalChatMessagesProvider((widget.owner, current.id)));
+    final pinState = ref.watch(chatPinsProvider((widget.owner, current.id)));
+    // A failed refresh keeps the last known pins; the server decides anyway.
+    final pins = pinState.valueOrNull;
+    final classKey = current.isLearningGroup
+        ? (
+            owner: GroupOwner(
+              projectRef: widget.owner.projectRef,
+              userId: widget.owner.userId,
+            ),
+            groupId: current.groupId!,
+          )
+        : null;
+    final notices = classKey == null
+        ? const <ClassNotice>[]
+        : classNotices(
+            ref.watch(classAnnouncementsProvider(classKey)).valueOrNull ??
+                const [],
+            ref.watch(classTasksProvider(classKey)).valueOrNull ?? const [],
+          );
+    final canPin = !current.groupArchived && pins?.canPin == true;
+    final pinnedIds = {
+      for (final pin in pins?.pins ?? const <ChatPin>[]) pin.message.id
+    };
+    void actions(OperationalChatMessage message, {bool preview = false}) {
+      showChatMessageActions(context, ref, widget.owner, message,
+          allowPin: canPin, preview: preview);
+    }
+
     final translations = ref.watch(operationalChatTranslationEnabledProvider)
         ? ref.watch(
             operationalChatTranslationsProvider((widget.owner, current.id)))
@@ -1451,13 +1482,17 @@ class _MailboxConversationViewState
           onClose: widget.onClose,
           onDragUpdate: widget.onDragUpdate,
         ),
-        if (current.isLearningGroup && !current.groupArchived)
+        if (!current.groupArchived &&
+            (current.isLearningGroup || pins?.pins.isNotEmpty == true))
           PhotoHomeworkBanner(
+            key: ValueKey((widget.owner, current.id)),
+            messages: pins?.pins ?? const [],
+            onMessage: (message) => actions(message, preview: true),
             owner: GroupOwner(
               projectRef: widget.owner.projectRef,
               userId: widget.owner.userId,
             ),
-            groupId: current.groupId!,
+            groupId: current.isLearningGroup ? current.groupId : null,
             photoCount: [
               for (final message
                   in messages.valueOrNull ?? const <OperationalChatMessage>[])
@@ -1474,7 +1509,19 @@ class _MailboxConversationViewState
             error: (_, __) =>
                 Center(child: Text(tr('Không đọc được tin nhắn trên máy.'))),
             data: (msgList) {
-              if (msgList.isEmpty) {
+              // What the teacher said stands between the messages at its time.
+              final entries = <Object>[];
+              var next = 0;
+              for (final message in msgList) {
+                final at = message.sentAt ?? message.clientCreatedAt;
+                while (next < notices.length &&
+                    notices[next].createdAt.isBefore(at)) {
+                  entries.add(notices[next++]);
+                }
+                entries.add(message);
+              }
+              entries.addAll(notices.skip(next));
+              if (entries.isEmpty) {
                 return Center(
                   child: Text(
                     current.isGroup
@@ -1503,20 +1550,42 @@ class _MailboxConversationViewState
                       reverse: true,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
-                      itemCount: msgList.length,
+                      itemCount: entries.length,
                       itemBuilder: (context, index) {
-                        final chronologicalIndex = msgList.length - index - 1;
-                        final message = msgList[chronologicalIndex];
+                        final chronologicalIndex = entries.length - index - 1;
+                        final entry = entries[chronologicalIndex];
+                        if (entry is ClassNotice) {
+                          return ClassNoticeCard(
+                            notice: entry,
+                            onOpenTask: (task) async {
+                              await openClassTask(context,
+                                  owner: classKey!.owner,
+                                  groupId: classKey.groupId,
+                                  task: task);
+                              if (mounted) {
+                                ref.invalidate(classTasksProvider(classKey));
+                              }
+                            },
+                          );
+                        }
+                        final message = entry as OperationalChatMessage;
+                        // A notice in between also starts a new block.
+                        String? senderAt(int position) =>
+                            switch (entries[position]) {
+                              OperationalChatMessage(:final senderId) =>
+                                senderId,
+                              _ => null,
+                            };
                         final mine = message.senderId == widget.owner.userId;
                         final statusText =
                             mine ? _status(message.sendStatus) : null;
 
                         final isFirstInCluster = chronologicalIndex == 0 ||
-                            msgList[chronologicalIndex - 1].senderId !=
+                            senderAt(chronologicalIndex - 1) !=
                                 message.senderId;
                         final isLastInCluster =
-                            chronologicalIndex == msgList.length - 1 ||
-                                msgList[chronologicalIndex + 1].senderId !=
+                            chronologicalIndex == entries.length - 1 ||
+                                senderAt(chronologicalIndex + 1) !=
                                     message.senderId;
 
                         final senderProfile =
@@ -1527,7 +1596,7 @@ class _MailboxConversationViewState
                                   .substring(message.senderId.length - 8)
                             ]);
 
-                        final bubbleWidget = Container(
+                        final bubble = Container(
                           key: ValueKey(message.id),
                           constraints: BoxConstraints(
                               maxWidth: current.isGroup && !mine ? 220 : 280),
@@ -1569,6 +1638,28 @@ class _MailboxConversationViewState
                                       primaryStyle: _messageStyle,
                                     ),
                         );
+
+                        final hasActions = message.sendStatus ==
+                                ChatSendStatus.sent &&
+                            (message.albumImage?.available ?? true) &&
+                            (canPin || canSaveChatPhoto(widget.owner, message));
+                        // Claim the hold before SelectableText starts its own selection.
+                        final bubbleWidget = hasActions
+                            ? RawGestureDetector(
+                                gestures: {
+                                  LongPressGestureRecognizer:
+                                      GestureRecognizerFactoryWithHandlers<
+                                          LongPressGestureRecognizer>(
+                                    () => LongPressGestureRecognizer(
+                                        duration:
+                                            const Duration(milliseconds: 420)),
+                                    (recognizer) => recognizer.onLongPress =
+                                        () => actions(message),
+                                  ),
+                                },
+                                child: bubble,
+                              )
+                            : bubble;
 
                         return Align(
                           alignment: mine
@@ -1636,6 +1727,13 @@ class _MailboxConversationViewState
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      if (pinnedIds.contains(message.id))
+                                        const Padding(
+                                          padding: EdgeInsets.only(right: 4),
+                                          child: Icon(Icons.push_pin_outlined,
+                                              size: 13,
+                                              color: AppColors.mutedInk),
+                                        ),
                                       Text(
                                         '${_time(message.sentAt ?? message.clientCreatedAt)}${statusText != null ? ' · $statusText' : ''}',
                                         style: const TextStyle(
@@ -1684,11 +1782,14 @@ class _MailboxConversationViewState
                   ),
                   if (zoomedMessage != null)
                     Positioned.fill(
-                      child: OperationalChatAlbumImageViewer(
-                        owner: widget.owner,
-                        message: zoomedMessage,
-                        onClose: () =>
-                            setState(() => _zoomedImageMessageId = null),
+                      child: GestureDetector(
+                        onLongPress: () => actions(zoomedMessage!),
+                        child: OperationalChatAlbumImageViewer(
+                          owner: widget.owner,
+                          message: zoomedMessage,
+                          onClose: () =>
+                              setState(() => _zoomedImageMessageId = null),
+                        ),
                       ),
                     ),
                 ],

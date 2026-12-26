@@ -10,6 +10,24 @@ import '../domain/operational_chat.dart';
 import 'operational_chat_provider.dart';
 import '../../../core/i18n/tr.dart';
 
+List<scan_model.VocabDetection> chatPhotoWords(
+        OperationalChatAlbumImage image) =>
+    image.labels
+        .map(
+          (label) => scan_model.VocabDetection(
+            number: label.number,
+            word: label.word,
+            phonetic: label.phonetic,
+            meaning: label.meaning,
+            partOfSpeech: label.partOfSpeech,
+            x: label.x,
+            y: label.y,
+            w: label.width,
+            h: label.height,
+          ),
+        )
+        .toList(growable: false);
+
 class OperationalChatAlbumImageMessage extends ConsumerWidget {
   const OperationalChatAlbumImageMessage({
     super.key,
@@ -207,21 +225,7 @@ class _ChatAlbumImageCanvas extends StatelessWidget {
         child: VocabCanvasOverlay(
           key: const Key('chat-album-image-with-labels'),
           imageProvider: MemoryImage(data),
-          words: image.labels
-              .map(
-                (label) => scan_model.VocabDetection(
-                  number: label.number,
-                  word: label.word,
-                  phonetic: label.phonetic,
-                  meaning: label.meaning,
-                  partOfSpeech: label.partOfSpeech,
-                  x: label.x,
-                  y: label.y,
-                  w: label.width,
-                  h: label.height,
-                ),
-              )
-              .toList(growable: false),
+          words: chatPhotoWords(image),
           showLabels: true,
           showWord: true,
           showPhonetic: true,

@@ -3,9 +3,11 @@ import 'package:capy_vocab/features/chat/domain/operational_chat.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_overlay.dart';
 import 'package:capy_vocab/features/chat/presentation/operational_chat_provider.dart';
 import 'package:capy_vocab/features/groups/domain/group_models.dart';
+import 'package:capy_vocab/features/groups/domain/group_teaching.dart';
 import 'package:capy_vocab/features/groups/domain/photo_homework.dart';
 import 'package:capy_vocab/features/groups/presentation/groups_provider.dart';
 import 'package:capy_vocab/features/groups/presentation/homework_deadline.dart';
+import 'package:capy_vocab/features/groups/presentation/photo_homework_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,16 +59,18 @@ PhotoHomework _homework({bool owner = true, bool open = true}) =>
 LearningGroupSystemTask _task(
   String progress, {
   int words = 0,
+  bool photo = true,
+  int day = 20,
   DateTime? dueAt,
 }) =>
     LearningGroupSystemTask(
       id: taskId,
-      title: 'Chụp ảnh: Nhà bếp',
-      photoTopic: 'kitchen',
+      title: photo ? 'Chụp ảnh: Nhà bếp' : 'New words',
+      photoTopic: photo ? 'kitchen' : null,
       targetWordCount: 10,
       dueAt: dueAt ?? DateTime.now().add(const Duration(days: 3)),
       status: 'active',
-      createdAt: DateTime.utc(2026, 10, 20, 8),
+      createdAt: DateTime.utc(2026, 10, day, 8),
       learnedWordCount: words,
       masteryPercent: 0,
       progressStatus: progress,
@@ -277,6 +281,7 @@ void main() {
     Future<void> pumpChat(
       WidgetTester tester, {
       required bool social,
+      bool includeNotice = true,
       List<LearningGroupSystemTask> tasks = const [],
     }) async {
       final chat = ChatConversation.group(
@@ -292,7 +297,21 @@ void main() {
         capabilities: _student,
         groups: const [],
         tasks: tasks,
-      )..homework = _homework(owner: false);
+        announcements: [if (includeNotice) announcement()],
+      )
+        ..homework = _homework(owner: false)
+        ..progress = [
+          LearningGroupTaskProgress(
+              userId: _nam,
+              displayName: 'Nam',
+              learnedWordCount: 10,
+              isDone: true),
+          LearningGroupTaskProgress(
+              userId: _anh,
+              displayName: 'Anh',
+              learnedWordCount: null,
+              isDone: false),
+        ];
       addTearDown(repository.dispose);
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -332,13 +351,105 @@ void main() {
       await pumpChat(tester,
           social: false, tasks: [_task('in_progress', words: 6)]);
       expect(find.byKey(const Key('chat-pick-album-image')), findsOneWidget);
-      expect(
-          find.textContaining('Nhà bếp: 6/10 từ, còn thiếu 4'), findsOneWidget);
+      expect(find.textContaining('6/10 từ · hạn'), findsOneWidget);
       await tester.tap(find.byKey(const Key('photo-homework-banner-$taskId')));
       await tester.pumpAndSettle();
       expect(find.text('Thiếu 4 từ · 6/10'), findsOneWidget);
       // The chat is right behind the sheet.
       expect(find.byKey(const Key('photo-homework-open-chat')), findsNothing);
+    });
+
+    Finder inPins(Finder finder) =>
+        find.descendant(of: find.byType(PhotoHomeworkBanner), matching: finder);
+
+    testWidgets('chat pins every open task and the teacher announcement',
+        (tester) async {
+      final task = _task('completed', photo: false, day: 21);
+      await pumpChat(tester, social: false, tasks: [
+        _task('in_progress'),
+        reviewTask('not_started'),
+        task,
+        _task('completed',
+            dueAt: DateTime.now().subtract(const Duration(days: 1))),
+      ]);
+      expect(inPins(find.text(task.title)), findsOneWidget);
+      expect(inPins(find.text(announcement().body)), findsNothing);
+      expect(find.textContaining('Đã xong · hạn'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      expect(inPins(find.text(reviewTask('not_started').title)), findsNothing);
+      await tester.tap(find.text('4 ghim'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã ghim (4)'), findsOneWidget);
+      expect(
+          inPins(find.text(reviewTask('not_started').title)), findsOneWidget);
+      expect(inPins(find.text(announcement().body)), findsOneWidget);
+      expect(find.byKey(const Key('photo-homework-banner-$taskId')),
+          findsOneWidget);
+    });
+
+    testWidgets('the chat itself shows announcements and homework in order',
+        (tester) async {
+      await pumpChat(tester, social: false, tasks: [
+        reviewTask('not_started'),
+        _task('completed',
+            day: 21, dueAt: DateTime.now().subtract(const Duration(days: 1))),
+      ]);
+      final list = find.byKey(const Key('chat-mailbox-messages-list'));
+      Finder inChat(String text) =>
+          find.descendant(of: list, matching: find.text(text));
+      // Without a single message, too.
+      expect(find.text('Chưa có tin nhắn trong nhóm.'), findsNothing);
+      expect(inChat('Thông báo của giáo viên'), findsOneWidget);
+      expect(inChat('Bài tập mới'), findsNWidgets(2));
+      final notice = tester.getTopLeft(inChat(announcement().body)).dy;
+      final review =
+          tester.getTopLeft(inChat(reviewTask('not_started').title)).dy;
+      final over = tester.getTopLeft(inChat('Chụp ảnh: Nhà bếp')).dy;
+      expect(notice, lessThan(review));
+      expect(review, lessThan(over));
+      expect(inChat('Mục tiêu 10 từ · đã kết thúc'), findsOneWidget);
+      // What is over is no longer pinned.
+      expect(find.text('2 ghim'), findsOneWidget);
+      await tester.tap(inChat('Chụp ảnh: Nhà bếp'));
+      await tester.pumpAndSettle();
+      expect(find.text('Thiếu 4 từ · 6/10'), findsOneWidget);
+    });
+
+    testWidgets('three assignments fit a narrow chat and open from the list',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await pumpChat(tester, social: false, includeNotice: false, tasks: [
+        _task('in_progress', day: 19),
+        _task('owner_view', photo: false, day: 21),
+        reviewTask('not_started'),
+      ]);
+      expect(find.textContaining('1/2 đã xong'), findsOneWidget);
+      expect(tester.getSize(find.byType(PhotoHomeworkBanner)).height,
+          lessThanOrEqualTo(60));
+      await tester.tap(find.text('3 ghim'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã ghim (3)'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byKey(const Key('chat-compose')), findsOneWidget);
+      expect(inPins(find.text('Nam')), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget);
+      await tester.tap(find.text('Thu gọn'));
+      await tester.pumpAndSettle();
+      expect(inPins(find.text('Nam')), findsNothing);
+      await tester.tap(find.text('3 ghim'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+          find.byKey(const Key('photo-homework-banner-$taskId')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('photo-homework-banner-$taskId')));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã ghim (3)'), findsNothing);
+      expect(find.byKey(const Key('photo-homework-open-chat')), findsNothing);
+      expect(find.text('Thiếu 4 từ · 6/10'), findsOneWidget);
     });
 
     testWidgets('a group of friends has neither', (tester) async {

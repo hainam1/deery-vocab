@@ -200,7 +200,7 @@ void main() {
       expect(selfY, lessThan(otherY));
     });
 
-    testWidgets('Owner thấy Đổi tên và Đóng nhóm', (tester) async {
+    testWidgets('Owner can rename or delete the group', (tester) async {
       await tester.pumpWidget(testApp(
         currentOwner: owner,
         child: OperationalSocialGroupSheet(
@@ -211,7 +211,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('social-group-rename')), findsOneWidget);
-      expect(find.byKey(const Key('social-group-close')), findsOneWidget);
+      expect(find.byKey(const Key('social-group-close')), findsNothing);
+      expect(find.byKey(const Key('social-group-delete')), findsOneWidget);
       expect(find.byKey(const Key('social-group-leave')), findsNothing);
     });
 

@@ -702,6 +702,7 @@ final class SqliteLibraryStore
     required PhotoNoteSnapshot snapshot,
     required String legacyLocalPath,
     required String legacyVocabJson,
+    String? albumId,
   }) async {
     if (accountIfMissing.userId != snapshot.photoNote.userId) {
       throw ArgumentError('accountIfMissing must own the snapshot');
@@ -754,9 +755,20 @@ final class SqliteLibraryStore
         },
         conflictAlgorithm: ConflictAlgorithm.abort,
       );
+      if (albumId != null) {
+        await _addPhotoNotesInTransaction(
+          transaction,
+          userId: snapshot.photoNote.userId,
+          albumId: albumId,
+          photoNoteIds: [snapshot.photoNote.id],
+          addedAt: snapshot.photoNote.createdAt,
+          operationId: _idGenerator(),
+        );
+      }
       return id;
     });
     _notifyCapturedPhotoNote(snapshot.photoNote.userId);
+    if (albumId != null) _notify({'album:${snapshot.photoNote.userId}'});
     return legacyId;
   }
 

@@ -233,6 +233,20 @@ final operationalChatMessagesProvider = StreamProvider.autoDispose
   yield* store.watchMessages(key.$2);
 });
 
+final chatPinsProvider = FutureProvider.autoDispose
+    .family<ChatPins, (ChatOwner, String)>((ref, key) async {
+  if (ref.watch(operationalChatOwnerProvider) != key.$1) {
+    return (canPin: false, pins: const <ChatPin>[]);
+  }
+  final runtime = ref.watch(operationalChatCoordinatorProvider).asData?.value;
+  if (runtime == null || runtime.store.owner != key.$1) {
+    return (canPin: false, pins: const <ChatPin>[]);
+  }
+  final timer = Timer(const Duration(seconds: 30), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return runtime.remote.listPins(key.$2);
+});
+
 final operationalChatAlbumImageBytesProvider = FutureProvider.autoDispose
     .family<Uint8List, (ChatOwner, OperationalChatAlbumImage)>(
         (ref, key) async {

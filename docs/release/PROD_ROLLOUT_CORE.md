@@ -1,5 +1,15 @@
 ﻿# Core production rollout · Phase P2 rehearsal record
 
+## 2026-12-27 pins and class notices in the chat, photos of friends · done
+
+Carried out on 2026-12-27 with approval, in this order:
+
+1. `20261229110000_pin_class_announcements.sql` (one default) and the web builds `20261226181820` and `20261226182914`.
+2. After a new restore point (`before-chat-pins`): `20261229120000_chat_message_pins.sql`. One new private table, three functions. 20 accounts, 5 classes, 11 chats and 27 messages as before; closed to `anon`.
+3. The web version (`8d2f60c5`, build number `20261226190042`). The live files match the build. The version before it is kept in `build/web_live_until_20261227_chatpins` and also works with the new database.
+
+**Not done on Production:** pinning a message and saving a photo with real accounts. The phone apps are not published.
+
 ## 2026-12-27 tools for leading a class or a group chat · done
 
 Carried out on 2026-12-27 with approval, in this order, after a new restore point (`before-group-tools`):

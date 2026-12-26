@@ -604,6 +604,40 @@ void main() {
     await gateway.leaveSocialChatGroup(uuid(902));
     expect(requests.single.url.path, '/rest/v1/rpc/leave_social_chat_group');
   });
+  test('pins are read with their message and changed through RPCs', () async {
+    final row = {...remote(1), 'pinned_at': '2026-12-27T01:00:00+00:00'};
+    handler = (request) =>
+        jsonResponse(request.url.path == '/rest/v1/rpc/list_chat_pins'
+            ? {
+                'can_pin': true,
+                'pins': [row]
+              }
+            : null);
+    final pins = await gateway.listPins(conversation);
+    expect(pins.canPin, isTrue);
+    expect(pins.pins.single.message.id, row['id']);
+    expect(pins.pins.single.pinnedAt, DateTime.utc(2026, 12, 27, 1));
+    expect(
+        jsonDecode(requests.single.body), {'p_conversation_id': conversation});
+
+    requests.clear();
+    await gateway.setPin(conversation, uuid(77), false);
+    expect(requests.single.url.path, '/rest/v1/rpc/set_chat_message_pin');
+    expect(jsonDecode(requests.single.body), {
+      'p_conversation_id': conversation,
+      'p_message_id': uuid(77),
+      'p_pinned': false,
+    });
+
+    // A message of another chat never gets onto the board.
+    handler = (_) => jsonResponse({
+          'can_pin': true,
+          'pins': [
+            {...row, 'conversation_id': uuid(500)}
+          ]
+        });
+    await expectLater(gateway.listPins(conversation), throwsFormatException);
+  });
   test('hidden row or history for another chat rejected', () async {
     for (final row in [
       {...remote(1), 'moderation_state': 'held'},

@@ -315,6 +315,42 @@ final class OperationalChatSupabaseGateway implements OperationalChatGateway {
   }
 
   @override
+  Future<ChatPins> listPins(String conversationId) async {
+    validateChatUuid(conversationId);
+    final data = await _request(() => _client
+        .rpc('list_chat_pins', params: {'p_conversation_id': conversationId}));
+    if (data is! Map<String, dynamic> ||
+        data['can_pin'] is! bool ||
+        data['pins'] is! List) {
+      throw const FormatException('Invalid pins.');
+    }
+    final pins = <ChatPin>[];
+    for (final row in (data['pins'] as List).cast<Map<String, dynamic>>()) {
+      final message = OperationalChatMessage.fromRemote(row);
+      if (message.conversationId != conversationId) {
+        throw const FormatException('Invalid pin conversation.');
+      }
+      pins.add((
+        pinnedAt: DateTime.parse(row['pinned_at'] as String).toUtc(),
+        message: message
+      ));
+    }
+    return (canPin: data['can_pin'] as bool, pins: pins);
+  }
+
+  @override
+  Future<void> setPin(
+      String conversationId, String messageId, bool pinned) async {
+    validateChatUuid(conversationId);
+    validateChatUuid(messageId);
+    await _request(() => _client.rpc('set_chat_message_pin', params: {
+          'p_conversation_id': conversationId,
+          'p_message_id': messageId,
+          'p_pinned': pinned,
+        }));
+  }
+
+  @override
   Future<ChatConversation> openDirectChat(String peerId) {
     validateChatUuid(peerId);
     if (peerId == owner.userId) {

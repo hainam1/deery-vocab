@@ -288,6 +288,28 @@ final class Gateway implements OperationalChatGateway {
     restarts++;
   }
 
+  final pins = <String, ChatPin>{};
+  bool canPin = true;
+
+  @override
+  Future<ChatPins> listPins(String conversationId) async => (
+        canPin: canPin,
+        pins: pins.values
+            .where((pin) => pin.message.conversationId == conversationId)
+            .toList(),
+      );
+
+  @override
+  Future<void> setPin(
+      String conversationId, String messageId, bool pinned) async {
+    if (!canPin) throw StateError('denied');
+    if (pinned) {
+      pins[messageId] = (pinnedAt: DateTime.now(), message: rows[messageId]!);
+    } else {
+      pins.remove(messageId);
+    }
+  }
+
   @override
   Future<ChatConversation> openDirectChat(String peerId) async {
     opens++;

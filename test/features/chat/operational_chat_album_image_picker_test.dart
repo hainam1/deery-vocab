@@ -36,62 +36,83 @@ void main() {
   final bytes = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
   );
-  final snapshot = PhotoNoteSnapshot(
-    photoNote: note,
-    mediaAsset: MediaAsset(
-      id: _mediaId,
-      userId: _userId,
-      contentHashSha256:
-          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      displayRelativePath: _path,
-      mimeType: 'image/png',
-      width: 1,
-      height: 1,
-      orientation: 0,
-      byteSizeDisplay: bytes.length,
-      preprocessingVersion: 'test-v1',
-      captureSource: CaptureSource.camera,
-      createdAt: createdAt,
-      syncStatus: SyncStatus.localOnly,
-    ),
-    primaryScanRun: ScanRun(
-      id: _scanId,
-      userId: _userId,
-      mediaAssetId: _mediaId,
-      requestId: 'picker-test',
-      provider: 'test',
-      modelName: 'test',
-      promptVersion: 'test',
-      responseSchemaVersion: 'test',
-      preprocessingVersion: 'test',
-      rawResponseJson: const {'words': []},
-      responseHashSha256:
-          'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-      status: ScanRunStatus.succeeded,
-      startedAt: createdAt,
-      completedAt: createdAt,
-    ),
-    detections: [
-      VocabDetection(
-        id: _detectionId,
-        scanRunId: _scanId,
-        wordRaw: 'tea',
-        wordNormalized: 'tea',
-        phonetic: '/tiː/',
-        meaningVi: 'trà',
-        partOfSpeech: 'noun',
-        boundingBox: NormalizedBoundingBox(
-          x: .1,
-          y: .2,
-          width: .3,
-          height: .2,
+  PhotoNoteSnapshot snapshotFrom(CaptureSource source) => PhotoNoteSnapshot(
+        photoNote: note,
+        mediaAsset: MediaAsset(
+          id: _mediaId,
+          userId: _userId,
+          contentHashSha256:
+              'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          displayRelativePath: _path,
+          mimeType: 'image/png',
+          width: 1,
+          height: 1,
+          orientation: 0,
+          byteSizeDisplay: bytes.length,
+          preprocessingVersion: 'test-v1',
+          captureSource: source,
+          createdAt: createdAt,
+          syncStatus: SyncStatus.localOnly,
         ),
-        displayOrder: 0,
-        createdAt: createdAt,
-      ),
-    ],
-    annotations: const [],
-  );
+        primaryScanRun: ScanRun(
+          id: _scanId,
+          userId: _userId,
+          mediaAssetId: _mediaId,
+          requestId: 'picker-test',
+          provider: 'test',
+          modelName: 'test',
+          promptVersion: 'test',
+          responseSchemaVersion: 'test',
+          preprocessingVersion: 'test',
+          rawResponseJson: const {'words': []},
+          responseHashSha256:
+              'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+          status: ScanRunStatus.succeeded,
+          startedAt: createdAt,
+          completedAt: createdAt,
+        ),
+        detections: [
+          VocabDetection(
+            id: _detectionId,
+            scanRunId: _scanId,
+            wordRaw: 'tea',
+            wordNormalized: 'tea',
+            phonetic: '/tiː/',
+            meaningVi: 'trà',
+            partOfSpeech: 'noun',
+            boundingBox: NormalizedBoundingBox(
+              x: .1,
+              y: .2,
+              width: .3,
+              height: .2,
+            ),
+            displayOrder: 0,
+            createdAt: createdAt,
+          ),
+        ],
+        annotations: const [],
+      );
+
+  final snapshot = snapshotFrom(CaptureSource.camera);
+
+  testWidgets('a photo saved from a friend cannot be sent on', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        libraryAlbumsProvider.overrideWith((_) => Stream.value(const [])),
+        libraryPhotoNotesProvider.overrideWith((_) => Stream.value([note])),
+        libraryPhotoNoteSnapshotProvider(_noteId)
+            .overrideWith((_) async => snapshotFrom(CaptureSource.imported)),
+        libraryMediaBytesProvider(_path).overrideWith((_) async => bytes),
+      ],
+      child: const MaterialApp(
+          home: Scaffold(body: OperationalChatAlbumImagePicker())),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Ảnh bạn bè gửi, không gửi lại được.'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('chat-album-photo-$_noteId')), findsNothing);
+  });
 
   testWidgets('shows all Library photos when the user has no Album',
       (tester) async {

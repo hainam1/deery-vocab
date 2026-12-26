@@ -1487,6 +1487,68 @@ void main() {
     );
   });
 
+  test('received photos import for the recipient and keep label provenance',
+      () async {
+    final userId = ids.next();
+    var active = userId;
+    final source = ScanResultLocalDataSource(
+      openLibraryStore: () async => store,
+      currentUserId: () => active,
+      idGenerator: ids.next,
+      readImageSize: (_) async => (320, 240),
+    );
+    await store.saveLocalAccount(_account(userId));
+    final albumId = ids.next();
+    await store.saveAlbum(Album(
+      id: albumId,
+      userId: userId,
+      name: 'Received',
+      icon: 'A',
+      isFavorite: false,
+      createdAt: _time,
+      updatedAt: _time,
+      syncStatus: SyncStatus.localOnly,
+    ));
+    ScanSaveRequest requestFor(String selected) => ScanSaveRequest(
+          localPath: 'capy_scans/received.jpg',
+          imageBytes: Uint8List.fromList([1, 2, 3]),
+          result: gemini.GeminiVisionResult(detectedVocabulary: [
+            gemini.VocabDetection(
+                number: 1,
+                word: 'cat',
+                phonetic: '',
+                meaning: 'cat',
+                partOfSpeech: 'noun',
+                x: .1,
+                y: .2,
+                w: .2,
+                h: .2),
+          ]),
+          requestId: ids.next(),
+          captureSource: ScanImageSource.gallery,
+          templateId: 'standard',
+          startedAt: _time,
+          completedAt: _time,
+          chatRecipientId: userId,
+          albumId: selected,
+        );
+    await expectLater(source.save(requestFor(ids.next())), throwsStateError);
+    expect(await store.watchPhotoNotes(PhotoNoteQuery(userId: userId)).first,
+        isEmpty);
+    final request = requestFor(albumId);
+    final result = await source.save(request);
+    final saved = await store.getPhotoNoteSnapshot(
+        userId: userId, photoNoteId: result.normalizedPhotoNoteId!);
+    expect(saved!.mediaAsset.captureSource, CaptureSource.imported);
+    expect(saved.primaryScanRun!.provider, 'chat_import');
+    expect(saved.detections.single.wordRaw, 'cat');
+    final links =
+        await store.watchMemberships(userId: userId, albumId: albumId).first;
+    expect(links.single.photoNoteId, saved.photoNote.id);
+    active = ids.next();
+    await expectLater(source.save(request), throwsStateError);
+  });
+
   test('M2C commits legacy and normalized scan in one owner-scoped transaction',
       () async {
     final userId = ids.next();

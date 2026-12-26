@@ -120,6 +120,94 @@ void main() {
               ),
       );
 
+  testWidgets('hold text to pin it above chat, then unpin from the pin',
+      (tester) async {
+    final gateway = Gateway()..rows[message.id] = message;
+    sqfliteFfiInit();
+    final db = OperationalChatDatabase(
+        factory: databaseFactoryFfi, path: inMemoryDatabasePath);
+    final store = OperationalChatStore(
+        database: (await tester.runAsync(db.open))!, owner: owner);
+    final runtime = OperationalChatCoordinator(
+        store: store,
+        remote: gateway,
+        isCurrentSession: () => true,
+        networkAvailable: () async => true,
+        cachedSourceLanguageCode: () => 'vi');
+    addTearDown(() async {
+      await runtime.dispose();
+      await store.dispose();
+      await db.close();
+    });
+    await tester.pumpWidget(app(coordinator: runtime));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('operational-chat-bubble')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Capy Mây'));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text(message.rawText).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Lưu vào album'), findsNothing);
+    await tester.tap(find.text('Ghim tin nhắn'));
+    await tester.pumpAndSettle();
+    expect(gateway.pins.containsKey(message.id), isTrue);
+    await tester.longPress(find.byIcon(Icons.push_pin_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bỏ ghim'));
+    await tester.pumpAndSettle();
+    expect(gateway.pins, isEmpty);
+  });
+
+  testWidgets('received photo has Save and Pin, own photo has only Pin',
+      (tester) async {
+    OperationalChatMessage photo(String author) => OperationalChatMessage(
+          id: message.id,
+          conversationId: _conversation,
+          senderId: author,
+          rawText: operationalChatAlbumImagePlaceholder,
+          sourceLanguageCode: 'vi',
+          clientGeneratedId: message.clientGeneratedId,
+          clientCreatedAt: message.clientCreatedAt,
+          sentAt: message.sentAt,
+          sendStatus: ChatSendStatus.sent,
+          albumImage: OperationalChatAlbumImage(
+            sourcePhotoNoteId: message.id,
+            objectPath: '$author/${message.id}/image.jpg',
+            mimeType: 'image/jpeg',
+            byteSize: 3,
+            available: true,
+          ),
+        );
+    for (final (sender, mayPin) in [
+      (_friend, true),
+      (_user, true),
+      (_friend, false)
+    ]) {
+      final row = photo(sender);
+      await tester.pumpWidget(app(overrides: [
+        chatPinsProvider((owner, _conversation)).overrideWith(
+            (_) async => (canPin: mayPin, pins: const <ChatPin>[])),
+        operationalChatMessagesProvider((owner, _conversation))
+            .overrideWith((_) => Stream.value([row])),
+        operationalChatAlbumImageBytesProvider((owner, row.albumImage!))
+            .overrideWith((_) async => throw StateError('not loaded')),
+      ]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('operational-chat-bubble')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Capy Mây'));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(ValueKey(row.id)));
+      await tester.pumpAndSettle();
+      expect(find.text('Lưu vào album'),
+          sender == _user ? findsNothing : findsOneWidget);
+      expect(
+          find.text('Ghim tin nhắn'), mayPin ? findsOneWidget : findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets(
       'bubble shows unread, opens mailbox and opens conversation in-box',
       (tester) async {

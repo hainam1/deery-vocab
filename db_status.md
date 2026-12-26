@@ -1,5 +1,9 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-27 pins and class notices in the chat, photos of friends: **APPLIED ON PRODUCTION 2026-12-27; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> Two new migrations, `20261229110000` and `20261229120000`, after `20261229100000`. They must be applied before the web version that uses them; older web versions keep working. Details are in the 2026-12-27 change-log entry with the same name.
+
 > Dated change log — 2026-12-27 tools for leading a class or a group chat: **APPLIED ON PRODUCTION 2026-12-27; WEB PUBLISHED; PHONE APPS NOT YET**.
 >
 > One new migration, `20261229100000`, after `20261228120000`. It must be applied before the web version that uses it; older web versions keep working with it. Details are in the 2026-12-27 change-log entry with the same name.
@@ -2161,6 +2165,21 @@ Check before running: `grep -LiE '^\s*rollback;' supabase/tests/*.sql` lists the
 files that must not touch a shared database.
 
 ## Change log
+
+### 2026-12-27 pins and class notices in the chat, photos of friends
+
+Status: both migrations are on Production since 2026-12-27. `20261229110000` went first with two web versions of its own (build numbers `20261226181820` and `20261226182914`). `20261229120000` followed after a new restore point (`CapyVocabApp-backup-20261224/before-chat-pins`), then the web version `8d2f60c5`. Afterwards: 117 migrations, 20 accounts, 5 classes, 11 chats and 27 messages as before; the functions equal the tested ones and are closed to `anon`. Staging was not touched.
+
+- `20261229110000_pin_class_announcements.sql`: a new class announcement is pinned by default. Announcements from before keep what the teacher chose.
+- `20261229120000_chat_message_pins.sql`: new table `private.chat_message_pins` (`message_id`, `pinned_at`), no client access, RLS on. It holds only a reference; a pin goes with its message.
+- `list_chat_pins` answers active members only and gives the 50 latest pins with their visible messages. `set_chat_message_pin` is open to the teacher in a class, to every member in a group of friends, and to both people in a direct chat; never in an archived class or a closed group. `private.may_pin_chat` decides.
+- Homework needs no stored pin: every open task is shown until it is due or closed.
+- The app reads pins every 30 seconds and class notices every minute while the chat is open; a new announcement also arrives through Realtime. Pins and notices are not cached on the device.
+- A received photo is copied into the Library of the recipient, together with its labels and its album in one transaction: `capture_source = imported`, `provider = chat_import`, no new recognition. The copy stays when the sender deletes the original. Such a photo is not offered for sending, so it cannot be handed in as own homework.
+- The button for closing a group chat is gone; deleting is the only way. `close_social_chat_group` stays on the server for older apps. No group was closed on 2026-12-27.
+- Device storage: no schema change.
+- Checks: `supabase/tests/group_tools_security.sql` (85), gateway, chat, homework, picker and Library tests.
+- Rollback: publish the earlier web version first, then drop the two public functions, the helper and the table, and set the default of `is_pinned` back to `false`.
 
 ### 2026-12-27 tools for leading a class or a group chat
 

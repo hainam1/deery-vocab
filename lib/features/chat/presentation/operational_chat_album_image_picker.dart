@@ -8,6 +8,7 @@ import '../../../core/services/gemini_vision_service.dart' as scan_model;
 import '../../ai_scan/presentation/widgets/scan_paper_background.dart';
 import '../../ai_scan/presentation/widgets/vocab_canvas_overlay.dart';
 import '../../library/domain/entities/album_models.dart';
+import '../../library/domain/entities/library_enums.dart';
 import '../../library/domain/entities/photo_note.dart';
 import '../../library/domain/entities/photo_note_snapshot.dart';
 import '../../library/presentation/providers/library_provider.dart';
@@ -337,6 +338,14 @@ class _PhotoNoteTile extends ConsumerWidget {
       data: (value) {
         if (value == null) return _UnavailableTile(title: note.title);
         final asset = value.mediaAsset;
+        // The picture of somebody else: not to be sent on, nor to be handed in
+        // as own homework.
+        if (asset.captureSource == CaptureSource.imported) {
+          return _UnavailableTile(
+            title: note.title,
+            reason: tr('Ảnh bạn bè gửi, không gửi lại được.'),
+          );
+        }
         final labels = _imageLabels(value);
         final bytes =
             ref.watch(libraryMediaBytesProvider(asset.displayRelativePath));
@@ -474,8 +483,9 @@ List<scan_model.VocabDetection> _overlayWords(
         .toList(growable: false);
 
 class _UnavailableTile extends StatelessWidget {
-  const _UnavailableTile({required this.title});
+  const _UnavailableTile({required this.title, this.reason});
   final String title;
+  final String? reason;
 
   @override
   Widget build(BuildContext context) => _PhotoTileFrame(
@@ -492,7 +502,7 @@ class _UnavailableTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  tr('{0}\nẢnh không có trên máy này.', [title]),
+                  reason ?? tr('{0}\nẢnh không có trên máy này.', [title]),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontFamily: 'Nunito',

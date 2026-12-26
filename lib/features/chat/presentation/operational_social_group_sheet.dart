@@ -116,24 +116,6 @@ class _OperationalSocialGroupSheetState
     });
   }
 
-  Future<void> _close() async {
-    final confirmed = await _confirmDestructive(
-      title: tr('Đóng nhóm trò chuyện?'),
-      message: tr(
-          'Sau khi đóng nhóm, mọi thành viên vẫn đọc được toàn bộ lịch sử trò chuyện nhưng không thể gửi tin nhắn mới. Hành động này không thể hoàn tác.'),
-      confirmLabel: tr('Đóng nhóm'),
-      confirmIcon: Icons.lock_outline_rounded,
-    );
-    if (!confirmed) return;
-
-    await _run(() async {
-      final runtime =
-          ref.read(operationalChatCoordinatorProvider).asData?.value;
-      if (runtime == null) throw StateError('Chat unavailable.');
-      await runtime.closeSocialChatGroup(widget.conversation.id);
-    });
-  }
-
   Future<void> _leave() async {
     final confirmed = await _confirmDestructive(
       title: tr('Rời khỏi nhóm?'),
@@ -668,13 +650,6 @@ class _OperationalSocialGroupSheetState
                   icon: Icons.edit_outlined,
                   label: tr('Đổi tên nhóm'),
                   onTap: _rename,
-                ),
-                _actionButton(
-                  key: 'social-group-close',
-                  icon: Icons.lock_outline_rounded,
-                  label: tr('Đóng nhóm'),
-                  color: AppColors.redText,
-                  onTap: _close,
                 ),
                 _actionButton(
                   key: 'social-group-delete',

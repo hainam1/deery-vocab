@@ -1330,19 +1330,40 @@ class _AnnouncementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         key: ValueKey('group-announcement-${announcement.id}'),
-        color: announcement.isPinned
-            ? const Color(0xFFFFF3C4)
-            : AppColors.softWhite,
+        color: announcement.isPinned ? AppColors.paleGold : AppColors.softWhite,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.ink),
+          side: BorderSide(
+              color: AppColors.ink, width: announcement.isPinned ? 2 : 1),
         ),
         child: ListTile(
           minVerticalPadding: 12,
-          leading: Icon(
-              announcement.isPinned ? Icons.push_pin : Icons.campaign_outlined),
-          title: Text(announcement.body),
-          subtitle: Text(announcement.authorDisplayName),
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: announcement.isPinned ? AppColors.yellow : Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.ink, width: 1.5),
+            ),
+            child: Icon(
+              announcement.isPinned
+                  ? Icons.push_pin_rounded
+                  : Icons.campaign_outlined,
+              size: 19,
+              color: AppColors.ink,
+            ),
+          ),
+          title: Text(
+            announcement.body,
+            style: const TextStyle(
+                color: AppColors.ink, fontWeight: FontWeight.w800),
+          ),
+          subtitle: Text(
+            '${announcement.isPinned ? '${tr('Đã ghim')} · ' : ''}'
+            '${announcement.authorDisplayName} · '
+            '${_dateTime(announcement.createdAt.toLocal())}',
+          ),
           trailing: canManage
               ? Row(
                   mainAxisSize: MainAxisSize.min,

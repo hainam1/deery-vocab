@@ -1112,8 +1112,13 @@ final class ChatRemoteSignal {
 }
 
 /// Operational relay only; no Gemini/Training/export access.
+typedef ChatPin = ({DateTime pinnedAt, OperationalChatMessage message});
+typedef ChatPins = ({bool canPin, List<ChatPin> pins});
+
 abstract interface class OperationalChatGateway
     implements OperationalChatTransport {
+  Future<ChatPins> listPins(String conversationId);
+  Future<void> setPin(String conversationId, String messageId, bool pinned);
   Future<ChatConversation> openDirectChat(String peerId);
   Future<ChatConversation> createSocialChatGroup({
     required String title,

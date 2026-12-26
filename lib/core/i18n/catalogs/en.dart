@@ -568,10 +568,6 @@ const enCatalog = <String, String>{
   'Tạo nhóm': 'Create group',
   'Chưa cập nhật được nhóm. Kiểm tra mạng và quyền của bạn rồi thử lại.':
       'Couldn\'t update the group. Check your network and permissions, then try again.',
-  'Đóng nhóm trò chuyện?': 'Close this group chat?',
-  'Sau khi đóng nhóm, mọi thành viên vẫn đọc được toàn bộ lịch sử trò chuyện nhưng không thể gửi tin nhắn mới. Hành động này không thể hoàn tác.':
-      'After closing, every member can still read the whole history but no one can send new messages. This can\'t be undone.',
-  'Đóng nhóm': 'Close group',
   'Rời khỏi nhóm?': 'Leave this group?',
   'Sau khi rời nhóm, bạn sẽ mất quyền truy cập và không xem lại được lịch sử tin nhắn của nhóm này.':
       'After leaving, you lose access and can no longer see this group\'s message history.',
@@ -865,6 +861,25 @@ const enCatalog = <String, String>{
   'Duyệt': 'Approve',
   'Bật chat': 'Turn chat on',
   'Tắt chat': 'Turn chat off',
+  'Đã xong · hạn {0}': 'Done · due {0}',
+  '{0} ghim': '{0} pins',
+  'Đã ghim ({0})': 'Pinned ({0})',
+  'Thông báo của giáo viên': 'From the teacher',
+  'Ảnh bạn bè gửi, không gửi lại được.':
+      'Sent by a friend, so it cannot be sent on.',
+  'Đã ghim': 'Pinned',
+  'Bài tập mới': 'New homework',
+  '{0}/{1} đã xong · hạn {2}': '{0}/{1} done · due {2}',
+  '{0}/{1} từ · hạn {2}': '{0}/{1} words · due {2}',
+  'Tin nhắn đã ghim': 'Pinned message',
+  'Không cập nhật được ghim. Thử lại nhé.':
+      'Could not update the pin. Try again.',
+  'Không lưu được ảnh. Thử lại nhé.': 'Could not save the photo. Try again.',
+  'Đã lưu vào album': 'Saved to album',
+  'Lưu vào album': 'Save to album',
+  'Ghim tin nhắn': 'Pin message',
+  'Thu gọn': 'Collapse',
+  'Chưa hoàn thành': 'Incomplete',
   'Bỏ ghim': 'Unpin',
   'Học từ mới': 'Learn new words',
   '{0} từ mới': '{0} new words',

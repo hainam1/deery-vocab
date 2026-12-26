@@ -46,6 +46,13 @@ SELECT pg_temp.act_as(1);
 SELECT public.create_learning_group('Lớp 7B', '', gen_random_uuid()) AS g \gset
 SELECT public.create_learning_group_invite(:'g', now() + INTERVAL '7 days', gen_random_uuid())->>'code' AS code \gset
 
+SELECT public.create_learning_group_announcement(:'g', 'Bring a book', gen_random_uuid()) AS notice \gset
+SELECT pg_temp.ok((SELECT is_pinned FROM public.list_learning_group_announcements(:'g')
+    WHERE announcement_id = :'notice'), 'new announcements are pinned');
+SELECT public.set_learning_group_announcement_pinned(:'g', :'notice', false, gen_random_uuid());
+SELECT pg_temp.ok((SELECT NOT is_pinned FROM public.list_learning_group_announcements(:'g')
+    WHERE announcement_id = :'notice'), 'teachers can still unpin');
+
 -- Adding students.
 SELECT pg_temp.ok(public.add_learning_group_members(:'g', ARRAY[pg_temp.person(2), pg_temp.person(3), pg_temp.person(3)]) = 2, 'a teacher adds friends');
 SELECT pg_temp.ok(pg_temp.state(2, :'g') = 'active' AND pg_temp.told(2, 'Bạn đã vào lớp: Lớp 7B') = 1, 'they are in and hear of it');
@@ -116,6 +123,24 @@ UPDATE private.learning_group_system_tasks SET reminded_at = NULL WHERE id = :'t
 SELECT public.close_learning_group_system_task(:'g', :'t', gen_random_uuid());
 SELECT pg_temp.fails(format('SELECT public.remind_learning_group_task(%L)', :'t'), 'task_over', 'a closed task is not reminded');
 
+SELECT id AS chat FROM public.chat_conversations WHERE learning_group_id = :'g' \gset
+SELECT pg_temp.act_as(2);
+SET LOCAL ROLE authenticated;
+INSERT INTO public.chat_operational_messages(conversation_id,sender_id,raw_text,source_language_code,client_generated_id,client_created_at)
+VALUES (:'chat',pg_temp.person(2),'hello','vi',gen_random_uuid(),now()) RETURNING id AS msg \gset
+SELECT pg_temp.fails(format('SELECT public.set_chat_message_pin(%L,%L,true)', :'chat', :'msg'), 'pin_denied', 'students cannot pin');
+SELECT pg_temp.act_as(1);
+SELECT public.set_chat_message_pin(:'chat', :'msg', true);
+SELECT public.set_chat_message_pin(:'chat', :'msg', true);
+SELECT pg_temp.act_as(2);
+SELECT pg_temp.ok(public.list_chat_pins(:'chat')->>'can_pin' = 'false'
+    AND public.list_chat_pins(:'chat')->'pins'->0->>'moderation_state' = 'visible'
+    AND jsonb_array_length(public.list_chat_pins(:'chat')->'pins') = 1, 'student sees one teacher pin after a retry');
+SELECT pg_temp.fails(format('SELECT public.set_chat_message_pin(%L,%L,false)', :'chat', :'msg'), 'pin_denied', 'students cannot unpin');
+SELECT pg_temp.act_as(1);
+SELECT public.set_chat_message_pin(:'chat', :'msg', false);
+SELECT pg_temp.ok(jsonb_array_length(public.list_chat_pins(:'chat')->'pins') = 0, 'teacher unpins');
+RESET ROLE;
 -- Deleting the class.
 SELECT pg_temp.act_as(2);
 SELECT pg_temp.fails(format('SELECT public.delete_learning_group(%L)', :'g'), 'group_not_found_or_denied', 'a student cannot delete it');
@@ -129,11 +154,34 @@ SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.learning_groups WHERE id = :'
     AND NOT EXISTS (SELECT 1 FROM public.learning_group_members WHERE group_id = :'g'), 'chat, homework and members go with it');
 SELECT pg_temp.ok(pg_temp.told(2, 'Lớp đã bị xóa: Lớp 7B') = 1 AND pg_temp.told(1, 'Lớp đã bị xóa%') = 0, 'the students hear of it');
 
+-- Both participants can pin in a private chat.
+SELECT public.open_direct_chat(pg_temp.person(2)) AS dm \gset
+SET LOCAL ROLE authenticated;
+INSERT INTO public.chat_operational_messages(conversation_id,sender_id,raw_text,source_language_code,client_generated_id,client_created_at)
+VALUES (:'dm',pg_temp.person(1),'hi','vi',gen_random_uuid(),now()) RETURNING id AS dm_msg \gset
+SELECT pg_temp.act_as(2);
+SELECT public.set_chat_message_pin(:'dm', :'dm_msg', true);
+SELECT pg_temp.act_as(1);
+SELECT pg_temp.ok(public.list_chat_pins(:'dm')->'pins'->0->>'id' = :'dm_msg', 'direct pins are shared');
+SELECT public.set_chat_message_pin(:'dm', :'dm_msg', false);
+RESET ROLE;
+
 -- Chat groups.
 SELECT public.create_social_chat_group('Nhóm bạn', ARRAY[pg_temp.person(2)], gen_random_uuid()) AS c \gset
 SELECT pg_temp.ok(public.add_social_chat_group_members(:'c', ARRAY[pg_temp.person(2), pg_temp.person(3), pg_temp.person(4)]) = 2, 'the owner adds friends, who is in is skipped');
 SELECT pg_temp.ok(pg_temp.told(3, 'Bạn đã vào nhóm chat: Nhóm bạn') = 1 AND pg_temp.told(2, 'Bạn đã vào nhóm chat%') = 0, 'only the new ones hear of it');
 SELECT pg_temp.fails(format('SELECT public.add_social_chat_group_members(%L, ARRAY[%L]::UUID[])', :'c', pg_temp.person(5)), 'mutually_accepted_friends_required', 'no strangers');
+SELECT pg_temp.act_as(1);
+SET LOCAL ROLE authenticated;
+INSERT INTO public.chat_operational_messages(conversation_id,sender_id,raw_text,source_language_code,client_generated_id,client_created_at)
+VALUES (:'c',pg_temp.person(1),'hello','vi',gen_random_uuid(),now()) RETURNING id AS msg \gset
+SELECT pg_temp.act_as(3);
+SELECT pg_temp.fails(format('SELECT public.set_chat_message_pin(%L,%L,true)', gen_random_uuid(), :'msg'), 'pin_denied', 'message must belong to the specified conversation');
+SELECT pg_temp.fails(format('SELECT public.set_chat_message_pin(%L,%L,true)', :'c', :'dm_msg'), 'pin_denied', 'cannot move a private message to a group');
+SELECT public.set_chat_message_pin(:'c', :'msg', true);
+SELECT pg_temp.ok(jsonb_array_length(public.list_chat_pins(:'c')->'pins') = 1, 'friends can pin another member message');
+SELECT pg_temp.act_as(1);
+RESET ROLE;
 SELECT pg_temp.fails(format('SELECT public.add_social_chat_group_members(%L, ARRAY[%L]::UUID[])', :'c', pg_temp.person(60)), 'all_language_profiles_required', 'nobody without a language');
 SELECT pg_temp.act_as(2);
 SELECT pg_temp.fails(format('SELECT public.add_social_chat_group_members(%L, ARRAY[%L]::UUID[])', :'c', pg_temp.person(1)), 'social_group_owner_required', 'a member cannot add');
@@ -146,6 +194,8 @@ SELECT pg_temp.ok(pg_temp.told(3, 'Bạn không còn trong nhóm chat: Nhóm b�
 SELECT pg_temp.act_as(3);
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.chat_conversations WHERE id = :'c'), 'and no longer sees the group');
+SELECT pg_temp.fails(format('SELECT public.list_chat_pins(%L)', :'c'), 'pin_denied', 'removed member cannot read pins');
+SELECT pg_temp.fails(format('SELECT public.set_chat_message_pin(%L,%L,true)', :'c', :'msg'), 'pin_denied', 'removed member cannot pin');
 RESET ROLE;
 SELECT pg_temp.act_as(1);
 SELECT pg_temp.fails(format('SELECT public.remove_social_chat_group_member(%L, %L)', :'c', pg_temp.person(1)), 'invalid_social_group', 'the owner cannot remove themselves');
@@ -170,6 +220,7 @@ SELECT pg_temp.ok(EXISTS (SELECT 1 FROM public.learning_groups WHERE id = :'k'),
 -- Visitors.
 SET LOCAL ROLE anon;
 SELECT pg_temp.fails(call, 'permission denied%', 'a visitor cannot call ' || call) FROM unnest(ARRAY[
+    'SELECT public.list_chat_pins(NULL)', 'SELECT public.set_chat_message_pin(NULL,NULL,TRUE)',
     'SELECT public.list_friends_by_activity()', 'SELECT * FROM public.list_learning_group_activity(NULL)',
     'SELECT public.add_learning_group_members(NULL, NULL)', 'SELECT public.delete_learning_group(NULL)',
     'SELECT * FROM public.get_learning_group_task_progress(NULL)', 'SELECT public.remind_learning_group_task(NULL)',
@@ -178,7 +229,7 @@ SELECT pg_temp.fails(call, 'permission denied%', 'a visitor cannot call ' || cal
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.fails(call, 'permission denied%', 'the inner function is closed: ' || call) FROM unnest(ARRAY[
-    'SELECT private.add_students(NULL, NULL, NULL)', 'SELECT * FROM private.people_activity(NULL)',
+    'SELECT private.may_pin_chat(NULL)', 'SELECT private.add_students(NULL, NULL, NULL)', 'SELECT * FROM private.people_activity(NULL)',
     'SELECT private.own_chat_group(NULL, NULL, FALSE)']) AS call;
 RESET ROLE;
 ROLLBACK;
