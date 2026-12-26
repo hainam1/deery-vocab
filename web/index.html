@@ -19,23 +19,60 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Học từ vựng tiếng Anh từ ảnh của chính bạn, nuôi thú cưng và thách đấu bạn bè.">
+
+  <!-- What Zalo, Messenger and Facebook show under a shared link. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Deery Vocab">
+  <meta property="og:title" content="Deery Vocab: dám thử không?">
+  <meta property="og:description" content="Chơi ngay trên trình duyệt, không cần đăng ký.">
+  <meta property="og:image" content="https://deeryvocab.com/icons/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="capy_vocab">
+  <meta name="apple-mobile-web-app-title" content="Deery Vocab">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png" />
 
-  <title>capy_vocab</title>
+  <title>Deery Vocab</title>
   <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#FFD36B">
+
+  <!-- Shown while the app downloads; splash.js takes it away. -->
+  <style>
+    body { margin: 0; background: #FAF6EA; }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      background: #FAF6EA; color: #1A1A1A;
+      font: 800 18px system-ui, sans-serif;
+    }
+    #splash img { width: 148px; height: 148px; animation: bob 1.4s ease-in-out infinite; }
+    #splash i {
+      width: 160px; height: 14px; border: 2.5px solid #1A1A1A; border-radius: 9px;
+      background: linear-gradient(90deg, #FFD36B 50%, #FFFDF7 50%) 0 0 / 200% 100%;
+      animation: fill 1.6s ease-in-out infinite alternate;
+    }
+    @keyframes bob { 50% { transform: translateY(-10px); } }
+    @keyframes fill { from { background-position: 100% 0; } to { background-position: 0 0; } }
+    @media (prefers-reduced-motion: reduce) { #splash img, #splash i { animation: none; } }
+  </style>
 
 </head>
 
 <body>
+  <div id="splash" role="status">
+    <img src="icons/Icon-192.png" alt="">
+    <span>Đang mở Deery Vocab…</span>
+    <i></i>
+  </div>
+  <script src="splash.js"></script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

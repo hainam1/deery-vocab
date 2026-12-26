@@ -1,11 +1,11 @@
 {
-    "name": "capy_vocab",
-    "short_name": "capy_vocab",
+    "name": "Deery Vocab",
+    "short_name": "Deery",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FAF6EA",
+    "theme_color": "#FFD36B",
+    "description": "Học từ vựng tiếng Anh từ ảnh của chính bạn.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,0 +1,50 @@
+# English word|the word of the bank with the same meaning
+refrigerator|fridge
+sofa|couch
+tv|television
+bicycle|bike
+motorbike|motorcycle
+cell phone|telephone
+mobile phone|telephone
+smartphone|telephone
+purse|handbag
+trousers|pants
+biscuit|cookie
+rug|carpet
+photo|picture
+remote|remote control
+bin|trash can
+dustbin|trash can
+garbage can|trash can
+trash bin|trash can
+closet|wardrobe
+doughnut|donut
+headphones|headphone
+earphones|headphone
+earbuds|headphone
+aubergine|eggplant
+tap|faucet
+pan|frying pan
+clothes hanger|hanger
+coat hanger|hanger
+lunch box|lunchbox
+mouse pad|mousepad
+computer mouse|mouse
+outlet|socket
+power outlet|socket
+tshirt|T-shirt
+t shirt|T-shirt
+tyre|tire
+vacuum|vacuum cleaner
+usb flash drive|USB drive
+usb stick|USB drive
+eyeglasses|glasses
+computer monitor|monitor
+hair dryer|hairdryer
+air conditioning unit|air conditioner
+bathtub|bath
+bookshelf|bookcase
+boot|boots
+lid|cover
+cabinet|cupboard
+phone|telephone

@@ -1,0 +1,98 @@
+# en|plural|vi|zh|ja|ko|fr|plural|de|plural|es|plural|it|plural|pt|plural|ru|plural   (- = none)
+chair|chairs|cái ghế|椅子 (yǐzi)|椅子 (いす)|의자|la chaise|les chaises|der Stuhl|die Stühle|la silla|sillas|la sedia|sedie|a cadeira|cadeiras|стул|стулья
+desk|desks|bàn làm việc|书桌 (shūzhuō)|机 (つくえ)|책상|-|-|der Schreibtisch|die Schreibtische|el escritorio|escritorios|la scrivania|scrivanie|a escrivaninha|escrivaninhas|письменный стол|письменные столы
+dining table|dining tables|bàn ăn|餐桌 (cānzhuō)|食卓 (しょくたく)|식탁|la table à manger|les tables à manger|der Esstisch|die Esstische|la mesa de comedor|mesas de comedor|il tavolo da pranzo|tavoli da pranzo|a mesa de jantar|mesas de jantar|обеденный стол|обеденные столы
+ball|balls|quả bóng|球 (qiú)|ボール|공|-|-|der Ball|die Bälle|la pelota|pelotas|la palla|palle|a bola|bolas|мяч|мячи
+mouse|mice|con chuột|鼠标 (shǔbiāo)|マウス|마우스|la souris|les souris|die Maus|die Mäuse|el ratón|ratones|il mouse|mouse|o mouse|mouses|мышь|мыши
+mousepad|mousepads|lót chuột|鼠标垫 (shǔbiāodiàn)|マウスパッド|마우스 패드|le tapis de souris|les tapis de souris|das Mauspad|die Mauspads|la alfombrilla de ratón|alfombrillas de ratón|il tappetino per il mouse|tappetini per il mouse|o mousepad|mousepads|коврик для мыши|коврики для мыши
+tie|ties|cà vạt|领带 (lǐngdài)|ネクタイ|넥타이|la cravate|les cravates|die Krawatte|die Krawatten|la corbata|corbatas|la cravatta|cravatte|a gravata|gravatas|галстук|галстуки
+remote control|remote controls|điều khiển từ xa|遥控器 (yáokòngqì)|リモコン|리모컨|la télécommande|les télécommandes|die Fernbedienung|die Fernbedienungen|el control remoto|controles remotos|il telecomando|telecomandi|o controle remoto|controles remotos|пульт|пульты
+microwave|microwaves|lò vi sóng|微波炉 (wēibōlú)|電子レンジ (でんしレンジ)|전자레인지|le micro-ondes|les micro-ondes|die Mikrowelle|die Mikrowellen|el microondas|microondas|il microonde|microonde|o micro-ondas|micro-ondas|микроволновка|микроволновки
+toaster|toasters|máy nướng bánh mì|烤面包机 (kǎomiànbāojī)|トースター|토스터|le grille-pain|les grille-pain|der Toaster|die Toaster|la tostadora|tostadoras|il tostapane|tostapane|a torradeira|torradeiras|тостер|тостеры
+monitor|monitors|màn hình máy tính|显示器 (xiǎnshìqì)|モニター|모니터|le moniteur|les moniteurs|der Monitor|die Monitore|el monitor|monitores|il monitor|monitor|o monitor|monitores|монитор|мониторы
+glasses|-|kính mắt|眼镜 (yǎnjìng)|眼鏡 (めがね)|안경|les lunettes|-|die Brille|die Brillen|las gafas|-|gli occhiali|-|os óculos|-|очки|-
+glass|glasses|cái ly|玻璃杯 (bōlibēi)|グラス|유리잔|le verre|les verres|-|-|el vaso|vasos|il bicchiere|bicchieri|o copo|copos|стакан|стаканы
+air conditioner|air conditioners|máy lạnh|空调 (kōngtiáo)|エアコン|에어컨|le climatiseur|les climatiseurs|die Klimaanlage|die Klimaanlagen|el aire acondicionado|aires acondicionados|il condizionatore|condizionatori|o ar-condicionado|ares-condicionados|кондиционер|кондиционеры
+avocado|avocados|quả bơ|牛油果 (niúyóuguǒ)|アボカド|아보카도|l'avocat|les avocats|die Avocado|die Avocados|el aguacate|aguacates|l'avocado|avocado|o abacate|abacates|авокадо|-
+trash can|trash cans|thùng rác|垃圾桶 (lājītǒng)|ゴミ箱 (ごみばこ)|쓰레기통|la poubelle|les poubelles|der Mülleimer|die Mülleimer|el cubo de basura|cubos de basura|il bidone della spazzatura|bidoni della spazzatura|a lata de lixo|latas de lixo|мусорное ведро|мусорные вёдра
+blender|blenders|máy xay sinh tố|搅拌机 (jiǎobànjī)|ミキサー|믹서기|le mixeur|les mixeurs|der Mixer|die Mixer|la licuadora|licuadoras|il frullatore|frullatori|o liquidificador|liquidificadores|блендер|блендеры
+broom|brooms|cây chổi|扫帚 (sàozhou)|ほうき|빗자루|le balai|les balais|der Besen|die Besen|la escoba|escobas|la scopa|scope|a vassoura|vassouras|метла|мётлы
+cabbage|cabbages|bắp cải|卷心菜 (juǎnxīncài)|キャベツ|양배추|le chou|les choux|der Kohl|-|la col|coles|il cavolo|cavoli|o repolho|repolhos|капуста|-
+cable|cables|dây cáp|电缆 (diànlǎn)|ケーブル|케이블|le câble|les câbles|das Kabel|die Kabel|el cable|cables|il cavo|cavi|-|-|кабель|кабели
+calculator|calculators|máy tính bỏ túi|计算器 (jìsuànqì)|電卓 (でんたく)|계산기|la calculatrice|les calculatrices|der Taschenrechner|die Taschenrechner|la calculadora|calculadoras|la calcolatrice|calcolatrici|a calculadora|calculadoras|калькулятор|калькуляторы
+camera|cameras|máy ảnh|相机 (xiàngjī)|カメラ|카메라|l'appareil photo|les appareils photo|die Kamera|die Kameras|la cámara|cámaras|la macchina fotografica|macchine fotografiche|a câmera|câmeras|фотоаппарат|фотоаппараты
+card|cards|tấm thẻ|卡片 (kǎpiàn)|カード|카드|-|-|-|-|la tarjeta|tarjetas|-|-|o cartão|cartões|карточка|карточки
+charger|chargers|bộ sạc|充电器 (chōngdiànqì)|充電器 (じゅうでんき)|충전기|le chargeur|les chargeurs|das Ladegerät|die Ladegeräte|el cargador|cargadores|il caricabatterie|caricabatterie|o carregador|carregadores|зарядное устройство|зарядные устройства
+child|children|đứa trẻ|孩子 (háizi)|子供 (こども)|아이|l'enfant|les enfants|das Kind|die Kinder|-|-|-|-|a criança|crianças|ребёнок|дети
+girl|girls|cô bé|女孩 (nǚhái)|女の子 (おんなのこ)|소녀|-|-|das Mädchen|die Mädchen|la niña|niñas|-|-|a menina|meninas|девочка|девочки
+wardrobe|wardrobes|tủ quần áo|衣柜 (yīguì)|洋服だんす (ようふくだんす)|옷장|l'armoire|les armoires|der Kleiderschrank|die Kleiderschränke|-|-|-|-|o guarda-roupa|guarda-roupas|платяной шкаф|платяные шкафы
+coaster|coasters|miếng lót ly|杯垫 (bēidiàn)|コースター|컵받침|le sous-verre|les sous-verres|der Untersetzer|die Untersetzer|el posavasos|posavasos|il sottobicchiere|sottobicchieri|o porta-copos|porta-copos|подставка под стакан|подставки под стаканы
+crayon|crayons|bút sáp màu|蜡笔 (làbǐ)|クレヨン|크레용|-|-|der Wachsmalstift|die Wachsmalstifte|el crayón|crayones|il pastello a cera|pastelli a cera|o giz de cera|-|восковой мелок|восковые мелки
+crosswalk|crosswalks|vạch qua đường|斑马线 (bānmǎxiàn)|横断歩道 (おうだんほどう)|횡단보도|le passage piéton|les passages piétons|der Zebrastreifen|die Zebrastreifen|el paso de peatones|pasos de peatones|le strisce pedonali|-|a faixa de pedestres|faixas de pedestres|пешеходный переход|пешеходные переходы
+cutting board|cutting boards|cái thớt|砧板 (zhēnbǎn)|まな板 (まないた)|도마|la planche à découper|les planches à découper|das Schneidebrett|die Schneidebretter|la tabla de cortar|tablas de cortar|il tagliere|taglieri|a tábua de corte|tábuas de corte|разделочная доска|разделочные доски
+donut|donuts|bánh donut|甜甜圈 (tiántiánquān)|ドーナツ|도넛|le donut|les donuts|der Donut|die Donuts|el dónut|dónuts|la ciambella|ciambelle|a rosquinha|rosquinhas|пончик|пончики
+doormat|doormats|thảm chùi chân|门垫 (méndiàn)|玄関マット (げんかんマット)|현관 매트|le paillasson|les paillassons|die Fußmatte|die Fußmatten|el felpudo|felpudos|lo zerbino|zerbini|o capacho|capachos|придверный коврик|придверные коврики
+dragon fruit|dragon fruits|quả thanh long|火龙果 (huǒlóngguǒ)|ドラゴンフルーツ|용과|le fruit du dragon|les fruits du dragon|die Drachenfrucht|die Drachenfrüchte|la pitahaya|pitahayas|il frutto del drago|frutti del drago|a pitaia|pitaias|питахайя|-
+durian|durians|quả sầu riêng|榴莲 (liúlián)|ドリアン|두리안|le durian|les durians|die Durian|-|el durián|-|il durian|-|o durião|-|дуриан|дурианы
+eggplant|eggplants|quả cà tím|茄子 (qiézi)|なす|-|l'aubergine|les aubergines|die Aubergine|die Auberginen|la berenjena|berenjenas|la melanzana|melanzane|a berinjela|berinjelas|баклажан|баклажаны
+face|faces|khuôn mặt|脸 (liǎn)|顔 (かお)|얼굴|le visage|les visages|das Gesicht|die Gesichter|la cara|caras|il viso|visi|o rosto|rostos|лицо|лица
+faucet|faucets|vòi nước|水龙头 (shuǐlóngtóu)|蛇口 (じゃぐち)|수도꼭지|le robinet|les robinets|der Wasserhahn|die Wasserhähne|el grifo|grifos|il rubinetto|rubinetti|a torneira|torneiras|кран|краны
+fire extinguisher|fire extinguishers|bình chữa cháy|灭火器 (mièhuǒqì)|消火器 (しょうかき)|소화기|l'extincteur|les extincteurs|der Feuerlöscher|die Feuerlöscher|el extintor|extintores|l'estintore|estintori|o extintor|extintores|огнетушитель|огнетушители
+fire hydrant|fire hydrants|trụ nước cứu hỏa|消防栓 (xiāofángshuān)|消火栓 (しょうかせん)|소화전|la bouche d'incendie|les bouches d'incendie|der Hydrant|die Hydranten|la boca de incendios|bocas de incendios|l'idrante|idranti|o hidrante|hidrantes|пожарный гидрант|пожарные гидранты
+folder|folders|bìa hồ sơ|文件夹 (wénjiànjiā)|フォルダー|폴더|le dossier|les dossiers|der Ordner|die Ordner|la carpeta|carpetas|la cartella|cartelle|a pasta|pastas|папка|папки
+frying pan|frying pans|cái chảo|平底锅 (píngdǐguō)|フライパン|프라이팬|-|-|die Pfanne|die Pfannen|la sartén|sartenes|la padella|padelle|a frigideira|frigideiras|сковорода|сковороды
+gas stove|gas stoves|bếp ga|燃气灶 (ránqìzào)|ガスコンロ|-|la cuisinière à gaz|les cuisinières à gaz|der Gasherd|die Gasherde|la cocina de gas|cocinas de gas|il fornello a gas|fornelli a gas|o fogão a gás|fogões a gás|газовая плита|газовые плиты
+gate|gates|cái cổng|大门 (dàmén)|門 (もん)|대문|le portail|les portails|das Tor|die Tore|el portón|portones|il cancello|cancelli|o portão|portões|ворота|-
+hanger|hangers|móc treo quần áo|衣架 (yījià)|ハンガー|옷걸이|le cintre|les cintres|der Kleiderbügel|die Kleiderbügel|la percha|perchas|la gruccia|grucce|o cabide|cabides|вешалка|вешалки
+heater|heaters|máy sưởi|取暖器 (qǔnuǎnqì)|ヒーター|히터|le radiateur|les radiateurs|das Heizgerät|die Heizgeräte|el calefactor|calefactores|il riscaldatore|riscaldatori|o aquecedor|aquecedores|обогреватель|обогреватели
+hot dog|hot dogs|bánh mì kẹp xúc xích|热狗 (règǒu)|ホットドッグ|핫도그|le hot-dog|les hot-dogs|der Hotdog|die Hotdogs|el perrito caliente|perritos calientes|l'hot dog|hot dog|o cachorro-quente|cachorros-quentes|хот-дог|хот-доги
+ice cream|ice creams|kem|冰淇淋 (bīngqílín)|アイスクリーム|아이스크림|-|-|-|-|el helado|helados|il gelato|gelati|o sorvete|sorvetes|мороженое|-
+license plate|license plates|biển số xe|车牌 (chēpái)|ナンバープレート|번호판|la plaque d'immatriculation|les plaques d'immatriculation|das Nummernschild|die Nummernschilder|la matrícula|matrículas|la targa|targhe|a placa do carro|-|номерной знак|номерные знаки
+light bulb|light bulbs|bóng đèn|灯泡 (dēngpào)|電球 (でんきゅう)|전구|l'ampoule|les ampoules|die Glühbirne|die Glühbirnen|la bombilla|bombillas|la lampadina|lampadine|a lâmpada|lâmpadas|лампочка|лампочки
+lime|limes|quả chanh xanh|青柠 (qīngníng)|ライム|라임|le citron vert|les citrons verts|die Limette|die Limetten|la lima|limas|il lime|lime|-|-|лайм|лаймы
+lunchbox|lunchboxes|hộp cơm|饭盒 (fànhé)|弁当箱 (べんとうばこ)|도시락통|-|-|die Brotdose|die Brotdosen|la lonchera|loncheras|il portapranzo|portapranzo|a lancheira|lancheiras|ланч-бокс|ланч-боксы
+marker|markers|bút lông|记号笔 (jìhàobǐ)|マーカー|마커|le marqueur|les marqueurs|der Marker|die Marker|el marcador|marcadores|il pennarello|pennarelli|-|-|маркер|маркеры
+mattress|mattresses|tấm nệm|床垫 (chuángdiàn)|マットレス|매트리스|le matelas|les matelas|die Matratze|die Matratzen|el colchón|colchones|il materasso|materassi|o colchão|colchões|матрас|матрасы
+mop|mops|cây lau nhà|拖把 (tuōbǎ)|モップ|대걸레|la serpillière|les serpillières|der Mopp|die Mopps|la fregona|fregonas|il mocio|-|o esfregão|esfregões|швабра|швабры
+mug|mugs|cốc có quai|马克杯 (mǎkèbēi)|マグカップ|머그잔|le mug|les mugs|der Becher|die Becher|-|-|-|-|a caneca|canecas|кружка|кружки
+noodles|-|sợi mì|面条 (miàntiáo)|麺 (めん)|국수|les nouilles|-|-|-|los fideos|-|-|-|o macarrão|-|лапша|-
+notepad|notepads|sổ ghi chú|记事本 (jìshìběn)|メモ帳 (メモちょう)|메모장|le bloc-notes|les blocs-notes|der Notizblock|die Notizblöcke|el bloc de notas|blocs de notas|il blocco note|blocchi note|o bloco de notas|blocos de notas|блокнот|блокноты
+socket|sockets|ổ cắm điện|插座 (chāzuò)|コンセント|콘센트|la prise électrique|les prises électriques|die Steckdose|die Steckdosen|la toma de corriente|tomas de corriente|la presa elettrica|prese elettriche|a tomada|tomadas|розетка|розетки
+pencil case|pencil cases|hộp bút|笔袋 (bǐdài)|筆箱 (ふでばこ)|필통|la trousse|les trousses|das Federmäppchen|die Federmäppchen|el estuche|estuches|l'astuccio|astucci|o estojo|estojos|пенал|пеналы
+bell pepper|bell peppers|quả ớt chuông|甜椒 (tiánjiāo)|パプリカ|파프리카|le poivron|les poivrons|die Paprika|-|el pimiento|pimientos|il peperone|peperoni|o pimentão|pimentões|болгарский перец|-
+plastic bag|plastic bags|túi ni lông|塑料袋 (sùliàodài)|ビニール袋 (ビニールぶくろ)|비닐봉지|le sac en plastique|les sacs en plastique|die Plastiktüte|die Plastiktüten|la bolsa de plástico|bolsas de plástico|il sacchetto di plastica|sacchetti di plastica|a sacola plástica|sacolas plásticas|полиэтиленовый пакет|полиэтиленовые пакеты
+potted plant|potted plants|chậu cây cảnh|盆栽 (pénzāi)|鉢植え (はちうえ)|화분|la plante en pot|les plantes en pot|die Topfpflanze|die Topfpflanzen|la planta en maceta|plantas en maceta|la pianta in vaso|piante in vaso|a planta em vaso|plantas em vaso|комнатное растение|комнатные растения
+puzzle|puzzles|trò xếp hình|拼图 (pīntú)|ジグソーパズル|퍼즐|le puzzle|les puzzles|das Puzzle|die Puzzles|el rompecabezas|rompecabezas|il puzzle|puzzle|o quebra-cabeça|quebra-cabeças|пазл|пазлы
+racket|rackets|cái vợt|球拍 (qiúpāi)|ラケット|라켓|la raquette|les raquettes|der Schläger|die Schläger|la raqueta|raquetas|la racchetta|racchette|a raquete|raquetes|ракетка|ракетки
+rice cooker|rice cookers|nồi cơm điện|电饭锅 (diànfànguō)|炊飯器 (すいはんき)|전기밥솥|le cuiseur à riz|les cuiseurs à riz|der Reiskocher|die Reiskocher|la arrocera|arroceras|il cuociriso|cuociriso|a panela de arroz|panelas de arroz|рисоварка|рисоварки
+road|roads|con đường|道路 (dàolù)|道路 (どうろ)|도로|la route|les routes|-|-|la carretera|carreteras|-|-|a estrada|estradas|дорога|дороги
+salad|salads|món rau trộn|沙拉 (shālā)|サラダ|샐러드|la salade|les salades|-|-|la ensalada|ensaladas|l'insalata|insalate|a salada|saladas|-|-
+sandal|sandals|dép xăng đan|凉鞋 (liángxié)|サンダル|샌들|la sandale|les sandales|die Sandale|die Sandalen|la sandalia|sandalias|il sandalo|sandali|a sandália|sandálias|сандалия|сандалии
+screwdriver|screwdrivers|tua vít|螺丝刀 (luósīdāo)|ドライバー|드라이버|le tournevis|les tournevis|der Schraubenzieher|die Schraubenzieher|el destornillador|destornilladores|il cacciavite|cacciaviti|a chave de fenda|chaves de fenda|отвёртка|отвёртки
+seat belt|seat belts|dây an toàn|安全带 (ānquándài)|シートベルト|안전벨트|la ceinture de sécurité|les ceintures de sécurité|der Sicherheitsgurt|die Sicherheitsgurte|el cinturón de seguridad|cinturones de seguridad|la cintura di sicurezza|cinture di sicurezza|o cinto de segurança|cintos de segurança|ремень безопасности|ремни безопасности
+shorts|-|quần đùi|短裤 (duǎnkù)|ショートパンツ|반바지|le short|les shorts|die Shorts|-|los pantalones cortos|-|i pantaloncini|-|os shorts|-|шорты|-
+slipper|slippers|dép đi trong nhà|拖鞋 (tuōxié)|スリッパ|슬리퍼|la pantoufle|les pantoufles|der Hausschuh|die Hausschuhe|la zapatilla|zapatillas|la pantofola|pantofole|o chinelo|chinelos|тапочка|тапочки
+sneaker|sneakers|giày thể thao|运动鞋 (yùndòngxié)|スニーカー|운동화|la basket|les baskets|der Turnschuh|die Turnschuhe|-|-|la scarpa da ginnastica|scarpe da ginnastica|-|-|кроссовок|кроссовки
+stairs|-|cầu thang|楼梯 (lóutī)|階段 (かいだん)|계단|l'escalier|les escaliers|die Treppe|die Treppen|-|-|le scale|-|-|-|-|-
+stapler|staplers|cái dập ghim|订书机 (dìngshūjī)|ホッチキス|스테이플러|l'agrafeuse|les agrafeuses|der Tacker|die Tacker|la grapadora|grapadoras|la cucitrice|cucitrici|o grampeador|grampeadores|степлер|степлеры
+steering wheel|steering wheels|vô lăng|方向盘 (fāngxiàngpán)|ハンドル|핸들|le volant|les volants|das Lenkrad|die Lenkräder|el volante|volantes|il volante|volanti|o volante|volantes|руль|рули
+sticky note|sticky notes|giấy nhớ|便利贴 (biànlìtiē)|付箋 (ふせん)|포스트잇|-|-|-|-|la nota adhesiva|notas adhesivas|il foglietto adesivo|foglietti adesivi|a nota adesiva|notas adesivas|-|-
+surfboard|surfboards|ván lướt sóng|冲浪板 (chōnglàngbǎn)|サーフボード|서핑보드|la planche de surf|les planches de surf|das Surfbrett|die Surfbretter|la tabla de surf|tablas de surf|la tavola da surf|tavole da surf|a prancha de surfe|pranchas de surfe|доска для сёрфинга|доски для сёрфинга
+T-shirt|T-shirts|áo thun|T恤 (T xù)|Tシャツ|티셔츠|le tee-shirt|les tee-shirts|das T-Shirt|die T-Shirts|la camiseta|camisetas|la maglietta|magliette|a camiseta|camisetas|футболка|футболки
+tablet|tablets|máy tính bảng|平板电脑 (píngbǎn diànnǎo)|タブレット|태블릿|la tablette|les tablettes|das Tablet|die Tablets|la tableta|tabletas|il tablet|tablet|o tablet|tablets|планшет|планшеты
+tape|tapes|băng dính|胶带 (jiāodài)|テープ|테이프|le ruban adhésif|les rubans adhésifs|das Klebeband|die Klebebänder|la cinta adhesiva|cintas adhesivas|il nastro adesivo|nastri adesivi|a fita adesiva|fitas adesivas|скотч|-
+teapot|teapots|ấm trà|茶壶 (cháhú)|急須 (きゅうす)|찻주전자|la théière|les théières|die Teekanne|die Teekannen|la tetera|teteras|la teiera|teiere|o bule|bules|-|-
+teddy bear|teddy bears|gấu bông|泰迪熊 (tàidíxióng)|テディベア|곰 인형|l'ours en peluche|les ours en peluche|der Teddybär|die Teddybären|el osito de peluche|ositos de peluche|l'orsacchiotto|orsacchiotti|o ursinho de pelúcia|ursinhos de pelúcia|плюшевый мишка|плюшевые мишки
+thermos|thermoses|bình giữ nhiệt|保温杯 (bǎowēnbēi)|魔法瓶 (まほうびん)|보온병|le thermos|les thermos|die Thermosflasche|die Thermosflaschen|el termo|termos|il thermos|thermos|a garrafa térmica|garrafas térmicas|термос|термосы
+tire|tires|lốp xe|轮胎 (lúntāi)|タイヤ|타이어|le pneu|les pneus|der Reifen|die Reifen|el neumático|neumáticos|lo pneumatico|pneumatici|o pneu|pneus|шина|шины
+toilet paper|-|giấy vệ sinh|卫生纸 (wèishēngzhǐ)|トイレットペーパー|화장지|le papier toilette|-|das Toilettenpapier|-|el papel higiénico|-|la carta igienica|-|o papel higiênico|-|туалетная бумага|-
+traffic light|traffic lights|đèn giao thông|红绿灯 (hónglǜdēng)|信号機 (しんごうき)|신호등|le feu de circulation|les feux de circulation|die Ampel|die Ampeln|el semáforo|semáforos|il semaforo|semafori|o semáforo|semáforos|светофор|светофоры
+USB drive|USB drives|ổ USB|U盘 (U pán)|USBメモリ|USB 메모리|la clé USB|les clés USB|der USB-Stick|die USB-Sticks|la memoria USB|memorias USB|la chiavetta USB|chiavette USB|o pen drive|pen drives|флешка|флешки
+vacuum cleaner|vacuum cleaners|máy hút bụi|吸尘器 (xīchénqì)|掃除機 (そうじき)|진공청소기|l'aspirateur|les aspirateurs|der Staubsauger|die Staubsauger|la aspiradora|aspiradoras|l'aspirapolvere|aspirapolvere|o aspirador de pó|aspiradores de pó|пылесос|пылесосы
+washing machine|washing machines|máy giặt|洗衣机 (xǐyījī)|洗濯機 (せんたくき)|세탁기|le lave-linge|les lave-linge|die Waschmaschine|die Waschmaschinen|la lavadora|lavadoras|la lavatrice|lavatrici|a máquina de lavar|máquinas de lavar|стиральная машина|стиральные машины
+whiteboard|whiteboards|bảng trắng|白板 (báibǎn)|ホワイトボード|화이트보드|le tableau blanc|les tableaux blancs|das Whiteboard|die Whiteboards|la pizarra blanca|pizarras blancas|la lavagna bianca|lavagne bianche|o quadro branco|quadros brancos|белая доска|белые доски
+wine glass|wine glasses|ly rượu vang|红酒杯 (hóngjiǔbēi)|ワイングラス|와인잔|le verre à vin|les verres à vin|das Weinglas|die Weingläser|la copa de vino|copas de vino|il bicchiere da vino|bicchieri da vino|a taça de vinho|taças de vinho|бокал|бокалы
+wrench|wrenches|cờ lê|扳手 (bānshou)|スパナ|렌치|la clé plate|les clés plates|der Schraubenschlüssel|die Schraubenschlüssel|la llave inglesa|llaves inglesas|la chiave inglese|chiavi inglesi|a chave inglesa|chaves inglesas|гаечный ключ|гаечные ключи
+zipper|zippers|khóa kéo|拉链 (lāliàn)|ファスナー|지퍼|la fermeture éclair|les fermetures éclair|der Reißverschluss|die Reißverschlüsse|la cremallera|cremalleras|la cerniera|cerniere|o zíper|zíperes|-|-
+blinds|-|mành sáo|百叶窗 (bǎiyèchuāng)|ブラインド|블라인드|le store|les stores|die Jalousie|die Jalousien|la persiana|persianas|la veneziana|veneziane|a persiana|persianas|жалюзи|-
+baseball bat|baseball bats|gậy bóng chày|棒球棒 (bàngqiúbàng)|バット|야구 방망이|la batte de baseball|les battes de baseball|der Baseballschläger|die Baseballschläger|el bate de béisbol|bates de béisbol|la mazza da baseball|mazze da baseball|o taco de beisebol|tacos de beisebol|бейсбольная бита|бейсбольные биты

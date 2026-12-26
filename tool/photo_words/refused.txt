@@ -1,0 +1,29 @@
+# Tatoeba numbers of sentences that were read and not taken, with the reason.
+1321104 another form of the word
+6400130 the lawyer, not the fruit
+4844992 wrong word for dealing cards
+1533015 about her body
+9995053 inside a longer word
+8420447 an animal, which is "rato" in Portuguese
+1164260 roller coaster
+6832792 roller coaster
+10194976 roller coaster
+1108450 unnatural
+1328762 translated as petrol
+2070881 inside a longer word
+369322 inside a longer word
+887104 a riddle
+2358792 a problem to solve
+1550266 rude form of address
+402235 not Vietnamese
+1547263 spelling mistake
+5763446 spelling mistake
+409547 says more than the original
+13455174 other article
+13455175 other article
+1317445 does not agree with its translation
+573909 a fork in a power socket
+4518008 pills
+8832773 tying somebody up
+80389 a recording
+8831962 blind date
