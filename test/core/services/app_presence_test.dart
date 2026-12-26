@@ -68,6 +68,22 @@ void main() {
     presence.hidden();
   });
 
+  testWidgets('says it again with a renewed session', (tester) async {
+    // The first message after hours away has the old token and is refused.
+    presence.signedIn('lan');
+    token = 'lan-2';
+    presence.signedIn('lan');
+    expect(here(), [true, true]);
+    expect(sent.last.$2, 'lan-2');
+    presence.signedIn('lan');
+    expect(sent, hasLength(2), reason: 'the session is the same');
+
+    presence.hidden();
+    token = 'lan-3';
+    presence.signedIn('lan');
+    expect(here(), [true, true, false], reason: 'nobody is here');
+  });
+
   testWidgets('says how long nobody touched the app', (tester) async {
     presence.follow(const Stream.empty());
     presence.signedIn('lan');

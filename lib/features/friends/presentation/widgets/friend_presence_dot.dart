@@ -4,8 +4,9 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/i18n/tr.dart';
 import '../providers/friend_presence_provider.dart';
 
-/// Green while a friend uses the app, yellow when it is only open, grey when
-/// it is closed. The words are for a mouse and for screen readers.
+/// Green while a friend uses the app and for five minutes after, yellow when it
+/// is only open, grey when it is closed. The words are for a mouse and for
+/// screen readers.
 class FriendPresenceDot extends StatelessWidget {
   const FriendPresenceDot({super.key, required this.presence});
 

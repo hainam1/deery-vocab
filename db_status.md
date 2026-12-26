@@ -1,5 +1,9 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-26 friends stay online for five minutes: **APPLIED ON PRODUCTION 2026-12-26; WEB PUBLISHED; PHONE APPS NOT YET**.
+>
+> One new migration, `20261228120000`, after `20261228110000`. It also works with older web versions. Details are in the 2026-12-26 change-log entry with the same name.
+
 > Dated change log — 2026-12-26 scans for a topic, words by topic: **SCAN FUNCTION (VERSION 48) AND WEB ON PRODUCTION 2026-12-26; PHONE APPS NOT YET**.
 >
 > No migration. The function `gemini-vision-scan` was deployed first, then the web version `a6471632`. The phone apps get the topic buttons and the topic filter in My words with their next release. Details are in the 2026-12-26 change-log entry with the same name.
@@ -2153,6 +2157,18 @@ Check before running: `grep -LiE '^\s*rollback;' supabase/tests/*.sql` lists the
 files that must not touch a shared database.
 
 ## Change log
+
+### 2026-12-26 friends stay online for five minutes
+
+Status: applied on Production on 2026-12-26 after a new restore point (`CapyVocabApp-backup-20261224/before-friends-stay-online`), then the web version `4010c7c8`. Afterwards: 114 migrations, 20 accounts, 12 friend rows and 32,777 coins as before; the function is closed to `anon`.
+
+- Reported: a friend always saw the person as offline. Production, read only on 2026-12-26: `get_friends_presence` answered correctly, but the app says "left" whenever it is off the screen, and all 24 answers the friend got that day fell into such moments.
+- `20261228120000_keep_friends_online_after_leaving.sql` replaces the body of `public.get_friends_presence()`. A friend stays `online` for five minutes after the last word of a visit, if the app was touched in the five minutes before that word. Closing the app, signing out and a lost connection count the same. Who was away (`idle`) when leaving is offline at once. Same name, answer format and grants; no table changes. `admin_online` still tells at once who left.
+- App: when the session is renewed while the app is open, it says "here" again at once. Before, the first message with an expired token was refused (401) and the next one came 30 seconds later.
+- `web/privacy.html` names the five minutes, now also in the Vietnamese text.
+- Device storage: no change.
+- Checks: `supabase/tests/friends_presence_security.sql` (17), `app_presence_security.sql` (24), `test/core/services/app_presence_test.dart`.
+- Rollback: run the function from `20261228110000` again with `CREATE OR REPLACE`.
 
 ### 2026-12-26 scans for a topic, words by topic (no migration)
 

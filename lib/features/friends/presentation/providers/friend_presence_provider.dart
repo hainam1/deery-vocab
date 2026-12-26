@@ -9,7 +9,8 @@ import 'friends_provider.dart';
 
 enum FriendPresence { online, idle, offline }
 
-/// The friends who have the app open, by id. Who is missing is offline.
+/// The friends who have the app open or left it less than five minutes ago, by
+/// id. Who is missing is offline.
 class FriendsPresence {
   const FriendsPresence(this._here);
 

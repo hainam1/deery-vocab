@@ -69,7 +69,7 @@ Luật xu và bảng giá: [coin_rules_plan.md](coin_rules_plan.md).
 | `use_arena_skill` | `p_match_id, p_position, p_skill` (`fifty`, `time`, `shield`, `double`) |
 | `answer_arena_question` | `p_match_id, p_position`, rồi `p_choice` hoặc `p_text` (cả hai null = hết giờ) |
 
-- `get_friends_presence` (không tham số) → `{"<id bạn>": "online" | "idle"}`, chỉ gồm bạn bè hai bên đã chấp nhận và đang mở app; ai không có trong kết quả là offline. Trang Bạn bè gọi lại mỗi 30 giây khi đang hiện. Cần migration `20261228110000` (đã lên Production ngày 26/12/2026).
+- `get_friends_presence` (không tham số) → `{"<id bạn>": "online" | "idle"}`, chỉ gồm bạn bè hai bên đã chấp nhận, đang mở app hoặc vừa rời app chưa quá năm phút (vẫn là `online`; cần migration `20261228120000`, đã lên Production ngày 26/12/2026); ai không có trong kết quả là offline. Trang Bạn bè gọi lại mỗi 30 giây khi đang hiện. Cần migration `20261228110000` (đã lên Production ngày 26/12/2026).
 - Phần đấu cùng lúc cần migration `20261228100000` (đã lên Production ngày 26/12/2026).
 - `phase`: `waiting`, `lobby`, `countdown`, `question`, `answered`, `reveal`, `over`. `turn` chỉ có ở `question`; `starts_in_ms` ở `countdown` và `reveal`; `expires_in_ms` ở `waiting`. `opponent`: `{score, answered, last_correct, here}`.
 - Gọi `get_arena_live` mỗi 2 giây khi đang trong trận, thêm khi có tín hiệu Realtime và khi hết `starts_in_ms`. Lần gọi này cũng báo người chơi còn ở đó: im 30 giây là rời trận.

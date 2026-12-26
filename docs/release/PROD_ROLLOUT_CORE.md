@@ -1,5 +1,16 @@
 ﻿# Core production rollout · Phase P2 rehearsal record
 
+## 2026-12-26 friends stay online for five minutes · done
+
+Carried out on 2026-12-26 with approval, in this order, after a new restore point (`before-friends-stay-online`):
+
+1. `20261228120000_keep_friends_online_after_leaving.sql`. One function, no table changes. 20 accounts, 12 friend rows and 32,777 coins as before; closed to `anon`.
+2. The web version (`4010c7c8`, build number `20261226071058`): it says "here" again when the session is renewed, and the privacy page names the five minutes. The live files match the build. The version before it is kept in `build/web_live_until_20261226_stayonline` and also works with the new database.
+
+From this release on, the web is built and published from the `deery-vocab` folder.
+
+**Not done on Production:** a look at the dots with two people on two phones. The phone apps are not published.
+
 ## 2026-12-26 open pages move to a new version by themselves · done
 
 Web only, with approval: `86686b6a`, build number `20261226051903`. An open page looks for a new build number every 5 minutes and on return to the tab, and loads it while the tab is hidden or on moving between the main pages; otherwise a small bar offers it. No migration, no function change. The live files match the build. The version before it is kept in `build/web_live_until_20261226_selfupdate`.

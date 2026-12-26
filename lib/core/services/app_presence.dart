@@ -72,7 +72,11 @@ class AppPresence {
   }
 
   void signedIn(String? userId) {
-    if (userId == _userId) return;
+    if (userId == _userId) {
+      // A renewed session: the server refused what we said with the old one.
+      if (_isHere && accessToken() != _token) _say(here: true);
+      return;
+    }
     _leave();
     _userId = userId;
     _token = null;

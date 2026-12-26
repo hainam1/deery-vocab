@@ -64,9 +64,19 @@ SELECT pg_temp.ok(pg_temp.seen(1) = pg_temp.only(2, 'idle'), 'six minutes withou
 SELECT pg_temp.say(2, 20, 1, TRUE);
 SELECT pg_temp.ok(pg_temp.seen(1) = pg_temp.only(2, 'online'), 'one device in use is enough');
 SELECT pg_temp.say(2, 20, 2, FALSE); SELECT pg_temp.say(2, 2, 3, FALSE);
-SELECT pg_temp.ok(pg_temp.seen(1) = '{}', 'closing the app shows at once');
+SELECT pg_temp.ok(pg_temp.seen(1) = pg_temp.only(2, 'online'), 'a look at another app does not end it');
+SELECT pg_temp.later(2, '4 minutes 50 seconds');
+SELECT pg_temp.ok(pg_temp.seen(1) = pg_temp.only(2, 'online'), 'nearly five minutes after leaving still online');
+SELECT pg_temp.later(2, '20 seconds');
+SELECT pg_temp.ok(pg_temp.seen(1) = '{}', 'five minutes after leaving is offline');
 SELECT pg_temp.say(2, 2, 4, TRUE); SELECT pg_temp.later(2, '80 seconds');
-SELECT pg_temp.ok(pg_temp.seen(1) = '{}', 'silence is offline');
+SELECT pg_temp.ok(pg_temp.seen(1) = pg_temp.only(2, 'online'), 'a lost message does not end it');
+SELECT pg_temp.later(2, '4 minutes');
+SELECT pg_temp.ok(pg_temp.seen(1) = '{}', 'five minutes of silence is offline');
+SELECT pg_temp.later(2, '10 minutes'); SELECT pg_temp.say(2, 21, 1, TRUE, 360);
+SELECT pg_temp.ok(pg_temp.seen(1) = pg_temp.only(2, 'idle'), 'away while the app is open');
+SELECT pg_temp.say(2, 21, 2, FALSE, 361);
+SELECT pg_temp.ok(pg_temp.seen(1) = '{}', 'leaving after being away is offline at once');
 
 SELECT pg_temp.say(2, 2, 5, TRUE);
 SELECT pg_temp.ok(pg_temp.seen(1) = pg_temp.only(2, 'online'), 'back again');
