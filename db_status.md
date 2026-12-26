@@ -1,6 +1,6 @@
 # Database & Storage Status
 
-> Dated change log — 2026-12-27 tools for leading a class or a group chat: **LOCAL ONLY; NOT ON PRODUCTION**.
+> Dated change log — 2026-12-27 tools for leading a class or a group chat: **APPLIED ON PRODUCTION 2026-12-27; WEB PUBLISHED; PHONE APPS NOT YET**.
 >
 > One new migration, `20261229100000`, after `20261228120000`. It must be applied before the web version that uses it; older web versions keep working with it. Details are in the 2026-12-27 change-log entry with the same name.
 
@@ -2164,7 +2164,7 @@ files that must not touch a shared database.
 
 ### 2026-12-27 tools for leading a class or a group chat
 
-Status: applied to the local development database only. Production and staging were not touched.
+Status: applied on Production on 2026-12-27 after a new restore point (`CapyVocabApp-backup-20261224/before-group-tools`), then the web version `d6ad0a2a`. Afterwards: 115 migrations, 20 accounts, 4 classes and 10 chats as before; the functions equal the tested ones and are closed to `anon`. Staging was not touched.
 
 - `20261229100000_group_tools_for_teachers.sql`. No new table and no new column. The check on `private.social_chat_group_audit.action` also allows `add` and `remove`. All new public functions are for `authenticated` only and check the caller themselves.
 - Class, owner only: `add_learning_group_members` (accepted friends, or people who already asked to join; at most 50 students), `delete_learning_group` (hard delete with its homework, results, announcements, chat and messages), `list_learning_group_activity`, `get_learning_group_task_progress`, `remind_learning_group_task`.

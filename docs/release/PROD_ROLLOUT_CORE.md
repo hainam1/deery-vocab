@@ -1,5 +1,14 @@
 ﻿# Core production rollout · Phase P2 rehearsal record
 
+## 2026-12-27 tools for leading a class or a group chat · done
+
+Carried out on 2026-12-27 with approval, in this order, after a new restore point (`before-group-tools`):
+
+1. `20261229100000_group_tools_for_teachers.sql`. Thirteen functions and one wider check, no new tables. 20 accounts, 4 classes and 10 chats as before; closed to `anon`.
+2. The web version (`d6ad0a2a`, build number `20261226175730`). The live files match the build. The version before it is kept in `build/web_live_until_20261227_grouptools` and also works with the new database.
+
+**Not done on Production:** adding, removing and deleting with real accounts. The phone apps are not published.
+
 ## 2026-12-26 friends stay online for five minutes · done
 
 Carried out on 2026-12-26 with approval, in this order, after a new restore point (`before-friends-stay-online`):

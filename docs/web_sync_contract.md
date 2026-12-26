@@ -70,7 +70,7 @@ Luật xu và bảng giá: [coin_rules_plan.md](coin_rules_plan.md).
 | `answer_arena_question` | `p_match_id, p_position`, rồi `p_choice` hoặc `p_text` (cả hai null = hết giờ) |
 
 - `get_friends_presence` (không tham số) → `{"<id bạn>": "online" | "idle"}`, chỉ gồm bạn bè hai bên đã chấp nhận, đang mở app hoặc vừa rời app chưa quá năm phút (vẫn là `online`; cần migration `20261228120000`, đã lên Production ngày 26/12/2026); ai không có trong kết quả là offline. Trang Bạn bè gọi lại mỗi 30 giây khi đang hiện. Cần migration `20261228110000` (đã lên Production ngày 26/12/2026).
-- Các hàm dưới đây cần migration `20261229100000` (mới có ở máy phát triển, chưa lên Production):
+- Các hàm dưới đây cần migration `20261229100000` (đã lên Production ngày 27/12/2026):
   - `list_friends_by_activity` (không tham số) → danh sách ID bạn bè, ai dùng app gần nhất đứng trước, không kèm giờ.
   - Lớp, chỉ giáo viên của lớp: `add_learning_group_members` (`p_group_id, p_user_ids`) → số người vừa vào lớp; `delete_learning_group` (`p_group_id`); `list_learning_group_activity` (`p_group_id`) → `student_user_id, presence, days_ago` (null = chưa từng thấy); `get_learning_group_task_progress` (`p_task_id`) → `student_user_id, display_name, learned_word_count, is_done` (`learned_word_count` null = học viên không chia sẻ kết quả); `remind_learning_group_task` (`p_task_id`) → số người được nhắc, lỗi `reminded_recently`, `task_over`.
   - Nhóm chat, chỉ trưởng nhóm: `add_social_chat_group_members` (`p_conversation_id, p_member_ids`), `remove_social_chat_group_member` (`p_conversation_id, p_member_id`), `delete_social_chat_group` (`p_conversation_id`), `open_class_of_chat_group` (`p_conversation_id, p_create`) → ID lớp hoặc null.

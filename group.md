@@ -27,7 +27,7 @@
 > cá nhân hoặc giáo viên đều có thể tạo nhóm tối đa 20 người từ bạn bè accepted
 > hai chiều. Social group không có invite lớp học, dashboard, nhiệm vụ, progress
 > projection hay quyền xem Library/ảnh; correction/annotation/Training vẫn chỉ
-> dành cho direct chat. Từ 27/12/2026 (migration `20261229100000`, mới ở local)
+> dành cho direct chat. Từ 27/12/2026 (migration `20261229100000`, đã lên Production)
 > trưởng nhóm thêm/xóa thành viên, xóa nhóm và mở một lớp học từ nhóm để giao
 > bài; bài tập và tiến độ vẫn nằm ở lớp. Beta thêm owner đổi tên/đóng nhóm, thành viên rời nhóm,
 > history read-only sau khi đóng, public member profile bounded và tên người gửi
