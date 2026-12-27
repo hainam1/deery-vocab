@@ -3763,7 +3763,6 @@ const enCatalog = <String, String>{
   'Đã mở lại góp ý.': 'Feedback reopened.',
   'Đã đánh dấu xử lý xong.': 'Marked as handled.',
   'Xem {0}': 'View {0}',
-  'Chưa có ảnh hay lớp nào bị báo cáo.': 'No photo or class has been reported.',
   'Ảnh bị báo cáo': 'Reported photo',
   'Ảnh săn từ: {0}': 'Word hunt photo: {0}',
   'Lớp: {0}': 'Class: {0}',
@@ -4417,4 +4416,47 @@ const enCatalog = <String, String>{
       'Add friends to play against each other for fun.',
   'Thi từ vựng với máy để luyện tập, hoặc đấu vui với bạn bè.':
       'Practise words against the computer, or play against friends for fun.',
+  'Điều khoản sử dụng': 'Terms of use',
+  'Quyền riêng tư': 'Privacy',
+  'Thanh toán và hoàn tiền': 'Payment and refunds',
+  'Gói Pro': 'Pro plan',
+  'Đã sao chép liên kết: {0}': 'Link copied: {0}',
+  'Trước khi tiếp tục': 'Before you continue',
+  'Đọc điều khoản và cách chúng tôi dùng dữ liệu của bạn.':
+      'Read the terms and how we use your data.',
+  'Tôi đồng ý với điều khoản và chính sách quyền riêng tư. Nếu chưa đủ tuổi thành niên, cha mẹ hoặc người giám hộ của tôi đã đồng ý.':
+      'I agree to the terms and the privacy policy. If I am a minor, my parent or guardian has agreed.',
+  'Đồng ý và tiếp tục': 'Agree and continue',
+  'Chưa lưu được. Kiểm tra mạng rồi thử lại.':
+      'Not saved. Check your connection and try again.',
+  'Vì sao bạn báo cáo?': 'Why are you reporting?',
+  'Quấy rối hoặc xúc phạm': 'Harassment or insults',
+  'Nội dung khiêu dâm': 'Sexual content',
+  'Quảng cáo hoặc lừa đảo': 'Advertising or scam',
+  'Lý do khác': 'Something else',
+  'Đã gửi báo cáo cho quản trị viên.': 'Your report was sent to the admins.',
+  'Chưa gửi được báo cáo. Thử lại nhé.':
+      'Could not send the report. Try again.',
+  'Chặn người này?': 'Block this person?',
+  'Hai bạn sẽ không còn là bạn bè và không nhắn được cho nhau. Bạn có thể bỏ chặn trong Cài đặt.':
+      'You will no longer be friends and cannot message each other. You can unblock in Settings.',
+  'Chặn': 'Block',
+  'Đã chặn.': 'Blocked.',
+  'Chưa chặn được. Thử lại nhé.': 'Could not block. Try again.',
+  'Chưa lưu được. Thử lại nhé.': 'Not saved. Try again.',
+  'Nhận tin nhắn riêng': 'Receive private messages',
+  'Khi tắt, không ai nhắn riêng được cho bạn và bạn cũng không gửi được. Chat nhóm và lớp không đổi.':
+      'When off, nobody can message you privately and you cannot send either. Group and class chats are unchanged.',
+  'Bỏ chặn': 'Unblock',
+  'Báo cáo tin nhắn': 'Report message',
+  'Chặn người gửi': 'Block sender',
+  'Tin nhắn có từ không phù hợp nên không gửi được.':
+      'The message has words that are not allowed, so it was not sent.',
+  'Chưa có nội dung nào bị báo cáo.': 'Nothing has been reported.',
+  'Tin nhắn: {0}': 'Message: {0}',
+  'Tài khoản: {0}': 'Account: {0}',
+  'Đang bị cấm chat': 'Banned from chat',
+  'Đang được chat': 'Allowed to chat',
+  'Cấm chat 7 ngày': 'Ban from chat for 7 days',
+  'Đã cấm chat 7 ngày.': 'Banned from chat for 7 days.',
 };

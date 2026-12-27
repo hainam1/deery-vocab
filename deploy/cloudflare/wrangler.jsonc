@@ -10,7 +10,7 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // Plain http is sent to https here; the app has no other entry pages.
-    "run_worker_first": ["/", "/privacy", "/reset-password"]
+    "run_worker_first": ["/", "/privacy", "/terms", "/payment", "/pro", "/reset-password"]
   },
   "routes": [{ "pattern": "deeryvocab.com", "custom_domain": true }]
 }

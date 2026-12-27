@@ -7,12 +7,13 @@ import '../../ai_scan/data/datasources/scan_result_local_datasource.dart';
 import '../../ai_scan/data/services/scan_image_picker.dart';
 import '../../ai_scan/data/services/scan_image_storage.dart';
 import '../../ai_scan/presentation/providers/scan_provider.dart';
+import '../../safety/chat_safety.dart';
 import '../../library/presentation/providers/library_provider.dart';
 import '../domain/operational_chat.dart';
 import 'operational_chat_album_image_message.dart';
 import 'operational_chat_provider.dart';
 
-enum _Action { save, pin, unpin }
+enum _Action { save, pin, unpin, report, block }
 
 bool canSaveChatPhoto(ChatOwner owner, OperationalChatMessage message) =>
     message.senderId != owner.userId &&
@@ -80,7 +81,8 @@ Future<void> showChatMessageActions(BuildContext context, WidgetRef ref,
       (message.albumImage?.available ?? true);
   final pinned =
       state?.pins.any((pin) => pin.message.id == message.id) ?? false;
-  if (!canSave && !canPin && !preview) return;
+  final canReport = message.senderId != owner.userId && message.sentAt != null;
+  if (!canSave && !canPin && !canReport && !preview) return;
   final action = await showModalBottomSheet<_Action>(
     context: context,
     showDragHandle: true,
@@ -111,6 +113,18 @@ Future<void> showChatMessageActions(BuildContext context, WidgetRef ref,
               onTap: () =>
                   Navigator.pop(sheet, pinned ? _Action.unpin : _Action.pin),
             ),
+          if (canReport) ...[
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(tr('Báo cáo tin nhắn')),
+              onTap: () => Navigator.pop(sheet, _Action.report),
+            ),
+            ListTile(
+              leading: const Icon(Icons.block_rounded),
+              title: Text(tr('Chặn người gửi')),
+              onTap: () => Navigator.pop(sheet, _Action.block),
+            ),
+          ],
         ]),
       ),
     ),
@@ -118,6 +132,15 @@ Future<void> showChatMessageActions(BuildContext context, WidgetRef ref,
   if (action == null ||
       !context.mounted ||
       ref.read(operationalChatOwnerProvider) != owner) {
+    return;
+  }
+  if (action == _Action.report) {
+    await reportChat(context, ref.read(chatSafetyProvider),
+        messageId: message.id);
+    return;
+  }
+  if (action == _Action.block) {
+    await blockUser(context, ref.read(chatSafetyProvider), message.senderId);
     return;
   }
   String notice;

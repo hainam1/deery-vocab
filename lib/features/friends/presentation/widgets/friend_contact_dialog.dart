@@ -6,7 +6,9 @@ import '../../../../shared/widgets/sticker_button.dart';
 import '../../../auth/domain/account_phone.dart';
 import '../../domain/entities/friend_entity.dart';
 import '../../domain/friend_shared_contact.dart';
+import '../providers/accepted_friends_provider.dart';
 import '../providers/friend_contact_provider.dart';
+import '../../../safety/chat_safety.dart';
 import '../../../../core/i18n/tr.dart';
 
 Future<void> showFriendContactDialog(
@@ -39,29 +41,63 @@ class _FriendContactDialog extends ConsumerWidget {
             ? '@${profile.username}'
             : profile.displayName,
       ),
-      content: contact.when(
-        loading: () => const SizedBox(
-          height: 96,
-          child: Center(child: CircularProgressIndicator()),
-        ),
-        error: (_, __) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              tr('Không thể tải liên hệ. Quan hệ bạn bè có thể đã thay đổi.'),
-              key: const Key('friend-contact-error'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          contact.when(
+            loading: () => const SizedBox(
+              height: 96,
+              child: Center(child: CircularProgressIndicator()),
             ),
-            const SizedBox(height: 12),
-            StickerButton(
-              onPressed: () => ref.invalidate(friendContactProvider(request)),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: tr('Thử lại'),
-              fontSize: 14,
-              minHeight: 48,
+            error: (_, __) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tr('Không thể tải liên hệ. Quan hệ bạn bè có thể đã thay đổi.'),
+                  key: const Key('friend-contact-error'),
+                ),
+                const SizedBox(height: 12),
+                StickerButton(
+                  onPressed: () =>
+                      ref.invalidate(friendContactProvider(request)),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: tr('Thử lại'),
+                  fontSize: 14,
+                  minHeight: 48,
+                ),
+              ],
             ),
-          ],
-        ),
-        data: (value) => _ContactContent(contact: value),
+            data: (value) => _ContactContent(contact: value),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton.icon(
+                key: const Key('friend-report'),
+                onPressed: () => reportChat(
+                    context, ref.read(chatSafetyProvider),
+                    userId: profile.id),
+                icon: const Icon(Icons.flag_outlined),
+                label: Text(tr('Báo cáo')),
+              ),
+              TextButton.icon(
+                key: const Key('friend-block'),
+                onPressed: () async {
+                  if (!await blockUser(
+                          context, ref.read(chatSafetyProvider), profile.id) ||
+                      !context.mounted) {
+                    return;
+                  }
+                  ref.read(acceptedFriendsProvider(owner).notifier).refresh();
+                  Navigator.pop(context);
+                },
+                icon: const Icon(Icons.block_rounded),
+                label: Text(tr('Chặn')),
+              ),
+            ],
+          ),
+        ],
       ),
       actions: [
         StickerButton(

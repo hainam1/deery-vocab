@@ -155,7 +155,7 @@ class ReportsPage extends StatelessWidget {
         builder: (context, data) => data.list.isEmpty
             ? AdminCard(
                 child: AdminMessage(
-                  tr('Chưa có ảnh hay lớp nào bị báo cáo.'),
+                  tr('Chưa có nội dung nào bị báo cáo.'),
                   icon: Icons.verified_user_rounded,
                 ),
               )
@@ -216,9 +216,12 @@ class _ReportLine extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                line['kind'].text == 'hunt'
-                    ? tr('Ảnh săn từ: {0}', [line['title'].text])
-                    : tr('Lớp: {0}', [line['title'].text]),
+                switch (line['kind'].text) {
+                  'hunt' => tr('Ảnh săn từ: {0}', [line['title'].text]),
+                  'chat' => tr('Tin nhắn: {0}', [line['title'].text]),
+                  'user' => tr('Tài khoản: {0}', [line['title'].text]),
+                  _ => tr('Lớp: {0}', [line['title'].text]),
+                },
                 style: AdminText.title,
               ),
               if (line['detail'].text.isNotEmpty)
@@ -233,9 +236,14 @@ class _ReportLine extends ConsumerWidget {
                 style: AdminText.muted,
               ),
               const SizedBox(height: 6),
-              hidden
-                  ? StateLabel.quiet(tr('Đang ẩn với mọi người'))
-                  : StateLabel.warning(tr('Đang hiện với mọi người')),
+              if (line['kind'].text == 'user')
+                hidden
+                    ? StateLabel.quiet(tr('Đang bị cấm chat'))
+                    : StateLabel.warning(tr('Đang được chat'))
+              else
+                hidden
+                    ? StateLabel.quiet(tr('Đang ẩn với mọi người'))
+                    : StateLabel.warning(tr('Đang hiện với mọi người')),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 10,
@@ -243,7 +251,9 @@ class _ReportLine extends ConsumerWidget {
                 children: [
                   if (!hidden)
                     AdminButton(
-                      label: tr('Ẩn nội dung'),
+                      label: line['kind'].text == 'user'
+                          ? tr('Cấm chat 7 ngày')
+                          : tr('Ẩn nội dung'),
                       icon: Icons.visibility_off_rounded,
                       primary: true,
                       onPressed: () => _hide(context, true),
@@ -255,6 +265,21 @@ class _ReportLine extends ConsumerWidget {
                     icon: Icons.verified_rounded,
                     onPressed: () => _hide(context, false),
                   ),
+                  if (line['kind'].text == 'chat')
+                    AdminButton(
+                      label: tr('Cấm chat 7 ngày'),
+                      icon: Icons.block_rounded,
+                      onPressed: () => runAdminAction(
+                        context,
+                        'admin_hide_content',
+                        {
+                          'p_kind': 'chat_ban',
+                          'p_id': line['owner_id'].text,
+                          'p_hidden': true,
+                        },
+                        done: tr('Đã cấm chat 7 ngày.'),
+                      ),
+                    ),
                   if (line['owner_id'].text.isNotEmpty)
                     AdminButton(
                       label: tr('Xem người đăng'),

@@ -8,3 +8,6 @@ Stream<bool> pageHiddenChanges() => const Stream.empty();
 bool reloadPageOnceFor(String build) => false;
 
 void reloadPage() {}
+
+/// The installed apps cannot open a page themselves: false.
+bool openPage(String url) => false;

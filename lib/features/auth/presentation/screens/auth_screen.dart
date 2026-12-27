@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_language_picker.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../legal/legal_links.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_hero_card.dart';
 import '../widgets/social_auth_button.dart';
@@ -878,6 +879,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           expand: true,
           onPressed: () => context.push('/quiz'),
         ),
+        const SizedBox(height: 8),
+        const LegalLinks(),
       ],
     );
   }

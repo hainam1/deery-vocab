@@ -30,6 +30,8 @@ import '../providers/current_user_profile_provider.dart';
 import '../widgets/account_contact_section.dart';
 import '../widgets/device_notification_tiles.dart';
 import '../widgets/feedback_dialog.dart';
+import '../../../legal/legal_links.dart';
+import '../../../safety/chat_safety.dart';
 import '../widgets/gift_code_dialog.dart';
 import '../widgets/photo_storage_tile.dart';
 import '../widgets/pro_plan_card.dart';
@@ -727,6 +729,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
 
                   const SizedBox(height: 16),
+                  if (languageUserId != null) const ChatSafetySettings(),
+                  const LegalLinks(),
+                  const SizedBox(height: 8),
                   _buildSectionHeading(
                     title: tr('Dữ liệu và quyền riêng tư'),
                     accent: AppColors.mint,

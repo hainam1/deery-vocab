@@ -26,3 +26,8 @@ bool reloadPageOnceFor(String build) {
 }
 
 void reloadPage() => web.window.location.reload();
+
+bool openPage(String url) {
+  web.window.open(url, '_blank', 'noopener');
+  return true;
+}

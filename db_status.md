@@ -1,5 +1,20 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-27 chat safety: **VERIFIED ON A LOCAL DATABASE; NOT ON PRODUCTION; WEB NOT PUBLISHED**.
+>
+> One new migration, `20261231110000_add_chat_safety.sql`, after `20261231100000`. New private tables for blocks, direct messages turned off, chat bans, reports and filtered words; a filter trigger on new chat messages; block, report and settings functions; `admin_reports` and `admin_hide_content` also handle reported messages and accounts. Apply it before publishing the web version.
+>
+> - Direct messages now need an accepted friendship at the time of sending, not only when the chat was opened. Messages between two accounts with a block are hidden from both; a copy already cached on a device stays there.
+> - A report keeps a reference to the message; the report goes away if the message row is deleted.
+> - Local checks: chat_safety 18; the chat and friend database tests give the same result with and without the migration (several of them already failed on this database).
+
+> Dated change log — 2026-12-27 terms, payment policy and consent record: **VERIFIED ON A LOCAL DATABASE; NOT ON PRODUCTION; WEB NOT PUBLISHED**.
+>
+> One new migration, `20261231100000_record_terms_acceptance.sql`: the private table `private.terms_acceptances` (user, version, moment; deleted with the account) and the functions `has_accepted_terms` and `accept_terms`, closed to `anon`. The app asks every account once for the version in `lib/features/legal/terms_gate.dart`; an account that cannot be checked is let through. Apply it before publishing the web version.
+>
+> - Local checks: terms_acceptance 8; Flutter 1592 passed, 1 skipped; analyzer no errors or warnings.
+> - New web pages `/terms`, `/payment`, `/pro` and a revised `/privacy`. Nothing is sold yet; the seller's name, address and tax code are still missing. The unused mock `payment_service.dart` is removed.
+
 > Dated change log — 2026-12-27 arena for fun, no stakes and no match rewards: **ON PRODUCTION; WEB PUBLISHED**.
 >
 > One new migration, `20261230100000_remove_arena_stakes.sql`, after `20261229120000`. It refunds and closes every match with a stake that is still open (Production had none). Applied after the restore point `CapyVocabApp-backup-20261224/before-arena-for-fun`, then web version `738ca575`.

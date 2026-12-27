@@ -10,6 +10,8 @@ import 'core/services/web_update/web_update.dart';
 import 'core/services/word_audio/word_audio_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/onboarding/application/onboarding_status_store.dart';
+import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/legal/terms_gate.dart';
 import 'features/library/presentation/widgets/library_sync_runtime.dart';
 import 'features/library/presentation/widgets/library_word_audio_runtime.dart';
 import 'features/link_challenge/presentation/link_challenge_claim_runtime.dart';
@@ -98,7 +100,18 @@ class _CapyVocabAppState extends State<CapyVocabApp> {
                           child: LibraryWordAudioRuntime(
                             child: WebUpdateRuntime(
                               router: _appRouter.router,
-                              child: child ?? const SizedBox.shrink(),
+                              child: Consumer(
+                                builder: (context, ref, _) => TermsGate(
+                                  currentUserId: () =>
+                                      SupabaseService.auth.currentUser?.id,
+                                  userIds: _authUserIds,
+                                  gateway: SupabaseTermsGateway(
+                                      () => SupabaseService.client),
+                                  onSignOut: () =>
+                                      ref.read(authProvider.notifier).signOut(),
+                                  child: child ?? const SizedBox.shrink(),
+                                ),
+                              ),
                             ),
                           ),
                         ),

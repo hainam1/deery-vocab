@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../safety/chat_safety.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/web_update/web_update.dart';
 import '../../../core/widgets/responsive_layout.dart';
@@ -1270,6 +1271,14 @@ class _MailboxConversationViewState
     return KeyEventResult.handled;
   }
 
+  /// The server refuses filtered words; this only says why the message failed.
+  Future<void> _explainRefusal(String text) async {
+    if (await ref.read(chatSafetyProvider).textAllowed(text) || !mounted)
+      return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(tr('Tin nhắn có từ không phù hợp nên không gửi được.'))));
+  }
+
   Future<void> _send() async {
     if (_saving || ref.read(operationalChatOwnerProvider) != widget.owner) {
       return;
@@ -1282,6 +1291,7 @@ class _MailboxConversationViewState
         ref.read(operationalChatCoordinatorProvider).asData?.value;
     if (coordinator == null) return;
     final selected = _selectedImage;
+    if (selected == null) unawaited(_explainRefusal(raw));
     if (selected == null) {
       // Cleared at once and never locked: what is typed next is a new message,
       // even while this one still waits for the database.
