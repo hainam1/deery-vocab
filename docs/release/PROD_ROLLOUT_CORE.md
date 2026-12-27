@@ -1,5 +1,20 @@
 ﻿# Core production rollout · Phase P2 rehearsal record
 
+## 2026-12-28 friend quests, support QR, letter-fill typing fix · done
+
+- Migration `20261231120000_add_friend_quests.sql` applied. Backup first:
+  `CapyVocabApp-backup-20261224/before-friend-quests/`.
+- Production after: 114 quests; `quest_progress` identical to the local result;
+  users (23), coins (38,239) and claims (26) unchanged.
+- Code `e718178`; web build `20261227171237`, version
+  `2e727902-9e34-4cf0-9851-7495aa958f3b`. Previous build kept in
+  `build/web_live_until_20261228_support`.
+- Verified on deeryvocab.com: version, main bundles and the QR image match the
+  build; policy pages answer 200.
+- Not tried on a real phone or browser: typing in the letter game, scanning the
+  QR code, claiming the two quests.
+- Web rollback: swap the build folder back and deploy. The quests can stay.
+
 ## 2026-12-27 terms, consent record and chat safety · done
 
 Carried out on 2026-12-27 with approval, in this order, after a new restore point (`before-terms-and-chat-safety`):
