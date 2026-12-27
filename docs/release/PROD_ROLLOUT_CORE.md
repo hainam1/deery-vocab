@@ -1,5 +1,14 @@
 ﻿# Core production rollout · Phase P2 rehearsal record
 
+## 2026-12-27 terms, consent record and chat safety · done
+
+Carried out on 2026-12-27 with approval, in this order, after a new restore point (`before-terms-and-chat-safety`):
+
+1. `20261231100000_record_terms_acceptance.sql` and `20261231110000_add_chat_safety.sql`. 23 accounts, 14 friend rows, 34 messages and 38,239 coins as before; the changed and new functions equal the tested ones and are closed to `anon`.
+2. The web version (`71e9b583`, build number `20261227163855`, commit `e33b5b0`), with `/terms`, `/payment` and `/pro`. The live files match the build. The version before it is kept in `build/web_live_until_20261227_chatsafety`; it also works with the new database, but asks nobody to agree and has no block or report.
+
+**Not done on Production:** agreeing to the terms, blocking, reporting and the word filter with real accounts; the report page of the admin console. Nothing is sold; the seller's details are not filled in. The phone apps are not published.
+
 ## 2026-12-27 arena for fun, no stakes and no match rewards · done
 
 Carried out on 2026-12-27 with approval, in this order, after a new restore point (`before-arena-for-fun`):

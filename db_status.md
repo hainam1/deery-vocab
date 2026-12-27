@@ -1,6 +1,6 @@
 # Database & Storage Status
 
-> Dated change log — 2026-12-27 chat safety: **VERIFIED ON A LOCAL DATABASE; NOT ON PRODUCTION; WEB NOT PUBLISHED**.
+> Dated change log — 2026-12-27 chat safety: **ON PRODUCTION; WEB PUBLISHED** (after the restore point `before-terms-and-chat-safety`, web `71e9b583`).
 >
 > One new migration, `20261231110000_add_chat_safety.sql`, after `20261231100000`. New private tables for blocks, direct messages turned off, chat bans, reports and filtered words; a filter trigger on new chat messages; block, report and settings functions; `admin_reports` and `admin_hide_content` also handle reported messages and accounts. Apply it before publishing the web version.
 >
@@ -8,7 +8,7 @@
 > - A report keeps a reference to the message; the report goes away if the message row is deleted.
 > - Local checks: chat_safety 18; the chat and friend database tests give the same result with and without the migration (several of them already failed on this database).
 
-> Dated change log — 2026-12-27 terms, payment policy and consent record: **VERIFIED ON A LOCAL DATABASE; NOT ON PRODUCTION; WEB NOT PUBLISHED**.
+> Dated change log — 2026-12-27 terms, payment policy and consent record: **ON PRODUCTION; WEB PUBLISHED** (after the restore point `before-terms-and-chat-safety`, web `71e9b583`).
 >
 > One new migration, `20261231100000_record_terms_acceptance.sql`: the private table `private.terms_acceptances` (user, version, moment; deleted with the account) and the functions `has_accepted_terms` and `accept_terms`, closed to `anon`. The app asks every account once for the version in `lib/features/legal/terms_gate.dart`; an account that cannot be checked is let through. Apply it before publishing the web version.
 >
