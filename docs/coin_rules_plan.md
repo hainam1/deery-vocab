@@ -105,7 +105,7 @@ Bản mở rộng thêm 59 món, tổng cộng 84. Giá từng món nằm trong 
 - Đúng hay Sai: một từ kèm một nghĩa, 8 giây mỗi câu, có ở cả 11 ngôn ngữ. Đúng được 100 điểm và điểm tốc độ như các trò khác, sai bị trừ 100, bỏ qua 0 điểm; tổng điểm không xuống dưới 0. Không có 50:50. Khiên chặn điểm trừ, không cho chọn lại.
 - Mức trừ chọn theo mô phỏng 40.000 trận: người đoán bừa thắng người biết nửa số từ và bỏ qua phần còn lại 31% số trận nếu trừ 50, và 18% nếu trừ 100.
 - 10 câu, mỗi câu 15 giây; Ghép cặp và Xếp chữ 25 giây. Đúng được 100 điểm và tối đa 50 điểm tốc độ, tính trong 15 giây đầu. Mỗi trận dùng tối đa 2 kỹ năng. Với Ghép cặp và Xếp chữ, 50:50 mở sẵn nửa đầu đáp án.
-- Đấu với máy và đấu với bạn chỉ để vui: không đặt cược, không thưởng xu hay cúp khi thắng, hòa, thua (từ migration `20261230100000`, chưa lên Production). Nhiệm vụ và thành tựu đấu trường vẫn trả thưởng như trước.
+- Đấu với máy và đấu với bạn chỉ để vui: không đặt cược, không thưởng xu hay cúp khi thắng, hòa, thua (từ migration `20261230100000`, đã lên Production ngày 27/12/2026). Nhiệm vụ và thành tựu đấu trường vẫn trả thưởng như trước.
 - Trận hết hạn sau 24 giờ; nếu chỉ một người đã chơi xong thì người đó thắng.
 - Rời trận: đã vào chơi mà quá 5 phút sau khi câu đang mở hết giờ vẫn không quay lại thì tính là chơi xong với số điểm đang có, câu chưa trả lời được 0 điểm. Cả hai cùng xong hoặc cùng rời thì trận kết thúc theo điểm. Người đã nhận lời mà chưa vào chơi vẫn có đủ 24 giờ. Rời trận không tính vào nhiệm vụ chơi trận.
 - Mời lại: trận chỉ còn chờ người kia không chặn lời mời mới. Chỉ bị chặn khi mình chưa chơi xong trận trước, hoặc hai người đang có một lời mời chưa trả lời.

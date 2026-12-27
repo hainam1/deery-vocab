@@ -1,8 +1,8 @@
 # Database & Storage Status
 
-> Dated change log — 2026-12-27 arena for fun, no stakes and no match rewards: **VERIFIED ON A LOCAL DATABASE; NOT ON PRODUCTION; WEB NOT PUBLISHED**.
+> Dated change log — 2026-12-27 arena for fun, no stakes and no match rewards: **ON PRODUCTION; WEB PUBLISHED**.
 >
-> One new migration, `20261230100000_remove_arena_stakes.sql`, after `20261229120000`. It refunds and closes every match with a stake that is still open. Apply it before publishing the web version that uses it.
+> One new migration, `20261230100000_remove_arena_stakes.sql`, after `20261229120000`. It refunds and closes every match with a stake that is still open (Production had none). Applied after the restore point `CapyVocabApp-backup-20261224/before-arena-for-fun`, then web version `738ca575`.
 >
 > - No new table or column. `p_bet` of `create_arena_match` is ignored; `private.assert_can_stake` and `limit_pair_stakes` are removed. `bet_amount` and old ledger rows stay as history.
 > - A first draft with cups and match rewards was dropped before it left this machine.

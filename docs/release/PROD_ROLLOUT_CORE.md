@@ -1,5 +1,14 @@
 ﻿# Core production rollout · Phase P2 rehearsal record
 
+## 2026-12-27 arena for fun, no stakes and no match rewards · done
+
+Carried out on 2026-12-27 with approval, in this order, after a new restore point (`before-arena-for-fun`):
+
+1. `20261230100000_remove_arena_stakes.sql`. No new tables. No match had an open stake. 23 accounts, 54 matches and 38,239 coins as before; the two changed functions equal the tested ones and are closed to `anon`.
+2. The web version (`738ca575`, build number `20261227154957`, commit `2595998`). The live files match the build. The version before it is kept in `build/web_live_until_20261227_arenafun`; its coin slider does nothing against the new database.
+
+**Not done on Production:** a match between two signed-in accounts. The phone apps are not published; their coin slider now does nothing.
+
 ## 2026-12-27 guide for new users, five guide pages · done
 
 Carried out on 2026-12-27 with approval. Web only, no migration:
