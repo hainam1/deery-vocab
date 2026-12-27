@@ -21,6 +21,7 @@ const popupBoxRoutes = [
   '/notifications',
   '/settings',
   '/groups',
+  '/guide',
 ];
 
 /// Whether [route] is drawn over another page instead of replacing it.

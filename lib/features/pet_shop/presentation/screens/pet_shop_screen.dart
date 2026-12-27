@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../guide/guide_button.dart';
+import '../../../guide/guide_pages.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/server_error_message.dart';
 import '../../../../shared/navigation/bottom_nav_bar.dart';
@@ -192,6 +194,8 @@ class _PetShopScreenState extends ConsumerState<PetShopScreen> {
                     ),
                   ),
                   if (value != null) _BalanceButton(balance: value.balance),
+                  const SizedBox(width: 10),
+                  const GuideButton(GuidePage.shop),
                 ],
               ),
             ),

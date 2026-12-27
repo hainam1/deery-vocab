@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../guide/guide_button.dart';
+import '../../../guide/guide_pages.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/gemini_vision_service.dart' as scan_model;
 import '../../../../core/services/web_update/web_update.dart';

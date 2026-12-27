@@ -326,6 +326,12 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
 
+    testWidgets('hướng dẫn người mới mở thẳng Hành trình', (tester) async {
+      await pump(tester, const QuestScreen(startsWithJourney: true));
+      expect(find.byKey(const Key('quest-claim-j1_lesson')), findsOneWidget);
+      expect(find.byKey(const Key('quest-claim-d_lesson')), findsNothing);
+    });
+
     testWidgets('quà cuối chương mở hộp quà và mặc được ngay', (tester) async {
       await pump(tester, const QuestScreen());
       await tester.tap(find.byKey(const Key('quest-tab-journey')));

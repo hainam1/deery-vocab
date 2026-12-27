@@ -757,6 +757,8 @@ class _LibraryHeader extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           const _LibraryStatusBadge(),
+          const SizedBox(width: 8),
+          const GuideButton(GuidePage.library),
         ],
       ),
     );

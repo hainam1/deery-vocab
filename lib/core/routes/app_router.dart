@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthChangeEvent, AuthState;
 
+import '../../features/guide/guide_screen.dart';
+import '../../features/guide/guide_pages.dart';
 import '../../features/admin/presentation/admin_screen.dart';
 import '../../features/ai_scan/data/datasources/scan_result_local_datasource.dart';
 import '../../features/ai_scan/presentation/screens/photo_scan_bottom_sheet.dart';
@@ -447,7 +449,9 @@ List<RouteBase> _buildAppRoutes(
           pageBuilder: (context, state) => popupBoxPage(
             context,
             state,
-            child: const QuestScreen(),
+            child: QuestScreen(
+              startsWithJourney: state.uri.queryParameters['tab'] == 'journey',
+            ),
           ),
         ),
         GoRoute(
@@ -481,6 +485,16 @@ List<RouteBase> _buildAppRoutes(
             context,
             state,
             child: const GroupsScreen(),
+          ),
+        ),
+        GoRoute(
+          path: '/guide',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: GuideScreen(
+              initialPage: GuidePage.byName(state.uri.queryParameters['page']),
+            ),
           ),
         ),
         GoRoute(

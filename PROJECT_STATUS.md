@@ -41,6 +41,7 @@ startup config + local onboarding cache
 | Password recovery | Hoạt động | Gửi email, callback/deep link, đặt mật khẩu mới, kết thúc recovery session | Kiểm thử thủ công trên từng domain/thiết bị production |
 | Route guard | Đã test local | Session và onboarding cache owner-scoped, refresh nền | Khôi phục intended route sau đăng nhập |
 | Onboarding | Hoạt động; SMS quốc tế pending | Wizard 5 bước, validation, kiểm tra username/phone Việt Nam, RPC lưu nguyên tử | Chọn quốc gia, SMS thật, chỉ hoàn tất sau xác nhận và migration số quốc tế |
+| Hướng dẫn người mới | Đã test local, chưa đưa lên web (27/12/2026) | Thẻ 3 bước trên Home, ảnh mẫu, nút Học ngay sau khi quét, xem [home.md](home.md) | Thử trên điện thoại thật; đo tỷ lệ người mới qua từng bước |
 | Home | Bản đồ thu gọn ba ngày và mở rộng được: đang chạy trên web từ 26/12/2026 | Flashcard, Lớp học, nhiệm vụ hôm nay, bản đồ thu gọn được, Góc vui, Đấu trường; bảng xếp hạng nằm ở trang Bạn bè | Nghiệm thu thiết bị/backend bản tích hợp |
 | AI Scan | Đã test local, chờ deploy bản ghép | Vilao mặc định, auth/entitlement, circuit breaker, ledger, overlay và persistence native; mỗi ngày 10 ảnh, 50 ảnh khi có Deery Pro (đang chạy từ 25/12/2026) | Live scan bản ghép, TTS, Web scan durability |
 | Storage album | Đã test local | SQLite Library, detail, Trash, media recovery; đồng bộ ảnh và album web ↔ app khi người dùng đồng ý, ảnh WebP nhỏ, dọn dung lượng máy; 24/12 làm lại giao diện theo design system, thẻ Album có ảnh bìa ghép | Web scan durability; kiểm thử thiết bị bản ghép |

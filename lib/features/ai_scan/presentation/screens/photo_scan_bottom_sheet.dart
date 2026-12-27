@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
     show debugPrint, debugPrintStack, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 
 import '../../../../core/constants/app_colors.dart';
@@ -13,6 +14,8 @@ import '../../../../core/entitlements/entitlement_provider.dart';
 import '../../../../core/services/gemini_vision_service.dart';
 import '../../../../shared/widgets/ink_select.dart';
 import '../../../../shared/widgets/sticker_button.dart';
+import '../../../first_steps/first_steps_provider.dart';
+import '../../../first_steps/sample_photos.dart';
 import '../../../my_words/word_topics.dart' show wordTopicIcon;
 import '../../data/datasources/scan_result_local_datasource.dart';
 import '../../data/services/scan_image_compressor.dart';
@@ -230,6 +233,10 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
         _scannedTopic = topic;
         _scannedSource = source;
       });
+      if (_learnablePhotoId case final photoNoteId?) {
+        unawaited(
+            ref.read(firstStepsProvider.notifier).photoScanned(photoNoteId));
+      }
     } finally {
       if (!committed) {
         _scheduleFailedScanCleanup(storage, localPath);
@@ -333,6 +340,32 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
     }
 
     return _pickAndScan(ScanImageSource.camera);
+  }
+
+  Future<void> _scanSample(SamplePhoto photo) => _pickAndScan(
+        ScanImageSource.gallery,
+        pickOverride: () async {
+          final data = await DefaultAssetBundle.of(context).load(photo.asset);
+          return PickedScanImage(
+            bytes: Uint8List.sublistView(data),
+            name: '${photo.name}.jpg',
+          );
+        },
+      );
+
+  /// The shown photo when it is in the album and has words.
+  String? get _learnablePhotoId {
+    final record = _scanRecord;
+    return record == null || record.result.detectedVocabulary.isEmpty
+        ? null
+        : record.normalizedPhotoNoteId;
+  }
+
+  /// Closes the sheet first, so leaving the cards does not end up in it again.
+  void _learnWords(String photoNoteId) {
+    final router = GoRouter.of(context);
+    if (router.canPop()) router.pop();
+    router.push('/flashcards?photo=$photoNoteId');
   }
 
   void _setAllLabelsVisible() {
@@ -577,6 +610,19 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
         if (isDone) ...[
           _buildScanControlBar(),
           const SizedBox(height: 12),
+          if (_learnablePhotoId case final photoNoteId?) ...[
+            StickerButton(
+              key: const Key('scan-learn-words'),
+              label: tr('Học ngay các từ này'),
+              icon: const Icon(Icons.style_rounded, size: 22),
+              surfaceColor: AppColors.duoGreen,
+              minHeight: 52,
+              fontSize: 16,
+              expand: true,
+              onPressed: () => _learnWords(photoNoteId),
+            ),
+            const SizedBox(height: 14),
+          ],
           if (_missedTopic) ...[
             Text(
               tr('Không thấy gì thuộc chủ đề "{0}", nên Deery quét những vật rõ nhất.',
@@ -816,6 +862,8 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
     final canUseCustomTemplate = ref.watch(entitlementProvider).can(
           AppCapability.aiScanAdvanced,
         );
+    final offersSamples = _previewBytes == null &&
+        ref.watch(firstStepsProvider).valueOrNull?.step == FirstStep.scan;
     final screenHeight = MediaQuery.of(context).size.height;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final maxSheetHeight = screenHeight * 0.88;
@@ -1027,6 +1075,11 @@ class _PhotoScanBottomSheetState extends ConsumerState<PhotoScanBottomSheet> {
                                     ],
                                   ),
                                 ),
+                                if (offersSamples)
+                                  SamplePhotoChoice(
+                                    onChosen:
+                                        _isProcessing ? null : _scanSample,
+                                  ),
                                 NoteTemplateSelector(
                                   selectedTemplate: _selectedTemplate,
                                   customStyle: _customLabelStyle,

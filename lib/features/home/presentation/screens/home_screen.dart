@@ -16,6 +16,10 @@ import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/scene_button.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../../../announcements/announcement_card.dart';
+import '../../../first_steps/first_steps_card.dart';
+import '../../../first_steps/first_steps_provider.dart';
+import '../../../guide/guide_button.dart';
+import '../../../guide/guide_pages.dart';
 import '../../../pet_shop/presentation/providers/shop_provider.dart';
 import '../../../pet_shop/presentation/widgets/pet_stage.dart';
 import '../../../quests/presentation/widgets/home_quest_strip.dart';
@@ -66,6 +70,15 @@ class HomeScreen extends ConsumerWidget {
             ? state.pendingYuzu
             : localPendingYuzu);
 
+    final steps = ref.watch(firstStepsProvider).valueOrNull;
+    // An empty album with a streak is a returning person on a new device.
+    final guide = steps != null &&
+            !steps.isDone &&
+            (steps.isNewAccount || state?.streakDays == 0)
+        ? steps
+        : null;
+    final startsSmall = guide?.isNewAccount ?? false;
+
     return GraphPaperScaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -89,10 +102,13 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   _HomeTopBar(
                     unreadNotifications: unread,
-                    backgroundId: petLoadout['background'],
                   ),
                   const SizedBox(height: 12),
                   const HomeAnnouncement(),
+                  if (guide != null) ...[
+                    FirstStepsCard(steps: guide),
+                    const SizedBox(height: 16),
+                  ],
                   ScrollPicture(
                       child: _HomeWelcomeCard(
                     displayName: state?.displayName,
@@ -129,12 +145,14 @@ class HomeScreen extends ConsumerWidget {
                   ],
                   const SizedBox(height: 18),
                   const HomeDailyTask(),
-                  const SizedBox(height: 20),
-                  const ScrollPicture(child: LessonMapWindingPath()),
-                  const SizedBox(height: 20),
-                  const ScrollPicture(child: HomeFunCard()),
-                  const SizedBox(height: 20),
-                  const ScrollPicture(child: HomeArenaCard()),
+                  if (!startsSmall) ...const [
+                    SizedBox(height: 20),
+                    ScrollPicture(child: LessonMapWindingPath()),
+                    SizedBox(height: 20),
+                    ScrollPicture(child: HomeFunCard()),
+                    SizedBox(height: 20),
+                    ScrollPicture(child: HomeArenaCard()),
+                  ],
                 ],
               ),
             ),
@@ -171,11 +189,9 @@ Future<void> _lightFlame(BuildContext context, WidgetRef ref) async {
 class _HomeTopBar extends StatelessWidget {
   const _HomeTopBar({
     required this.unreadNotifications,
-    required this.backgroundId,
   });
 
   final int unreadNotifications;
-  final String? backgroundId;
 
   @override
   Widget build(BuildContext context) {
@@ -193,11 +209,7 @@ class _HomeTopBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        SceneSoundButton(
-          key: const Key('home-pet-sound'),
-          kind: SceneSoundChoice.background,
-          sceneryId: backgroundId,
-        ),
+        const GuideButton(GuidePage.home),
         // The side menu already has both.
         if (!SideNavScope.of(context)) ...[
           const SizedBox(width: 8),
@@ -431,6 +443,15 @@ class _HomePet extends StatelessWidget {
                   label: tr('Đấu trường'),
                   icon: Icons.sports_esports_rounded,
                   onPressed: () => context.push('/solo-arena'),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                bottom: 14,
+                child: SceneSoundButton(
+                  key: const Key('home-pet-sound'),
+                  kind: SceneSoundChoice.background,
+                  sceneryId: loadout['background'],
                 ),
               ),
               Positioned(

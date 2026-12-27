@@ -1,0 +1,7 @@
+Sample photos for the first scan. All three are CC0 1.0 (public domain
+dedication, https://creativecommons.org/publicdomain/zero/1.0/), from StockSnap.
+Resized for the app.
+
+sample_desk.jpg     https://stocksnap.io/photo/laptop-macbook-SSGTHB82F6
+sample_kitchen.jpg  https://stocksnap.io/photo/kitchen-utensils-F908L9RJSI
+sample_bedroom.jpg  https://stocksnap.io/photo/bed-bedroom-U8QOG5XQA4

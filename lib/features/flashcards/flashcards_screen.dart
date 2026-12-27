@@ -13,6 +13,7 @@ import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/graph_paper_background.dart';
 import '../../shared/widgets/ink_card.dart';
 import '../../shared/widgets/sticker_button.dart';
+import '../first_steps/first_steps_provider.dart';
 import '../language_profile/domain/entities/language_profile.dart';
 import '../language_profile/presentation/language_profile_provider.dart';
 import '../solo_arena/domain/arena_models.dart';
@@ -395,6 +396,9 @@ class _FlashcardRoundViewState extends ConsumerState<FlashcardRoundView> {
     });
     if (round.isFinished) {
       unawaited(_audio.stop());
+      if (widget.cards.first.photoNoteId != null) {
+        unawaited(ref.read(firstStepsProvider.notifier).wordsLearned());
+      }
     } else if (ref.read(flashcardAutoPlayProvider)) {
       _speak();
     }

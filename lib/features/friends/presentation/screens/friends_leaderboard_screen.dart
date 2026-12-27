@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../guide/guide_button.dart';
+import '../../../guide/guide_pages.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/navigation/bottom_nav_bar.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
@@ -144,6 +146,8 @@ class FriendsLeaderboardScreen extends ConsumerWidget {
                           minHeight: 48,
                           fontSize: 15,
                         ),
+                      const SizedBox(width: 8),
+                      const GuideButton(GuidePage.friends),
                     ],
                   ),
                 ),

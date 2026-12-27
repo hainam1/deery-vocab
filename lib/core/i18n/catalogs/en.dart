@@ -1417,6 +1417,19 @@ const enCatalog = <String, String>{
   'Đang lưu...': 'Saving...',
   'Đang kiểm tra...': 'Checking...',
   'HOÀN TẤT & BẮT ĐẦU 🚀': 'FINISH & START 🚀',
+  'Bỏ qua': 'Skip',
+  'Bắt đầu với Deery': 'Get started with Deery',
+  'Chụp một món đồ quanh bạn': 'Take a photo of something around you',
+  'Học các từ có trong ảnh': 'Learn the words in the photo',
+  'Nhận xu cho bức ảnh đầu tiên': 'Get coins for your first photo',
+  'Chụp ảnh đầu tiên': 'Take the first photo',
+  'Học ngay các từ này': 'Learn these words now',
+  'Nhận quà đầu tiên': 'Get the first gift',
+  'Bạn đã biết cách dùng Deery rồi! Mỗi ngày chỉ cần chụp ảnh và học các từ trong ảnh.':
+      'Now you know how Deery works! Each day, just take a photo and learn the words in it.',
+  'Chưa có gì để chụp? Thử với ảnh mẫu:':
+      'Nothing to photograph? Try a sample photo:',
+  'Bàn học': 'Desk',
   'Tiếp Tục →': 'Continue →',
   '← Quay lại': '← Back',
   'Chào bạn mới! 🍪': 'Welcome! 🍪',
@@ -4340,4 +4353,86 @@ const enCatalog = <String, String>{
   'Đã học {0}/{1} từ, hạn {2}.': '{0}/{1} words learned, due {2}.',
   'Chưa thêm được. Người bạn chọn phải là bạn bè, đã chọn ngôn ngữ trong app, và nhóm có tối đa 20 người.':
       'Nobody was added. The people you pick must be your friends and have chosen a language in the app, and a group holds up to 20 people.',
+  'Nơi bắt đầu mỗi ngày: chụp ảnh, học từ trong ảnh và nhận xu vàng.':
+      'Where every day starts: take a photo, learn its words and earn gold coins.',
+  'Mọi ảnh đã quét và từ vựng của bạn nằm ở đây.':
+      'All your scanned photos and words are here.',
+  'Dùng xu vàng để chăm chút thú cưng và đổi cảnh.':
+      'Spend gold coins on your pet and its scenery.',
+  'Kết bạn, trò chuyện và cùng nhau học.':
+      'Make friends, chat and learn together.',
+  'Chỉnh ngôn ngữ, nhắc học và dữ liệu. Mở bằng nút bánh răng.':
+      'Change languages, reminders and data. Open it with the gear button.',
+  'Bấm nút máy ảnh màu cam, chụp hoặc tải ảnh lên. Deery tìm đồ vật trong ảnh và cho bạn từ vựng, phiên âm, nghĩa.':
+      'Press the orange camera button, then take or upload a photo. Deery finds the things in it and gives you the word, its pronunciation and meaning.',
+  'Quét đủ số từ mục tiêu trong ngày để mở bài học. Học xong cả bài thì nhận xu vàng.':
+      'Scan enough words for your daily goal to open the lesson. Finish the whole lesson to get gold coins.',
+  'Chuỗi ngày học': 'Learning streak',
+  'Bấm "Thắp lửa" hoặc học xong bài mỗi ngày để giữ chuỗi không bị ngắt.':
+      'Light the flame or finish the lesson every day to keep your streak.',
+  'Làm các nhiệm vụ nhỏ rồi mở rương nhận xu. Trong đó còn có Hành trình và Thành tựu.':
+      'Do small quests, then open the chest for coins. The Journey and Achievements are there too.',
+  'Bản đồ học tập': 'Learning map',
+  'Mỗi chặng là một ngày. Chạm vào một ngày để học hoặc xem lại bài của ngày đó.':
+      'Every stop is a day. Tap a day to learn or look back at its lesson.',
+  'Ôn bằng Flashcard, săn từ mỗi ngày, thách đấu bằng link, nuôi chung thú cưng và nhiều trò khác.':
+      'Review with flashcards, hunt words every day, send a challenge link, raise a pet together and more.',
+  'Thi từ vựng với máy để luyện tập, hoặc thách đấu bạn bè và cược xu.':
+      'Practise against the computer, or challenge friends and bet coins.',
+  'Âm thanh khung cảnh': 'Scenery sound',
+  'Chạm vào cái loa ở góc khung cảnh hoặc bản đồ để bật, chạm lần nữa để tắt.':
+      'Tap the speaker in the corner of the scene or map to turn it on, and again to turn it off.',
+  'Chạm vào ảnh để xem lại từ, nghe phát âm và ôn bằng Điền chữ hoặc Flashcard. Có thể lọc theo ngày.':
+      'Tap a photo to see its words, hear them and review by filling in words or with flashcards. You can filter by date.',
+  'Album của bạn': 'Your albums',
+  'Gom ảnh theo chủ đề, ví dụ đồ ăn hay trường học. Một album có tên và biểu tượng riêng.':
+      'Group photos by topic, such as food or school. Each album has its own name and icon.',
+  'Tất cả từ bạn đã quét trong một danh sách. Tìm từ, sắp xếp và chơi trò ôn tập. Mục này hiện khi bạn đã có từ.':
+      'All the words you scanned in one list. Search, sort and play review games. It appears once you have words.',
+  'Mở một ảnh rồi biến ảnh và từ vựng thành thẻ đẹp.':
+      'Open a photo and turn it and its words into a pretty card.',
+  'Ảnh đã xóa được giữ 30 ngày. Trong thời gian đó bạn có thể khôi phục.':
+      'Deleted photos are kept for 30 days. You can restore them until then.',
+  'Nhận xu từ bài học và nhiệm vụ. Chạm vào số xu ở góc trên để xem lịch sử xu.':
+      'Earn coins from lessons and quests. Tap your coins at the top to see their history.',
+  'Thử trước khi mua': 'Try before you buy',
+  'Chạm vào một món để xem ngay trên thú cưng. Ưng thì mua, rồi bấm dùng.':
+      'Tap an item to see it on your pet. If you like it, buy it and put it to use.',
+  'Thú cưng và phụ kiện': 'Pets and accessories',
+  'Đổi thú cưng, mặc đồ, thêm bạn nhỏ và hiệu ứng. Chúng cũng hiện ở Trang chủ.':
+      'Change your pet, dress it, add a little friend and effects. They show on Home too.',
+  'Bối cảnh và bản đồ': 'Scenes and maps',
+  'Bối cảnh nằm sau thú cưng. Bản đồ là đường học tập ở Trang chủ. Chạm vào cái loa để nghe thử âm thanh.':
+      'A scene is behind your pet. A map is the learning path on Home. Tap the speaker to hear its sound.',
+  'Trợ giúp dùng trong Đấu trường, ví dụ thêm giờ hoặc xóa hai đáp án sai. Mỗi lần dùng hết một cái.':
+      'Help for the Arena, such as more time or removing two wrong answers. Each use takes one.',
+  'Có đủ các món trong một bộ để nhận thưởng.':
+      'Own every item of a set to get a reward.',
+  'Tìm theo tên hoặc tên đăng nhập rồi gửi lời mời. Lời mời gửi cho bạn cũng hiện ở trang này.':
+      'Search by name or username and send a request. Requests sent to you show on this page too.',
+  'Chạm vào một người bạn để nhắn tin. Trong lúc nhắn bạn có thể dịch và sửa câu cho nhau.':
+      'Tap a friend to send messages. In the chat you can translate and correct each other.',
+  'Bảng xếp hạng': 'Ranking',
+  'So xu vàng với bạn bè theo hôm nay, tuần này, tháng này hoặc tổng.':
+      'Compare gold coins with friends for today, this week, this month or in total.',
+  'Vào lớp hoặc nhóm để nhận bài tập, học chung và trò chuyện cùng mọi người.':
+      'Join a class or group to get homework, learn together and chat with everyone.',
+  'Ảnh đại diện và tài khoản': 'Profile photo and account',
+  'Chạm vào ảnh để đổi ảnh đại diện. Thông tin liên hệ nằm ngay bên dưới.':
+      'Tap the photo to change it. Your contact details are right below.',
+  'Đổi chữ trong app sang tiếng Việt hoặc tiếng Anh.':
+      'Show the app in Vietnamese or English.',
+  'Chọn ngôn ngữ muốn học và trình độ. Ảnh quét sau đó sẽ dùng ngôn ngữ này.':
+      'Choose the language you learn and your level. Photos you scan after that use it.',
+  'Nhắc học': 'Study reminder',
+  'Chọn giờ để Deery nhắc bạn học mỗi ngày.':
+      'Choose when Deery reminds you to learn each day.',
+  'Có mã từ Deery thì nhập ở đây để nhận xu hoặc Pro.':
+      'Enter a code from Deery here to get coins or Pro.',
+  'Bật để xem ảnh và từ vựng trên mọi thiết bị bạn đăng nhập.':
+      'Turn it on to see your photos and words on every device you sign in to.',
+  'Gặp lỗi hoặc có ý tưởng thì viết cho nhà phát hành.':
+      'Write to the publisher about a problem or an idea.',
+  'Hướng dẫn': 'Guide',
+  'Tiếp theo: {0}': 'Next: {0}',
 };

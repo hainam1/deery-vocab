@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../../../shared/widgets/app_language_picker.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
+import '../../../first_steps/first_steps_provider.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/capy_onboarding_header.dart';
 import '../widgets/step1_name_username.dart';
@@ -376,10 +379,13 @@ class OnboardingWizardScreen extends ConsumerWidget {
       return;
     }
 
-    final completed = await notifier.completeOnboarding();
-    if (completed && context.mounted) {
-      context.go('/home');
-    }
+    // Read before saving: the route guard leaves this page by itself then.
+    final router = GoRouter.of(context);
+    final guide = ProviderScope.containerOf(context, listen: false)
+        .read(firstStepsProvider.notifier);
+    if (!await notifier.completeOnboarding()) return;
+    unawaited(guide.start());
+    router.go('/home');
   }
 }
 

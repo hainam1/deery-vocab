@@ -1062,14 +1062,17 @@ void main() {
           }
 
           final petSound = rect(find.byKey(const Key('home-pet-sound')));
-          final notifications =
-              rect(find.byKey(const Key('home-notification-button')));
-          expect(petSound.center.dy, notifications.center.dy);
-          expect(notifications.left - petSound.right, closeTo(8, .01));
-          expect(petSound.bottom,
-              lessThan(rect(find.byKey(const Key('home-pet'))).top));
-          expect(
-              rect(find.text('Trang chủ').first).overlaps(petSound), isFalse);
+          final scene = rect(find.byKey(const Key('home-pet')));
+          expect(scene.contains(petSound.topLeft), isTrue, reason: reason);
+          expect(scene.contains(petSound.bottomRight), isTrue, reason: reason);
+          for (final key in ['home-pet-arena', 'home-pet-wardrobe']) {
+            expect(rect(find.byKey(Key(key))).overlaps(petSound), isFalse,
+                reason: '$reason: $key');
+          }
+
+          final guide = rect(find.byKey(const Key('open-guide')));
+          expect(guide.bottom, lessThan(scene.top));
+          expect(rect(find.text('Trang chủ').first).overlaps(guide), isFalse);
           expect(tester.takeException(), isNull);
           router.dispose();
         }

@@ -38,7 +38,9 @@ enum _Tab {
 }
 
 class QuestScreen extends ConsumerStatefulWidget {
-  const QuestScreen({super.key});
+  const QuestScreen({super.key, this.startsWithJourney = false});
+
+  final bool startsWithJourney;
 
   @override
   ConsumerState<QuestScreen> createState() => _QuestScreenState();
@@ -47,7 +49,7 @@ class QuestScreen extends ConsumerStatefulWidget {
 class _QuestScreenState extends ConsumerState<QuestScreen> {
   final _confetti = ConfettiController(duration: const Duration(seconds: 1));
   late final Timer _clock;
-  _Tab _tab = _Tab.today;
+  late _Tab _tab = widget.startsWithJourney ? _Tab.journey : _Tab.today;
   bool _busy = false;
 
   @override

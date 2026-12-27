@@ -1,5 +1,17 @@
 # KẾ HOẠCH CHỨC NĂNG VÀ LUỒNG UX — TRANG CHỦ (HOME)
 
+> Cập nhật 27/12/2026: nút "?" ở đầu Trang chủ, Thư viện, Cửa hàng và Bạn bè mở
+> `/guide` đúng trang đang xem; hướng dẫn có thêm trang Cài đặt. Khi thêm hay đổi
+> tính năng, sửa `lib/features/guide/guide_pages.dart`. Loa của khung cảnh rời
+> thanh trên, về góc dưới bên trái khung cảnh thú cưng.
+
+> Cập nhật 27/12/2026: người mới thấy thẻ "Bắt đầu với Deery" trên đầu Home: chụp
+> ảnh đầu tiên (có 3 ảnh mẫu), học các từ trong ảnh bằng Flashcard, nhận xu ở
+> Nhiệm vụ → Hành trình. Tài khoản vừa đăng ký chưa thấy bản đồ, Góc vui và Đấu
+> trường cho đến khi xong hoặc bấm Bỏ qua. Người cũ chỉ thấy thẻ khi album trên
+> máy trống và chuỗi học bằng 0, và không bị ẩn gì. Trạng thái lưu trên máy theo
+> tài khoản (`first_steps_v1_<user>`), không đổi máy chủ.
+
 > Cập nhật 25/12/2026: bảng xếp hạng rời Home, chỉ còn ở trang Bạn bè. Thứ tự
 > mới: thú cưng, nhiệm vụ hôm nay, bản đồ (ba ngày
 > gần nhất, bấm "Xem cả bản đồ" để mở hết), Góc vui, Đấu trường. Quét ảnh chỉ ở thanh dưới. Xem
