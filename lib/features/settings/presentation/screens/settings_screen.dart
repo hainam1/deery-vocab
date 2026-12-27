@@ -1,5 +1,5 @@
 // UC-SETT-01: profile, theme, PRO paywall, đăng xuất
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,8 +30,8 @@ import '../providers/current_user_profile_provider.dart';
 import '../widgets/account_contact_section.dart';
 import '../widgets/device_notification_tiles.dart';
 import '../widgets/feedback_dialog.dart';
-import '../../../legal/legal_links.dart';
 import '../../../safety/chat_safety.dart';
+import '../../../support/support_card.dart';
 import '../widgets/gift_code_dialog.dart';
 import '../widgets/photo_storage_tile.dart';
 import '../widgets/pro_plan_card.dart';
@@ -670,6 +670,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           color: Color(0x241A1A1A),
                         ),
                         DeviceNotificationTiles(iconBadge: _buildIconBadge),
+                        if (languageUserId != null)
+                          ChatSafetySettings(iconBadge: _buildIconBadge),
                         _buildSettingTile(
                           icon: Icons.card_giftcard_rounded,
                           iconColor: AppColors.pink,
@@ -718,6 +720,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             color: Color(0x241A1A1A),
                           ),
                         ],
+                        // Web only, like the card on the home page.
+                        if (kIsWeb) ...[
+                          _buildSettingTile(
+                            icon: Icons.local_cafe_rounded,
+                            iconColor: AppColors.yellow,
+                            title: tr('Ủng hộ nhà phát triển'),
+                            subtitle: tr(
+                                'Mời mình một ly cà phê nếu bạn thấy app có ích.'),
+                            onTap: () => showSupportDialog(context),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                          ),
+                          const Divider(
+                            height: 1,
+                            indent: 56,
+                            color: Color(0x241A1A1A),
+                          ),
+                        ],
                         _buildSettingTile(
                           icon: Icons.info_outline_rounded,
                           iconColor: AppColors.lime,
@@ -729,9 +748,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
 
                   const SizedBox(height: 16),
-                  if (languageUserId != null) const ChatSafetySettings(),
-                  const LegalLinks(),
-                  const SizedBox(height: 8),
                   _buildSectionHeading(
                     title: tr('Dữ liệu và quyền riêng tư'),
                     accent: AppColors.mint,

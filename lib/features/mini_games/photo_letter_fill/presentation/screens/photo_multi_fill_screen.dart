@@ -50,6 +50,9 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
   static const _hintDuration = Duration(seconds: 5);
   static final _whitespace = RegExp(r'\s');
   static final _stripSpaces = FilteringTextInputFormatter.deny(_whitespace);
+  // Latin letters with their marks, apostrophes, hyphens and spaces.
+  static final _latin =
+      RegExp(r'^[\u0000-\u036F\u1E00-\u1EFF\u2010-\u2019\s]*$');
   final Set<String> _visibleHints = {};
   final Map<String, Timer> _hintTimers = {};
 
@@ -125,15 +128,24 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
   bool get _usesWebSemantics =>
       kIsWeb && SemanticsBinding.instance.semanticsEnabled;
 
+  // Phone keyboards and Vietnamese input keep a Latin word "composing" until
+  // a space, so those letters count at once. Pinyin or kana are not the answer
+  // until the input method has turned them into characters.
+  bool _isPreview(LessonMasteryItem item, TextEditingValue value) =>
+      _isComposing(value) && !_latin.hasMatch(item.answerNormalized);
+
   void _editWord(LessonMasteryItem item, TextEditingValue value) {
-    if (_isComposing(value)) return;
-    final text = value.text.replaceAll(_whitespace, '');
+    if (_isPreview(item, value)) return;
+    var text = value.text.replaceAll(_whitespace, '');
     final limit = item.answerNormalized.characters
         .where((character) => character.trim().isNotEmpty)
         .length;
-    if (text == _committedText[item.id] || text.characters.length > limit) {
-      return;
+    if (text.characters.length > limit) {
+      // Only an input method that is composing gets past the length limit.
+      if (!_isComposing(value)) return;
+      text = text.characters.take(limit).toString();
     }
+    if (text == _committedText[item.id]) return;
     _committedText[item.id] = text;
     _changed();
   }
@@ -157,7 +169,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
 
   bool get _complete => widget.items.every((item) {
         final value = _controllers[item.id]!.value;
-        return !_isComposing(value) &&
+        return !_isPreview(item, value) &&
             value.text.replaceAll(_whitespace, '') == _committedText[item.id] &&
             _letters(item).every((character) =>
                 character == null || character.trim().isNotEmpty);
@@ -201,6 +213,16 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
 
     _hintFuture(item).then<void>((_) => startTimer(),
         onError: (Object _, StackTrace __) => startTimer());
+  }
+
+  // Enter and the keyboard's "next" key go to the next word, not to the bulb.
+  void _focusNext(String itemId) {
+    final next = widget.items.indexWhere((item) => item.id == itemId) + 1;
+    if (next < widget.items.length) {
+      _focusLetter(widget.items[next].id, 0);
+    } else {
+      _focusNodes[itemId]!.unfocus();
+    }
   }
 
   void _focusLetter(String itemId, int index) {
@@ -343,8 +365,19 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
       // iOS would write l’ for l'.
       smartQuotesType: SmartQuotesType.disabled,
       textInputAction: TextInputAction.next,
+      // The field is invisible: nobody can see what a selection would cover.
+      enableInteractiveSelection: accessible,
+      onTap: accessible
+          ? null
+          : () => controller.selection =
+              TextSelection.collapsed(offset: controller.text.length),
       inputFormatters: [
         TextInputFormatter.withFunction((previous, next) {
+          if (next.text.contains('\n')) {
+            // A hardware Enter arrives as a new line in this kind of field.
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => _focusNext(item.id));
+          }
           // Pinyin may be longer than the answer or contain spaces.
           if (_isComposing(next) || _usesWebSemantics) return next;
           return limit.formatEditUpdate(
@@ -355,13 +388,20 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
       decoration: accessible
           ? InputDecoration(
               labelText: label, border: const OutlineInputBorder())
+          // Nothing of the field may be drawn: the theme would give it a
+          // border and a visible floating label of its own.
           : InputDecoration(
+              filled: false,
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
               contentPadding: EdgeInsets.zero,
               labelText: label,
               labelStyle: const TextStyle(color: Colors.transparent),
+              floatingLabelStyle: const TextStyle(color: Colors.transparent),
             ),
-      onEditingComplete: () => FocusScope.of(context).nextFocus(),
+      onEditingComplete: () => _focusNext(item.id),
     );
     // Keep the browser's accessibility textbox directly editable. Overlay
     // cells can steal DOM focus when the reader moves the caret.
@@ -370,7 +410,13 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
     var compactIndex = 0;
     return Stack(
       children: [
-        Positioned.fill(child: field),
+        Positioned.fill(
+          child: TextSelectionTheme(
+            data: const TextSelectionThemeData(
+                selectionColor: Colors.transparent),
+            child: field,
+          ),
+        ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -385,7 +431,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
                     _letterCell(item.id, i, compactIndex++, letters[i]!, node),
               ],
             ),
-            if (_isComposing(value))
+            if (_isPreview(item, value))
               Text(value.composing.textInside(value.text),
                   style: const TextStyle(
                       color: AppColors.ink, fontWeight: FontWeight.w700)),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_colors.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/i18n/tr.dart';
+import '../settings/presentation/widgets/device_notification_tiles.dart';
+import '../settings/presentation/widgets/settings_toggle.dart';
 
 /// Blocking, reporting and the direct message switch. The server enforces all
 /// of them; this only asks for them.
@@ -140,8 +143,11 @@ Future<bool> blockUser(
 
 /// The switch for direct messages and the list of blocked accounts. Shows
 /// nothing while signed out or when the server cannot be reached.
+/// Rows for the settings card: the message switch and the blocked people.
 class ChatSafetySettings extends ConsumerStatefulWidget {
-  const ChatSafetySettings({super.key});
+  const ChatSafetySettings({super.key, required this.iconBadge});
+
+  final SettingsIconBadgeBuilder iconBadge;
 
   @override
   ConsumerState<ChatSafetySettings> createState() => _ChatSafetySettingsState();
@@ -189,27 +195,54 @@ class _ChatSafetySettingsState extends ConsumerState<ChatSafetySettings> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SwitchListTile(
-            key: const Key('direct-messages-switch'),
-            title: Text(tr('Nhận tin nhắn riêng')),
-            subtitle: Text(tr(
-                'Khi tắt, không ai nhắn riêng được cho bạn và bạn cũng không gửi được. Chat nhóm và lớp không đổi.')),
-            value: on,
-            onChanged: (value) =>
-                _change(() => gateway.setDirectMessages(value)),
+          ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+            leading: widget.iconBadge(
+              icon: Icons.chat_bubble_outline_rounded,
+              color: AppColors.mint,
+            ),
+            title: Text(tr('Nhận tin nhắn riêng'), style: _titleStyle),
+            subtitle: Text(
+              tr('Tắt thì bạn không gửi và không nhận được tin nhắn riêng.'),
+              style: _subtitleStyle,
+            ),
+            trailing: SettingsToggle(
+              key: const Key('direct-messages-switch'),
+              value: on,
+              semanticLabel: tr('Nhận tin nhắn riêng'),
+              onChanged: (value) =>
+                  _change(() => gateway.setDirectMessages(value)),
+            ),
           ),
           for (final person in _blocked)
             ListTile(
-              leading: const Icon(Icons.block_rounded),
-              title: Text(person.name),
+              contentPadding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+              leading: widget.iconBadge(
+                icon: Icons.block_rounded,
+                color: AppColors.coral,
+              ),
+              title: Text(person.name, style: _titleStyle),
               trailing: TextButton(
                 onPressed: () =>
                     _change(() => gateway.setBlocked(person.id, false)),
                 child: Text(tr('Bỏ chặn')),
               ),
             ),
+          const Divider(height: 1, indent: 56, color: Color(0x241A1A1A)),
         ],
       ),
     );
   }
 }
+
+const _titleStyle = TextStyle(
+  fontSize: 16,
+  fontWeight: FontWeight.w900,
+  color: AppColors.ink,
+);
+
+const _subtitleStyle = TextStyle(
+  fontSize: 13.5,
+  fontWeight: FontWeight.w700,
+  color: AppColors.mutedInk,
+);

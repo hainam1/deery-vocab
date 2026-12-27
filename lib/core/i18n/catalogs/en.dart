@@ -4445,8 +4445,8 @@ const enCatalog = <String, String>{
   'Chưa chặn được. Thử lại nhé.': 'Could not block. Try again.',
   'Chưa lưu được. Thử lại nhé.': 'Not saved. Try again.',
   'Nhận tin nhắn riêng': 'Receive private messages',
-  'Khi tắt, không ai nhắn riêng được cho bạn và bạn cũng không gửi được. Chat nhóm và lớp không đổi.':
-      'When off, nobody can message you privately and you cannot send either. Group and class chats are unchanged.',
+  'Tắt thì bạn không gửi và không nhận được tin nhắn riêng.':
+      "When off, you can't send or receive private messages.",
   'Bỏ chặn': 'Unblock',
   'Báo cáo tin nhắn': 'Report message',
   'Chặn người gửi': 'Block sender',
@@ -4459,4 +4459,19 @@ const enCatalog = <String, String>{
   'Đang được chat': 'Allowed to chat',
   'Cấm chat 7 ngày': 'Ban from chat for 7 days',
   'Đã cấm chat 7 ngày.': 'Banned from chat for 7 days.',
+  'Phần thưởng lớn': 'Big rewards',
+  'Nhận {0} xu': 'Get {0} coins',
+  'Rủ bạn cùng học': 'Bring friends to learn',
+  'Kết bạn với 3 người bạn': 'Make 3 friends',
+  'Lời chào đầu tiên': 'The first hello',
+  'Nhắn tin cho một người bạn': 'Send a message to a friend',
+  'Ủng hộ nhà phát triển': 'Support the developer',
+  'Mời mình một ly cà phê nếu bạn thấy app có ích.':
+      'Buy me a coffee if the app helps you.',
+  'Mã QR chuyển khoản cho nhà phát triển':
+      'Bank transfer QR code of the developer',
+  'Ủng hộ là tự nguyện và không kèm quyền lợi nào. Mọi tính năng vẫn như nhau.':
+      'Support is voluntary and gives nothing in return. Every feature stays the same.',
+  'Đang dùng điện thoại? Chụp màn hình rồi mở ảnh trong app ngân hàng.':
+      'On a phone? Take a screenshot and open it in your banking app.',
 };

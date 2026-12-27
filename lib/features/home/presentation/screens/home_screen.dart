@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../support/support_card.dart';
+import '../../../legal/legal_links.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/motion/ambient_motion.dart';
 import '../../../../shared/motion/scroll_picture.dart';
@@ -152,7 +154,11 @@ class HomeScreen extends ConsumerWidget {
                     ScrollPicture(child: HomeFunCard()),
                     SizedBox(height: 20),
                     ScrollPicture(child: HomeArenaCard()),
+                    SizedBox(height: 20),
+                    SupportCard(),
                   ],
+                  const SizedBox(height: 20),
+                  const LegalLinks(),
                 ],
               ),
             ),

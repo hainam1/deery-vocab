@@ -28,38 +28,73 @@ class _LegalLinksState extends State<LegalLinks> {
 
   @override
   Widget build(BuildContext context) {
+    final links = [
+      ('/terms', tr('Điều khoản sử dụng'), Icons.description_outlined),
+      ('/privacy', tr('Quyền riêng tư'), Icons.lock_outline_rounded),
+      ('/payment', tr('Thanh toán và hoàn tiền'), Icons.receipt_long_outlined),
+      ('/pro', tr('Gói Pro'), Icons.workspace_premium_outlined),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          alignment: WrapAlignment.center,
-          children: [
-            for (final (path, label) in [
-              ('/terms', tr('Điều khoản sử dụng')),
-              ('/privacy', tr('Quyền riêng tư')),
-              ('/payment', tr('Thanh toán và hoàn tiền')),
-              ('/pro', tr('Gói Pro')),
-            ])
-              TextButton(
-                onPressed: () => _open(path),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.ink,
-                  textStyle: const TextStyle(
-                    fontFamily: 'Nunito',
-                    fontWeight: FontWeight.w800,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-                child: Text(label),
+        for (var row = 0; row < links.length; row += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            // Both tiles of a row take the height of the taller one.
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _tile(links[row])),
+                  const SizedBox(width: 10),
+                  Expanded(child: _tile(links[row + 1])),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
         if (_copied != null)
           Text(
             tr('Đã sao chép liên kết: {0}', [_copied!]),
             textAlign: TextAlign.center,
           ),
       ],
+    );
+  }
+
+  Widget _tile((String, String, IconData) link) {
+    final (path, label, icon) = link;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(color: AppColors.ink, offset: Offset(0, 3)),
+        ],
+      ),
+      child: OutlinedButton(
+        onPressed: () => _open(path),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: AppColors.softWhite,
+          foregroundColor: AppColors.ink,
+          side: const BorderSide(color: AppColors.ink, width: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          textStyle: const TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label)),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -450,6 +450,23 @@ void main() {
       expect(find.text('QUESTS'), findsOneWidget);
     });
 
+    testWidgets('phần thưởng rủ bạn đứng đầu cho tới khi đã nhận',
+        (tester) async {
+      quests.rows.add(_quest('a_friends3', 'achievement',
+          metric: 'friends', goal: 3, progress: 1, coins: 5000));
+      await pump(tester, strip);
+      final invite = find.byKey(const Key('home-invite-quest'));
+      expect(invite, findsOneWidget);
+      expect(find.text('Nhận 5000 xu'), findsOneWidget);
+      await tester.tap(invite);
+      await tester.pumpAndSettle();
+      expect(find.text('QUESTS'), findsOneWidget);
+
+      await pump(tester, const QuestScreen());
+      expect(find.text('Phần thưởng lớn'), findsOneWidget);
+      expect(find.byKey(const ValueKey('quest-a_friends3')), findsOneWidget);
+    });
+
     testWidgets('ẩn hẳn khi máy chủ chưa có nhiệm vụ', (tester) async {
       quests.loadError =
           const PostgrestException(message: 'not found', code: 'PGRST202');

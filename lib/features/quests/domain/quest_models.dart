@@ -112,12 +112,16 @@ class Quest {
 
   /// Filled by claiming the other quests of its group.
   bool get isChest => metric == 'claimed';
+
+  /// Brings friends in; shown above everything else until claimed.
+  bool get isInvite => metric == 'friends' || metric == 'messages';
   bool get ready => unlocked && !claimed && progress >= goal;
 
   /// Where this quest is played; a chest has no place of its own.
   String? get route => switch (metric) {
         'claimed' => null,
         'scans' || 'scan_words' => '/scan',
+        'friends' || 'messages' => '/friends',
         'items_owned' || 'pets_owned' || 'set_owned' => '/pet-shop',
         _ when metric.startsWith('arena_') => '/solo-arena',
         _ => '/home',
@@ -171,6 +175,10 @@ class QuestBoard {
   int ready([QuestBoardKind? board]) => quests
       .where((quest) => quest.ready && (board == null || quest.board == board))
       .length;
+
+  /// The invite quests still to be claimed, in the order of the server.
+  Iterable<Quest> get invites =>
+      quests.where((quest) => quest.isInvite && !quest.claimed);
 
   /// The chapter being played: the first one whose gift is still waiting.
   int get currentChapter {

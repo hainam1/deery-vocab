@@ -33,7 +33,13 @@ void main() {
     final gateway = _Gateway();
     await tester.pumpWidget(ProviderScope(
       overrides: [chatSafetyProvider.overrideWithValue(gateway)],
-      child: const MaterialApp(home: Scaffold(body: ChatSafetySettings())),
+      child: MaterialApp(
+        home: Scaffold(
+          body: ChatSafetySettings(
+            iconBadge: ({required icon, required color}) => Icon(icon),
+          ),
+        ),
+      ),
     ));
     await tester.pumpAndSettle();
 

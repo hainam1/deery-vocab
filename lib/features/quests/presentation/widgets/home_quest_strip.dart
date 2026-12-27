@@ -42,17 +42,15 @@ class _HomeQuestStripState extends ConsumerState<HomeQuestStrip> {
         .on(QuestBoardKind.daily)
         .where((quest) => !quest.isChest && !quest.claimed && !quest.ready)
         .firstOrNull;
-    return Padding(
+    final invite = board.invites.firstOrNull;
+    final strip = Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Semantics(
         button: true,
         child: GestureDetector(
           key: const Key('home-quests'),
           behavior: HitTestBehavior.opaque,
-          onTap: () async {
-            await context.push('/quests');
-            if (mounted) unawaited(ref.read(questProvider.notifier).refresh());
-          },
+          onTap: _openQuests,
           child: InkCard(
             color: ready > 0 ? AppColors.yellow : AppColors.softWhite,
             padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
@@ -110,5 +108,75 @@ class _HomeQuestStripState extends ConsumerState<HomeQuestStrip> {
         ),
       ),
     );
+    if (invite == null) return strip;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Semantics(
+            button: true,
+            child: GestureDetector(
+              key: const Key('home-invite-quest'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _openQuests,
+              child: InkCard(
+                color: AppColors.paleGold,
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    const Icon(Icons.card_giftcard_rounded,
+                        color: AppColors.ink, size: 36),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tr('Nhận {0} xu', [invite.coins]),
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            trServer(invite.detail),
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${invite.progress}/${invite.goal}',
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: AppColors.ink),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        strip,
+      ],
+    );
+  }
+
+  Future<void> _openQuests() async {
+    await context.push('/quests');
+    if (mounted) unawaited(ref.read(questProvider.notifier).refresh());
   }
 }

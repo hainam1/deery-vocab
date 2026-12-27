@@ -31,6 +31,8 @@ import 'quest_avatar_badge.dart';
           const Color(0xFFE3BDF3)
         ),
       'pets_owned' => (Icons.pets_rounded, AppColors.pink),
+      'friends' => (Icons.group_add_rounded, AppColors.coral),
+      'messages' => (Icons.forum_rounded, AppColors.mint),
       _ => (Icons.shopping_bag_rounded, AppColors.pink),
     };
 

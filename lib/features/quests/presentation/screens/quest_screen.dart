@@ -258,6 +258,21 @@ class _QuestScreenState extends ConsumerState<QuestScreen> {
   Widget _body(QuestBoard board) {
     final children = switch (_tab) {
       _Tab.today => [
+          if (board.invites.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                tr('Phần thưởng lớn'),
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            for (final quest in board.invites) _card(quest),
+            const SizedBox(height: 14),
+          ],
           if (board.coinRate < 100) _TaperNote(rate: board.coinRate),
           ..._period(board, QuestBoardKind.daily, tr('Hôm nay'),
               _timeLeft(board.dayEndsAt)),

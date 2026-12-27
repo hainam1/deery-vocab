@@ -1,5 +1,12 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-27 two quests that bring friends in: **VERIFIED ON A LOCAL DATABASE; NOT ON PRODUCTION; WEB NOT PUBLISHED**.
+>
+> One new migration, `20261231120000_add_friend_quests.sql`: metrics `friends` and `messages`, the coin limit of one quest raised from 1000 to 5000, and the one-time quests `a_friends3` (5000) and `a_first_message` (1000). No new table. Apply it before publishing the web version.
+>
+> - Friends count only when accepted on both sides at the time of claiming; an account that already has three can claim at once. A message counts when this account sent it in a private chat.
+> - Local checks: friend_quests 7, journey_balance 40; `quests_shop` fails at the same study-days check as before.
+
 > Dated change log — 2026-12-27 chat safety: **ON PRODUCTION; WEB PUBLISHED** (after the restore point `before-terms-and-chat-safety`, web `71e9b583`).
 >
 > One new migration, `20261231110000_add_chat_safety.sql`, after `20261231100000`. New private tables for blocks, direct messages turned off, chat bans, reports and filtered words; a filter trigger on new chat messages; block, report and settings functions; `admin_reports` and `admin_hide_content` also handle reported messages and accounts. Apply it before publishing the web version.
