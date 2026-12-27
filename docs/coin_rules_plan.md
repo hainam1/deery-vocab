@@ -91,7 +91,6 @@ Bản mở rộng thêm 59 món, tổng cộng 84. Giá từng món nằm trong 
 
 - Xu thưởng thêm gồm nhiệm vụ ngày và tuần, săn từ, vàng thú cưng chung, giải lớp. Chỉ nhiệm vụ ngày và tuần bị giảm; vật phẩm trong rương, xu bài học và Hành trình luôn trả đủ.
 - App báo rõ khi mức xu đang giảm, và số xu ghi trên nhiệm vụ là số sẽ nhận.
-- Hai người chỉ cược được 3 trận có kết quả trong 7 ngày, để không dùng tài khoản phụ chuyển xu.
 - Ước tính bằng mô hình với thói quen giả định, chưa phải số liệu người dùng: người học rất nhiều nhận khoảng 1.862 xu mỗi tuần thay vì 2.096; người học ít và vừa không đổi.
 
 - Máy chủ đo tiến độ từ bài học, trận đấu và ảnh quét đã ghi nhận. Client không gửi tiến độ.
@@ -102,16 +101,14 @@ Bản mở rộng thêm 59 món, tổng cộng 84. Giá từng món nằm trong 
 
 **Đấu trường**
 
-- Sáu trò: Đố nghĩa, Đúng hay Sai, Ghép cặp, Xếp chữ, Chữ còn thiếu, Nghe chọn từ. Luật xu giống nhau ở mọi trò. Nối từ đã bỏ từ 2026-12-25: không mở trận mới được trong app, trận cũ vẫn chơi nốt và xem lại được. Máy chủ vẫn nhận Nối từ cho bản web cũ.
+- Sáu trò: Đố nghĩa, Đúng hay Sai, Ghép cặp, Xếp chữ, Chữ còn thiếu, Nghe chọn từ. Luật thưởng giống nhau ở mọi trò. Nối từ đã bỏ từ 2026-12-25: không mở trận mới được trong app, trận cũ vẫn chơi nốt và xem lại được. Máy chủ vẫn nhận Nối từ cho bản web cũ.
 - Đúng hay Sai: một từ kèm một nghĩa, 8 giây mỗi câu, có ở cả 11 ngôn ngữ. Đúng được 100 điểm và điểm tốc độ như các trò khác, sai bị trừ 100, bỏ qua 0 điểm; tổng điểm không xuống dưới 0. Không có 50:50. Khiên chặn điểm trừ, không cho chọn lại.
 - Mức trừ chọn theo mô phỏng 40.000 trận: người đoán bừa thắng người biết nửa số từ và bỏ qua phần còn lại 31% số trận nếu trừ 50, và 18% nếu trừ 100.
 - 10 câu, mỗi câu 15 giây; Ghép cặp và Xếp chữ 25 giây. Đúng được 100 điểm và tối đa 50 điểm tốc độ, tính trong 15 giây đầu. Mỗi trận dùng tối đa 2 kỹ năng. Với Ghép cặp và Xếp chữ, 50:50 mở sẵn nửa đầu đáp án.
-- Đấu tập với Capy máy không cược. Đấu bạn bè cược 0–200 xu, bước 10; người thắng nhận cả hai phần, không thu phí.
-- Hòa, từ chối, rút lời mời hoặc hết hạn khi chưa ai chơi: hoàn cược. Trận hết hạn sau 24 giờ; nếu chỉ một người đã chơi xong thì người đó thắng.
+- Đấu với máy và đấu với bạn chỉ để vui: không đặt cược, không thưởng xu hay cúp khi thắng, hòa, thua (từ migration `20261230100000`, chưa lên Production). Nhiệm vụ và thành tựu đấu trường vẫn trả thưởng như trước.
+- Trận hết hạn sau 24 giờ; nếu chỉ một người đã chơi xong thì người đó thắng.
 - Rời trận: đã vào chơi mà quá 5 phút sau khi câu đang mở hết giờ vẫn không quay lại thì tính là chơi xong với số điểm đang có, câu chưa trả lời được 0 điểm. Cả hai cùng xong hoặc cùng rời thì trận kết thúc theo điểm. Người đã nhận lời mà chưa vào chơi vẫn có đủ 24 giờ. Rời trận không tính vào nhiệm vụ chơi trận.
 - Mời lại: trận chỉ còn chờ người kia không chặn lời mời mới. Chỉ bị chặn khi mình chưa chơi xong trận trước, hoặc hai người đang có một lời mời chưa trả lời.
-- Trận cược còn đang chơi cũng tính vào giới hạn 3 trận mỗi 7 ngày của hai người.
-- Muốn cược phải từ 13 tuổi, đã nhận thưởng ít nhất một bài học và không quá 5 trận cược trong 24 giờ.
 - Điểm đối thủ được giấu tới khi mình chơi xong.
 
 ## Đồng bộ GitHub ngày 2026-10-07

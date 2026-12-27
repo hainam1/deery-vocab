@@ -161,18 +161,19 @@ SELECT pg_temp.ok((SELECT host_emotes = 30 FROM r, pg_temp.row(id)), 'there is a
 SELECT pg_temp.pass(id, '11 minutes') FROM r;
 SELECT pg_temp.ok((SELECT pg_temp.emote(:b, id, 'good') = 'emote_closed' AND pg_temp.live(:b, id)->'match'->>'can_emote' = 'false' FROM r), 'ten minutes later it is over');
 
--- Leaving, with coins.
-CREATE TEMP TABLE money AS SELECT sum(total_coins) AS total FROM public.users WHERE id IN (:a,:b,:c);
+-- Leaving.
+
 CREATE TEMP TABLE l AS SELECT pg_temp.duel(:a, :b, 50) AS id;
 SELECT pg_temp.round(id, 1, TRUE, FALSE) FROM l;
 SELECT pg_temp.ok((SELECT x->>'status' = 'completed' AND x->>'end_reason' = 'left' AND x->>'outcome' = 'loss' FROM l, pg_temp.leave(:a, id) x), 'leaving loses the match even with more points');
-SELECT pg_temp.ok((SELECT pg_temp.coins(id, :b) = 50 AND pg_temp.coins(id, :a) = -50 FROM l), 'the stake goes to the one who stayed');
+SELECT pg_temp.ok((SELECT pg_temp.coins(id, :a) = 0 FROM l) AND NOT EXISTS (SELECT 1 FROM public.coin_ledger, l WHERE source_key = 'arena:' || l.id || ':stake'), 'whoever leaves gets nothing and nobody has staked');
+CREATE TEMP TABLE money AS SELECT sum(total_coins) AS total FROM public.users WHERE id IN (:a,:b,:c);
 SELECT pg_temp.leave(:a, id), pg_temp.leave(:b, id), private.sweep_arena_matches() FROM l;
-SELECT pg_temp.ok((SELECT count(*) = 1 FROM public.coin_ledger, l WHERE source_key = 'arena:' || l.id || ':payout') AND (SELECT sum(total_coins) FROM public.users WHERE id IN (:a,:b,:c)) = (SELECT total FROM money), 'leaving again pays nothing more');
+SELECT pg_temp.ok((SELECT sum(total_coins) FROM public.users WHERE id IN (:a,:b,:c)) = (SELECT total FROM money), 'leaving again pays nothing more');
 SELECT pg_temp.ok((SELECT host_finished_at IS NULL AND guest_finished_at IS NULL FROM l, pg_temp.row(id)), 'it is no completed match for quests');
 CREATE TEMP TABLE e AS SELECT pg_temp.duel(:a, :b, 50) AS id;
 SELECT pg_temp.leave(:b, id) FROM e;
-SELECT pg_temp.ok((SELECT pg_temp.leave(:b, id)->>'status' = 'cancelled' AND pg_temp.coins(id, :a) = 0 AND pg_temp.coins(id, :b) = 0 FROM e), 'leaving during the first question gives both stakes back');
+SELECT pg_temp.ok((SELECT pg_temp.leave(:b, id)->>'status' = 'cancelled' AND pg_temp.coins(id, :a) = 0 AND pg_temp.coins(id, :b) = 0 FROM e), 'leaving during the first question rewards nobody');
 
 -- Losing the connection.
 CREATE TEMP TABLE g AS SELECT pg_temp.duel(:a, :b, 30) AS id;
@@ -180,7 +181,7 @@ SELECT pg_temp.round(id, 1, FALSE, TRUE) FROM g; SELECT pg_temp.pass(id, '25 sec
 SELECT pg_temp.ok((SELECT pg_temp.live(:a, id)->'match'->>'status' = 'in_progress' FROM g), 'a short break does not end the match');
 SELECT pg_temp.pass(id, '6 seconds', ARRAY[:a]::UUID[]) FROM g;
 SELECT pg_temp.live(:a, id) FROM g;
-SELECT pg_temp.ok((SELECT x->>'phase' = 'over' AND x->'match'->>'end_reason' = 'left' AND x->'match'->>'outcome' = 'win' AND pg_temp.coins(id, :a) = 30 FROM g, pg_temp.live(:a, id) x), 'after thirty seconds the one who is there wins');
+SELECT pg_temp.ok((SELECT x->>'phase' = 'over' AND x->'match'->>'end_reason' = 'left' AND x->'match'->>'outcome' = 'win' FROM g, pg_temp.live(:a, id) x), 'after thirty seconds the one who is there wins');
 SELECT pg_temp.ok((SELECT count(*) = 1 FROM public.notifications JOIN g ON route = '/solo-arena/' || g.id WHERE user_id = :b) AND NOT EXISTS (SELECT 1 FROM public.notifications WHERE user_id = :a AND type = 'arena'), 'only the one who was gone gets a message');
 
 -- Nobody is there any more: no phone has to look for the match to close.
@@ -190,7 +191,7 @@ SELECT private.sweep_arena_matches();
 SELECT pg_temp.ok((SELECT status = 'completed' AND end_reason = 'left' AND winner_id = :a FROM n, pg_temp.row(id)), 'with both gone the points decide');
 CREATE TEMP TABLE w AS SELECT pg_temp.invite(:a, :b, 20) AS id; SELECT pg_temp.pass(id, '3 minutes 1 second') FROM w;
 SELECT private.sweep_arena_matches();
-SELECT pg_temp.ok((SELECT status = 'cancelled' AND end_reason = 'expired' AND pg_temp.coins(w.id, :a) = 0 FROM w, LATERAL pg_temp.row(w.id)), 'an invitation nobody took is closed and paid back');
+SELECT pg_temp.ok((SELECT status = 'cancelled' AND end_reason = 'expired' AND pg_temp.coins(w.id, :a) = 0 FROM w, LATERAL pg_temp.row(w.id)), 'an invitation nobody took is closed and moves no coins');
 CREATE TEMP TABLE s AS SELECT pg_temp.invite(:c, :b, 20) AS id; SELECT pg_temp.pass(id, '20 seconds') FROM s;
 SELECT pg_temp.accept(:b, id) FROM s; SELECT pg_temp.pass(id, '61 seconds', ARRAY[:b]::UUID[]) FROM s;
 SELECT pg_temp.live(:b, id) FROM s;

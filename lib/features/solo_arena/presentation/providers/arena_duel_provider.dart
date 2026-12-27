@@ -356,9 +356,6 @@ class ArenaInvitesController extends Notifier<List<ArenaInvite>> {
           .read(arenaGatewayProvider)
           .respond(invite.match.id, accept: accept);
       _remove(invite.match.id);
-      if (invite.match.bet > 0) {
-        unawaited(ref.read(shopProvider.notifier).refresh());
-      }
     } catch (error) {
       // Taken back or too late: there is nothing left to answer.
       if (isServerRejection(error)) unawaited(refresh());

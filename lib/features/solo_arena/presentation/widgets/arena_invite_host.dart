@@ -188,25 +188,6 @@ class _InviteCardState extends ConsumerState<_InviteCard> {
             ),
           ],
         ),
-        if (match.bet > 0) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              Text(
-                tr('Mỗi người cược'),
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              CoinAmount(amount: match.bet, size: 17),
-            ],
-          ),
-        ],
         const SizedBox(height: 10),
         SecondsLeft(
           duration: widget.invite.expiresIn,

@@ -12,10 +12,10 @@ abstract interface class ArenaGateway {
   Future<ArenaMatch> create({
     required String operationId,
     String? friendId,
-    int bet = 0,
     ArenaGame game = ArenaGame.quiz,
     ArenaSetup setup = const ArenaSetup(),
   });
+
   Future<ArenaMatch> respond(String matchId, {required bool accept});
 
   /// Ends the match, or takes back an invitation that has no answer yet.
@@ -67,7 +67,6 @@ class SupabaseArenaGateway implements ArenaGateway {
   Future<ArenaMatch> create({
     required String operationId,
     String? friendId,
-    int bet = 0,
     ArenaGame game = ArenaGame.quiz,
     ArenaSetup setup = const ArenaSetup(),
   }) async =>
@@ -75,7 +74,6 @@ class SupabaseArenaGateway implements ArenaGateway {
         await _client.rpc('create_arena_match', params: {
           'p_operation_id': operationId,
           'p_guest_id': friendId,
-          'p_bet': bet,
           'p_game': game.name,
           'p_language': setup.language,
           'p_level': setup.level.name,

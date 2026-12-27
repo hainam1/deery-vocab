@@ -1,8 +1,6 @@
 import '../../pet_shop/domain/shop_models.dart' show loadoutFromJson, shopInt;
 import '../../../core/i18n/tr.dart';
 
-const arenaMaxBet = 200;
-const arenaBetStep = 10;
 const arenaMaxSkills = 2;
 
 /// What a wrong answer costs in [ArenaGame.truefalse]; the server decides.
@@ -185,7 +183,6 @@ class ArenaMatch {
     required this.status,
     required this.endReason,
     required this.isHost,
-    required this.bet,
     required this.questionCount,
     required this.expiresAt,
     required this.answered,
@@ -222,7 +219,6 @@ class ArenaMatch {
       ),
       endReason: json['end_reason'] as String?,
       isHost: json['is_host'] == true,
-      bet: shopInt(json['bet'], 'bet'),
       questionCount: shopInt(json['question_count'], 'question_count'),
       expiresAt: DateTime.parse(json['expires_at'] as String),
       answered: shopInt(json['answered'], 'answered'),
@@ -265,7 +261,6 @@ class ArenaMatch {
   final ArenaStatus status;
   final String? endReason;
   final bool isHost;
-  final int bet;
   final int questionCount;
   final DateTime expiresAt;
   final int answered;
@@ -292,13 +287,6 @@ class ArenaMatch {
 
   bool get isOver =>
       status == ArenaStatus.completed || status == ArenaStatus.cancelled;
-
-  /// Net coins from the stake once the match is decided.
-  int get coinResult => switch (outcome) {
-        ArenaOutcome.win => bet,
-        ArenaOutcome.loss => -bet,
-        _ => 0,
-      };
 }
 
 /// Unlike a count, points can be negative: see [arenaWrongPenalty].

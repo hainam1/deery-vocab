@@ -27,7 +27,6 @@ Map<String, dynamic> _match({
   String status = 'in_progress',
   String? endReason,
   bool host = true,
-  int bet = 0,
   int score = 0,
   int? opponentScore,
   String? outcome,
@@ -39,7 +38,6 @@ Map<String, dynamic> _match({
       'status': status,
       'end_reason': endReason,
       'is_host': host,
-      'bet': bet,
       'question_count': 3,
       'expires_at': '2099-12-24T08:00:00Z',
       'answered': 0,
@@ -203,9 +201,9 @@ class _Shop implements ShopGateway {
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-ArenaInvite _invite({String id = _id, int bet = 0, int expiresIn = 180000}) =>
+ArenaInvite _invite({String id = _id, int expiresIn = 180000}) =>
     ArenaInvite.fromJson({
-      'match': _match(id: id, status: 'waiting', host: false, bet: bet),
+      'match': _match(id: id, status: 'waiting', host: false),
       'expires_in_ms': expiresIn,
     });
 
@@ -481,7 +479,7 @@ void main() {
       final scope = container();
       await tester.pump();
       final controller = scope.read(arenaInvitesProvider.notifier);
-      await controller.respond(_invite(bet: 10), accept: false);
+      await controller.respond(_invite(), accept: false);
       expect(gateway.responses, [(_id, false)]);
       expect(scope.read(arenaInvitesProvider).single.match.id, 'other');
 
@@ -574,7 +572,7 @@ void main() {
         (tester) async {
       var below = 0;
       gateway
-        ..waiting = [_invite(bet: 20)]
+        ..waiting = [_invite()]
         ..now = _live('lobby', match: _match(host: false), here: false);
       final router = await pump(tester, location: '/', onBelow: () => below++);
       final card = tester.getCenter(keyed('arena-invite'));
@@ -630,7 +628,7 @@ void main() {
     });
 
     testWidgets('lời mời không tràn ở 320px, chữ gấp đôi', (tester) async {
-      gateway.waiting = [_invite(bet: 100)];
+      gateway.waiting = [_invite()];
       await pump(tester,
           location: '/', size: const Size(320, 640), textScale: 2);
       expect(tester.takeException(), isNull);

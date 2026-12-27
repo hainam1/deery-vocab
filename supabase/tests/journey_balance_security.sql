@@ -1,4 +1,4 @@
--- Journey portraits, the weekly taper, stakes per pair. Synthetic users only; rolls back.
+-- Journey portraits, the weekly taper. Synthetic users only; rolls back.
 \set ON_ERROR_STOP on
 BEGIN;
 CREATE FUNCTION pg_temp.ok(p_ok BOOLEAN, p_name TEXT) RETURNS TEXT LANGUAGE plpgsql AS $$
@@ -124,26 +124,7 @@ RESET ROLE;
 SELECT pg_temp.ok(private.quest_coins('daily', 1, 25) = 1 AND private.quest_coins('achievement', 300, 25) = 300, 'one coin stays one coin');
 SELECT pg_temp.ok(private.weekly_extra_coins(:b) = 0, 'one learner''s week is not another''s');
 
--- Stakes between the same two people
-INSERT INTO public.friends (user_id, friend_id, status) VALUES (:a, :b, 'accepted'), (:b, :a, 'accepted');
-SELECT private.apply_coin_event(:b, 900, 'lesson_reward', 'lesson:y', 'y');
-CREATE FUNCTION pg_temp.played(p_host UUID, p_guest UUID, p_bet INT, p_winner UUID, p_age INTERVAL) RETURNS VOID LANGUAGE sql AS $$
-    INSERT INTO public.solo_arena_matches (host_user_id, guest_user_id, bet_amount, mode, game, status, operation_id, created_at, accepted_at,
-        expires_at, finished_at, host_finished_at, guest_finished_at, winner_id, end_reason)
-    VALUES (p_host, p_guest, p_bet, 'friend', 'quiz', 'completed', gen_random_uuid(), now() - p_age, now() - p_age,
-        now(), now() - p_age, now() - p_age, now() - p_age, p_winner, 'finished');
-$$;
-SELECT pg_temp.played(:a, :b, 200, :a, '2 days'), pg_temp.played(:b, :a, 200, :a, '3 days');
-SELECT pg_temp.played(:a, :b, 200, NULL, '1 day'), pg_temp.played(:a, :b, 0, :b, '1 day'), pg_temp.played(:a, :b, 200, :b, '8 days');
-SELECT pg_temp.act_as(:a); SET LOCAL ROLE authenticated;
-CREATE TEMP TABLE third AS SELECT (public.create_arena_match(gen_random_uuid(), :b, 10)->>'id')::UUID AS id;
-SELECT pg_temp.ok((SELECT count(*) FROM third) = 1, 'draws, fun matches and old weeks do not count');
-SELECT public.cancel_arena_match((SELECT id FROM third));
-RESET ROLE;
-SELECT pg_temp.played(:b, :a, 10, :b, '1 hour');
-SELECT pg_temp.act_as(:b); SET LOCAL ROLE authenticated;
-SELECT pg_temp.fails($$SELECT public.create_arena_match(gen_random_uuid(), 'aaaaaaaa-9999-4000-8000-000000000001', 10)$$, 'stake_pair_limit', 'a fourth stake of one pair in a week is refused, whoever invites');
-SELECT pg_temp.ok(public.create_arena_match(gen_random_uuid(), :a, 0)->>'status' = 'waiting', 'they still play for fun');
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.fails($$SELECT private.weekly_extra_coins(auth.uid())$$, 'permission denied%', 'helpers are server only');
 RESET ROLE;
 

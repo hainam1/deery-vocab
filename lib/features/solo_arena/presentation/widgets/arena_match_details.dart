@@ -7,7 +7,7 @@ import '../../../language_profile/domain/entities/language_profile.dart';
 import '../../domain/arena_models.dart';
 import 'arena_games.dart';
 
-/// What will be played: the game, the language and level, the rules, the stake.
+/// What will be played: the game, the language and level, the rules.
 class ArenaMatchDetails extends StatelessWidget {
   const ArenaMatchDetails({super.key, required this.match});
 
@@ -79,25 +79,6 @@ class ArenaMatchDetails extends StatelessWidget {
                 color: AppColors.mutedInk,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-          if (match.bet > 0) ...[
-            const SizedBox(height: 14),
-            Center(
-              child: InkCard(
-                color: AppColors.yellow,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      tr('Người thắng nhận'),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(width: 8),
-                    CoinAmount(amount: match.bet * 2, size: 17),
-                  ],
-                ),
               ),
             ),
           ],

@@ -84,7 +84,7 @@ enum GuidePage {
               color: AppColors.lavender,
               title: tr('Đấu trường'),
               text: tr(
-                  'Thi từ vựng với máy để luyện tập, hoặc thách đấu bạn bè và cược xu.'),
+                  'Thi từ vựng với máy để luyện tập, hoặc đấu vui với bạn bè.'),
             ),
             (
               icon: Icons.volume_up_rounded,

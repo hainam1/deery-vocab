@@ -71,12 +71,6 @@ const enCatalog = <String, String>{
   'Không tìm thấy trận đấu này.': 'This match could not be found.',
   'Trận đấu đã bắt đầu nên không thể hủy.':
       'The match has started, so it can\'t be cancelled.',
-  'Cược xu chỉ dành cho người chơi từ 13 tuổi. Hai bạn vẫn có thể đấu vui.':
-      'Betting coins is only for players aged 13 and over. You can still play for fun.',
-  'Hoàn thành ít nhất một bài học có thưởng để mở cược xu.':
-      'Complete at least one rewarded lesson to unlock coin bets.',
-  'Đã đạt giới hạn 5 ván cược trong 24 giờ.':
-      'You\'ve reached the limit of 5 betting matches in 24 hours.',
   'Bạn đã hết kỹ năng này.': 'You\'re out of this skill.',
   'Mỗi trận chỉ dùng tối đa 2 kỹ năng.':
       'You can use up to 2 skills per match.',
@@ -1642,7 +1636,6 @@ const enCatalog = <String, String>{
   'Đấu tập với Capy máy': 'Practice with Robo Capy',
   '{0} câu hỏi, mỗi câu {1} giây. Trả lời càng nhanh càng nhiều điểm.':
       '{0} questions, {1} seconds each. The faster you answer, the more points you get.',
-  'Người thắng nhận': 'Winner gets',
   'Bắt đầu': 'Start',
   'Câu {0} trên {1}': 'Question {0} of {1}',
   '{0} điểm': '{0} pts',
@@ -1656,14 +1649,10 @@ const enCatalog = <String, String>{
   'Đã dùng': 'Used',
   'Chưa mở được trận đấu': 'Couldn\'t open the match',
   'Về sảnh đấu': 'Back to the arena',
-  'Bạn thắng {0} xu vàng': 'You won {0} gold coins',
-  'Bạn mất {0} xu vàng': 'You lost {0} gold coins',
-  'Xu cược đã được hoàn lại': 'Your bet was returned',
   'Đấu tập lại': 'Practice again',
   'Xem lại từ · đúng {0}/{1}': 'Word review · {0}/{1} correct',
   'Lời thách đấu mới': 'New challenge',
   'Lời thách đấu bị từ chối': 'Challenge declined',
-  'Xu cược đã được hoàn lại.': 'Your bet was returned.',
   'Lời thách đấu đã hủy': 'Challenge cancelled',
   'Trận đấu đã hết hạn': 'The match has expired',
   'Bạn thắng!': 'You won!',
@@ -1682,8 +1671,6 @@ const enCatalog = <String, String>{
   'Đấu trường từ vựng': 'Word Arena',
   'Đang diễn ra': 'In progress',
   'Thách đấu bạn bè': 'Challenge friends',
-  'Kết bạn để thách đấu và cược xu với nhau.':
-      'Make friends to challenge each other and bet coins.',
   'Tìm bạn': 'Find friends',
   'Thách đấu': 'Challenge',
   'Trận đã đấu': 'Past matches',
@@ -1698,11 +1685,7 @@ const enCatalog = <String, String>{
   'Vào đấu': 'Play',
   'Thú cưng của {0}': '{0}\'s pet',
   'Thách đấu {0}': 'Challenge {0}',
-  'Mức cược': 'Bet',
-  'Đấu vui, không cược': 'Just for fun',
   'Số dư của bạn: {0} xu vàng': 'Your balance: {0} gold coins',
-  'Hai bên cùng góp {0} xu, người thắng nhận {1} xu. Hòa thì hoàn lại.':
-      'You each put in {0} coins and the winner gets {1}. A draw returns the bets.',
   'Gửi lời thách đấu': 'Send challenge',
   'Còn {0} giây': '{0} seconds left',
   'Ứng dụng chưa được cấu hình máy chủ hợp lệ.':
@@ -3452,8 +3435,6 @@ const enCatalog = <String, String>{
   'Tuần này bạn đã nhận rất nhiều xu thưởng thêm, nên nhiệm vụ còn {0}% xu tới thứ Hai. Xu từ bài học và quà trong rương vẫn đủ.':
       'You collected a lot of extra coins this week, so quests pay {0}% of their coins until Monday. Lesson coins and chest items stay in full.',
   'Bạn chưa có avatar này.': 'You do not have this avatar yet.',
-  'Hai bạn đã cược 3 trận trong 7 ngày. Vẫn có thể đấu vui không cược.':
-      'You two have staked 3 matches in 7 days. You can still play for fun.',
 
   // Scan limit
   'Bạn đã dùng hết lượt quét hôm nay. Mai quét tiếp nhé!':
@@ -4199,18 +4180,13 @@ const enCatalog = <String, String>{
   'Câu tiếp theo sắp tới…': 'Next question coming up…',
   'Đấu lại': 'Play again',
   'Trận đấu bị hủy': 'Match cancelled',
-  'Chưa đủ hai người trong phòng nên không ai thắng, xu cược đã được hoàn lại.':
-      'You were not both in the room, so nobody wins. Bet coins were returned.',
   'Trận này không tính kết quả.': 'This match has no result.',
   'Trận đấu đã đóng': 'Match closed',
-  'Đấu trường vừa đổi luật nên trận cũ được đóng lại. Xu cược đã được hoàn lại.':
-      'The arena rules changed, so old matches were closed. Bet coins were returned.',
   '{0} chưa nhận lời': '{0} did not accept',
   'Lời mời đã hết hạn. Rủ bạn ấy vào ứng dụng rồi mời lại nhé.':
       'The invitation has ended. Ask them to open the app, then invite them again.',
   '{0} đã rời trận.': '{0} left the match.',
   'Bạn đã rời trận giữa chừng.': 'You left the match early.',
-  'Mỗi người cược': 'Each player bets',
   'Bạn ấy đang chờ trong phòng · {0}': 'They are waiting in the room · {0}',
   'Hai bạn thấy cùng một câu và trả lời cùng lúc.':
       'You both see the same question and answer at the same time.',
@@ -4377,8 +4353,6 @@ const enCatalog = <String, String>{
       'Every stop is a day. Tap a day to learn or look back at its lesson.',
   'Ôn bằng Flashcard, săn từ mỗi ngày, thách đấu bằng link, nuôi chung thú cưng và nhiều trò khác.':
       'Review with flashcards, hunt words every day, send a challenge link, raise a pet together and more.',
-  'Thi từ vựng với máy để luyện tập, hoặc thách đấu bạn bè và cược xu.':
-      'Practise against the computer, or challenge friends and bet coins.',
   'Âm thanh khung cảnh': 'Scenery sound',
   'Chạm vào cái loa ở góc khung cảnh hoặc bản đồ để bật, chạm lần nữa để tắt.':
       'Tap the speaker in the corner of the scene or map to turn it on, and again to turn it off.',
@@ -4435,4 +4409,12 @@ const enCatalog = <String, String>{
       'Write to the publisher about a problem or an idea.',
   'Hướng dẫn': 'Guide',
   'Tiếp theo: {0}': 'Next: {0}',
+  'Chưa đủ hai người trong phòng nên không ai thắng.':
+      'Both players were not in the room, so nobody wins.',
+  'Đấu trường vừa đổi luật nên trận cũ được đóng lại. Xu đã đặt được trả lại.':
+      'The arena rules have changed, so this match was closed. Coins put down were returned.',
+  'Kết bạn để đấu vui với nhau.':
+      'Add friends to play against each other for fun.',
+  'Thi từ vựng với máy để luyện tập, hoặc đấu vui với bạn bè.':
+      'Practise words against the computer, or play against friends for fun.',
 };

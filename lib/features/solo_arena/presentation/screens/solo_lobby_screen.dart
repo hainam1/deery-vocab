@@ -233,7 +233,7 @@ class _SoloLobbyScreenState extends ConsumerState<SoloLobbyScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            tr('Kết bạn để thách đấu và cược xu với nhau.'),
+                            tr('Kết bạn để đấu vui với nhau.'),
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -471,8 +471,6 @@ class _MatchTile extends StatelessWidget {
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                            if (match.bet > 0)
-                              CoinAmount(amount: match.bet, size: 13),
                           ],
                         ),
                       ],

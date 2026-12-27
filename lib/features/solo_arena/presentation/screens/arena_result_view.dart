@@ -192,27 +192,6 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
                   ],
                 ),
               ),
-            if (match.bet > 0 && match.outcome != null) ...[
-              const SizedBox(height: 12),
-              InkCard(
-                color: match.coinResult > 0
-                    ? AppColors.yellow
-                    : AppColors.softWhite,
-                child: Text(
-                  match.coinResult > 0
-                      ? tr('Bạn thắng {0} xu vàng', [match.coinResult])
-                      : match.coinResult < 0
-                          ? tr('Bạn mất {0} xu vàng', [-match.coinResult])
-                          : tr('Xu cược đã được hoàn lại'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-            ],
             const SizedBox(height: 18),
             if (match.isPractice) ...[
               StickerButton(
@@ -289,11 +268,11 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
     return switch (match.endReason) {
       'declined' => (
           tr('Lời thách đấu bị từ chối'),
-          tr('Xu cược đã được hoàn lại.')
+          tr('Trận này không tính kết quả.')
         ),
       'withdrawn' => (
           tr('Lời thách đấu đã hủy'),
-          tr('Xu cược đã được hoàn lại.')
+          tr('Trận này không tính kết quả.')
         ),
       'replaced' => (
           tr('Trận đấu đã dừng'),
@@ -301,19 +280,19 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
         ),
       'no_show' => (
           tr('Trận đấu bị hủy'),
-          tr('Chưa đủ hai người trong phòng nên không ai thắng, xu cược đã được hoàn lại.')
+          tr('Chưa đủ hai người trong phòng nên không ai thắng.')
         ),
       'left' => (tr('Bạn đã rời trận'), tr('Trận này không tính kết quả.')),
       'closed' => (
           tr('Trận đấu đã đóng'),
-          tr('Đấu trường vừa đổi luật nên trận cũ được đóng lại. Xu cược đã được hoàn lại.')
+          tr('Đấu trường vừa đổi luật nên trận cũ được đóng lại. Xu đã đặt được trả lại.')
         ),
       'expired' when match.isHost && !match.isPractice && match.answered == 0 =>
         (
           tr('{0} chưa nhận lời', [name]),
           tr('Lời mời đã hết hạn. Rủ bạn ấy vào ứng dụng rồi mời lại nhé.')
         ),
-      _ => (tr('Trận đấu đã hết hạn'), tr('Xu cược đã được hoàn lại.')),
+      _ => (tr('Trận đấu đã hết hạn'), tr('Trận này không tính kết quả.')),
     };
   }
   if (match.endReason == 'forfeit') {

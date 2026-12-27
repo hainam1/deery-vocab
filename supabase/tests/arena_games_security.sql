@@ -168,7 +168,7 @@ SELECT public.respond_arena_match((SELECT id FROM d), true);
 SELECT pg_temp.ok((SELECT count(*) = 20 AND bool_and(turn->>'game' = 'pairs' AND (verdict->>'is_correct')::BOOLEAN = (who = 'guest')) FROM pg_temp.both((SELECT id FROM d), 'wwwwwwwwww', 'rrrrrrrrrr')), 'both friends play the same game');
 SELECT pg_temp.act_as(:a);
 SELECT pg_temp.ok((SELECT r->>'status' = 'completed' AND r->>'outcome' = 'loss' AND r->'opponent_score' <> 'null'::JSONB FROM (SELECT public.get_arena_match((SELECT id FROM d)) r) x), 'a friend match of pairs settles');
-SELECT pg_temp.ok((SELECT sum(amount) FROM public.coin_ledger WHERE user_id IN (:a,:b) AND source_key LIKE 'arena:' || (SELECT id FROM d) || '%') = 0, 'the stakes add up to zero');
+SELECT pg_temp.ok((SELECT count(*) FROM public.coin_ledger WHERE user_id IN (:a,:b) AND source_key LIKE 'arena:' || (SELECT id FROM d) || '%') = 0, 'a friend match moves no coins');
 
 -- Privileges.
 SELECT pg_temp.ok((SELECT count(*) = 6 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace

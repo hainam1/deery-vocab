@@ -57,7 +57,7 @@ Luật xu và bảng giá: [coin_rules_plan.md](coin_rules_plan.md).
 
 | RPC | Tham số |
 |---|---|
-| `create_arena_match` | `p_operation_id, p_guest_id` (null = đấu tập), `p_bet` (0–200, bước 10), `p_game` (mặc định `quiz`), `p_language` (`vi`, `en`, `zh`, `ja`, `ko`, `fr`, `de`, `es`, `it`, `pt`, `ru`) và `p_level` (`easy`, `medium`, `hard`, `extreme`, `mix`); bỏ trống hai tham số cuối thì lấy theo hồ sơ người chơi. `chain`, `scramble`, `missing` không có cho `zh`, `ja`, `ko`, `vi`: lỗi `game_not_in_language` |
+| `create_arena_match` | `p_operation_id, p_guest_id` (null = đấu tập), `p_bet` (đã bỏ: từ migration `20261230100000` máy chủ bỏ qua, luôn là 0; client mới không gửi), `p_game` (mặc định `quiz`), `p_language` (`vi`, `en`, `zh`, `ja`, `ko`, `fr`, `de`, `es`, `it`, `pt`, `ru`) và `p_level` (`easy`, `medium`, `hard`, `extreme`, `mix`); bỏ trống hai tham số cuối thì lấy theo hồ sơ người chơi. `chain`, `scramble`, `missing` không có cho `zh`, `ja`, `ko`, `vi`: lỗi `game_not_in_language` |
 | `respond_arena_match` | `p_match_id, p_accept` |
 | `leave_arena_match` | `p_match_id`: hủy hoặc từ chối lời mời, hoặc rời trận; trận đóng ngay |
 | `get_arena_live` | `p_match_id`, chỉ cho trận với bạn bè → `{match, phase, position, starts_in_ms, expires_in_ms, turn, opponent}` |
@@ -78,6 +78,7 @@ Luật xu và bảng giá: [coin_rules_plan.md](coin_rules_plan.md).
   - `list_chat_pins` (`p_conversation_id`) → `{can_pin, pins}`, tối đa 50 tin mới ghim nhất, kèm nội dung tin. Gọi lại mỗi 30 giây khi đang mở chat.
   - `set_chat_message_pin` (`p_conversation_id, p_message_id, p_pinned`). Lớp: chỉ giáo viên; nhóm bạn: mọi thành viên; chat riêng: cả hai người. Sai quyền: lỗi `pin_denied`.
   - Thông báo mới của lớp được ghim sẵn. Bài tập còn hạn luôn nằm trên thanh ghim, không cần gọi hàm nào.
+- Đấu trường không còn cược và không thưởng khi thắng, hòa, thua (migration `20261230100000`, **chưa lên Production**). `bet` vẫn có trong JSON trận (luôn 0 với trận mới) cho app cũ.
 - Phần đấu cùng lúc cần migration `20261228100000` (đã lên Production ngày 26/12/2026).
 - `phase`: `waiting`, `lobby`, `countdown`, `question`, `answered`, `reveal`, `over`. `turn` chỉ có ở `question`; `starts_in_ms` ở `countdown` và `reveal`; `expires_in_ms` ở `waiting`. `opponent`: `{score, answered, last_correct, here}`.
 - Gọi `get_arena_live` mỗi 2 giây khi đang trong trận, thêm khi có tín hiệu Realtime và khi hết `starts_in_ms`. Lần gọi này cũng báo người chơi còn ở đó: im 30 giây là rời trận.

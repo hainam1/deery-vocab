@@ -84,23 +84,20 @@ class ArenaLobbyController extends AutoDisposeAsyncNotifier<List<ArenaMatch>> {
 
   Future<ArenaMatch> challenge({
     String? friendId,
-    int bet = 0,
     ArenaGame game = ArenaGame.quiz,
     ArenaSetup setup = const ArenaSetup(),
   }) async {
-    final key =
-        '$friendId:$bet:${game.name}:${setup.language}:${setup.level.name}';
+    final key = '$friendId:${game.name}:${setup.language}:${setup.level.name}';
     final operationId = _pendingOperations.putIfAbsent(key, createRandomUuidV4);
     try {
       final match = await ref.read(arenaGatewayProvider).create(
             operationId: operationId,
             friendId: friendId,
-            bet: bet,
             game: game,
             setup: setup,
           );
       _pendingOperations.remove(key);
-      _afterChange(coins: bet > 0);
+      _afterChange();
       return match;
     } catch (error) {
       if (isServerRejection(error)) {
@@ -115,19 +112,18 @@ class ArenaLobbyController extends AutoDisposeAsyncNotifier<List<ArenaMatch>> {
   Future<ArenaMatch> respond(ArenaMatch match, {required bool accept}) async {
     final next =
         await ref.read(arenaGatewayProvider).respond(match.id, accept: accept);
-    _afterChange(coins: match.bet > 0);
+    _afterChange();
     return next;
   }
 
   Future<void> leave(ArenaMatch match) async {
     await ref.read(arenaGatewayProvider).leave(match.id);
-    _afterChange(coins: match.bet > 0);
+    _afterChange();
   }
 
-  void _afterChange({required bool coins}) {
+  void _afterChange() {
     if (_disposed) return;
     unawaited(refresh());
-    if (coins) unawaited(ref.read(shopProvider.notifier).refresh());
   }
 }
 

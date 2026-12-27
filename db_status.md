@@ -1,5 +1,14 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-27 arena for fun, no stakes and no match rewards: **VERIFIED ON A LOCAL DATABASE; NOT ON PRODUCTION; WEB NOT PUBLISHED**.
+>
+> One new migration, `20261230100000_remove_arena_stakes.sql`, after `20261229120000`. It refunds and closes every match with a stake that is still open. Apply it before publishing the web version that uses it.
+>
+> - No new table or column. `p_bet` of `create_arena_match` is ignored; `private.assert_can_stake` and `limit_pair_stakes` are removed. `bet_amount` and old ledger rows stay as history.
+> - A first draft with cups and match rewards was dropped before it left this machine.
+> - Local checks: arena_live 52, economy_arena 74, arena_games 41, arena_truefalse 39, arena_languages 72, journey_balance 40, monthly_recap 11; refunds 3/3 and wallets back; concurrency 8/8 on a throwaway database; Flutter 1590 passed, 1 skipped; analyzer no errors or warnings.
+> - `quests_shop_security.sql` still fails at "study days and full weekends are counted", as it did before this change.
+
 > Dated change log — 2026-12-27 pins and class notices in the chat, photos of friends: **APPLIED ON PRODUCTION 2026-12-27; WEB PUBLISHED; PHONE APPS NOT YET**.
 >
 > Two new migrations, `20261229110000` and `20261229120000`, after `20261229100000`. They must be applied before the web version that uses them; older web versions keep working. Details are in the 2026-12-27 change-log entry with the same name.

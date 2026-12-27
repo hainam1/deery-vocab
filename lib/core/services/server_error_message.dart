@@ -19,11 +19,6 @@ const _messages = {
   'emote_closed': 'Trận đấu đã kết thúc lâu rồi.',
   'match_not_found': 'Không tìm thấy trận đấu này.',
   'match_already_started': 'Trận đấu đã bắt đầu nên không thể hủy.',
-  'stake_age_restricted':
-      'Cược xu chỉ dành cho người chơi từ 13 tuổi. Hai bạn vẫn có thể đấu vui.',
-  'stake_requires_lesson':
-      'Hoàn thành ít nhất một bài học có thưởng để mở cược xu.',
-  'stake_daily_limit': 'Đã đạt giới hạn 5 ván cược trong 24 giờ.',
   'skill_not_owned': 'Bạn đã hết kỹ năng này.',
   'skill_limit': 'Mỗi trận chỉ dùng tối đa 2 kỹ năng.',
   'skill_unavailable': 'Kỹ năng này không dùng được ở trò này.',
@@ -59,8 +54,6 @@ const _messages = {
   'duo_nudged_today': 'Hôm nay bạn đã gọi bạn ấy rồi.',
   'reward_not_ready': 'Phần quà này chưa sẵn sàng.',
   'avatar_locked': 'Bạn chưa có avatar này.',
-  'stake_pair_limit':
-      'Hai bạn đã cược 3 trận trong 7 ngày. Vẫn có thể đấu vui không cược.',
   'quest_not_ready': 'Nhiệm vụ này chưa hoàn thành.',
   'quest_locked': 'Hãy hoàn thành chương trước để mở nhiệm vụ này.',
   'quest_expired': 'Nhiệm vụ này đã hết hạn. Danh sách mới đã sẵn sàng.',

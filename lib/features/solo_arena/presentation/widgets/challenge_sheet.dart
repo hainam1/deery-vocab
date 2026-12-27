@@ -5,9 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/server_error_message.dart';
 import '../../../../shared/widgets/app_user_avatar.dart';
-import '../../../../shared/widgets/ink_card.dart';
 import '../../../../shared/widgets/sticker_button.dart';
-import '../../../pet_shop/presentation/providers/shop_provider.dart';
 import '../../domain/arena_models.dart';
 import '../providers/arena_provider.dart';
 import 'arena_games.dart';
@@ -40,7 +38,6 @@ class _ChallengeSheet extends ConsumerStatefulWidget {
 
 class _ChallengeSheetState extends ConsumerState<_ChallengeSheet> {
   late ArenaGame _game = widget.game;
-  int _bet = 0;
   bool _busy = false;
   String? _error;
 
@@ -56,7 +53,6 @@ class _ChallengeSheetState extends ConsumerState<_ChallengeSheet> {
     try {
       final match = await ref.read(arenaMatchesProvider.notifier).challenge(
           friendId: widget.friend.id,
-          bet: _bet,
           game: _game,
           setup: ref.read(arenaSetupProvider));
       if (mounted) Navigator.pop(context, match);
@@ -83,9 +79,6 @@ class _ChallengeSheetState extends ConsumerState<_ChallengeSheet> {
     final setup = ref.watch(arenaSetupProvider);
     // Keep the controller alive while the sheet is open.
     ref.watch(arenaMatchesProvider);
-    final balance = ref.watch(shopProvider).valueOrNull?.balance ?? 0;
-    final max = (balance.clamp(0, arenaMaxBet) ~/ arenaBetStep) * arenaBetStep;
-    final bet = _bet.clamp(0, max);
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -131,60 +124,6 @@ class _ChallengeSheetState extends ConsumerState<_ChallengeSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            InkCard(
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          tr('Mức cược'),
-                          style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      if (bet == 0)
-                        Flexible(
-                          child: Text(
-                            tr('Đấu vui, không cược'),
-                            textAlign: TextAlign.end,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        )
-                      else
-                        CoinAmount(amount: bet, size: 18),
-                    ],
-                  ),
-                  Slider(
-                    key: const Key('arena-bet-slider'),
-                    value: bet.toDouble(),
-                    max: max == 0 ? 1 : max.toDouble(),
-                    divisions: max == 0 ? 1 : max ~/ arenaBetStep,
-                    label: '$bet',
-                    activeColor: AppColors.duoOrange,
-                    onChanged: max == 0 || _busy
-                        ? null
-                        : (value) => setState(() => _bet = value.round()),
-                  ),
-                  Text(
-                    bet == 0
-                        ? tr('Số dư của bạn: {0} xu vàng', [balance])
-                        : tr(
-                            'Hai bên cùng góp {0} xu, người thắng nhận {1} xu. Hòa thì hoàn lại.',
-                            [bet, bet * 2]),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.mutedInk,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
             if (_error != null) ...[
               const SizedBox(height: 12),
               Semantics(

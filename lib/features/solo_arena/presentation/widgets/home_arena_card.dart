@@ -236,7 +236,7 @@ class _FriendPicker extends ConsumerWidget {
             const SizedBox(height: 14),
             if (friends.isEmpty) ...[
               Text(
-                tr('Kết bạn để thách đấu và cược xu với nhau.'),
+                tr('Kết bạn để đấu vui với nhau.'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 14),

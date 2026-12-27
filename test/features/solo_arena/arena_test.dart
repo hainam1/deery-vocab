@@ -30,7 +30,6 @@ Map<String, dynamic> _matchJson({
   String status = 'in_progress',
   String? endReason,
   bool host = true,
-  int bet = 0,
   int answered = 0,
   int score = 0,
   bool finished = false,
@@ -46,7 +45,6 @@ Map<String, dynamic> _matchJson({
       'status': status,
       'end_reason': endReason,
       'is_host': host,
-      'bet': bet,
       'question_count': 2,
       'created_at': '2026-12-23T08:00:00Z',
       'expires_at': '2099-12-24T08:00:00Z',
@@ -91,7 +89,7 @@ class _FakeArena implements ArenaGateway {
   final removed = <int>[];
   final used = <String>[];
   final answers = <(int, int?)>[];
-  final created = <(String, String?, int)>[];
+  final created = <(String, String?)>[];
   final games = <ArenaGame>[];
   final setups = <ArenaSetup>[];
   final texts = <String?>[];
@@ -166,18 +164,16 @@ class _FakeArena implements ArenaGateway {
   Future<ArenaMatch> create({
     required String operationId,
     String? friendId,
-    int bet = 0,
     ArenaGame game = ArenaGame.quiz,
     ArenaSetup setup = const ArenaSetup(),
   }) async {
     games.add(game);
     setups.add(setup);
-    created.add((operationId, friendId, bet));
+    created.add((operationId, friendId));
     _maybeFail();
     final match = ArenaMatch.fromJson(_matchJson(
       mode: friendId == null ? 'practice' : 'friend',
       status: friendId == null ? 'in_progress' : 'waiting',
-      bet: bet,
       opponent: friendId == null ? null : {'id': friendId, 'name': 'Lan'},
     ));
     if (friendId != null) fixedMatch = match;
@@ -383,7 +379,6 @@ void main() {
       ));
       expect(match.opponentScore, isNull);
       expect(match.outcome, isNull);
-      expect(match.coinResult, 0);
     });
 
     test('đối thủ đã xóa tài khoản vẫn hiển thị được', () {
@@ -391,16 +386,6 @@ void main() {
       expect(match.opponentId, isNull);
       expect(match.opponentName, 'Người chơi');
       expect(match.opponentLoadout, defaultLoadout);
-    });
-
-    test('xu thắng thua lấy theo kết quả', () {
-      int coins(String outcome) => ArenaMatch.fromJson(_matchJson(
-            mode: 'friend',
-            status: 'completed',
-            bet: 50,
-            outcome: outcome,
-          )).coinResult;
-      expect([coins('win'), coins('loss'), coins('draw')], [50, -50, 0]);
     });
 
     test('từ chối câu hỏi không đủ bốn đáp án và trạng thái lạ', () {
@@ -636,17 +621,14 @@ void main() {
       expect(find.text('word2'), findsOneWidget);
     });
 
-    testWidgets('gửi thách đấu có cược, lỗi mạng gửi lại cùng mã giao dịch',
+    testWidgets('gửi thách đấu, lỗi mạng gửi lại cùng mã giao dịch',
         (tester) async {
       await pump(tester, friends: const [ArenaFriend(id: 'lan', name: 'Lan')]);
       final challenge = find.byKey(const Key('arena-challenge-lan'));
       await tester.ensureVisible(challenge);
       await tester.tap(challenge);
       await settle(tester);
-      final slider = find.byKey(const Key('arena-bet-slider'));
-      expect(tester.widget<Slider>(slider).max, arenaMaxBet);
-      await tester.drag(slider, const Offset(1000, 0));
-      await tester.pump();
+      expect(find.byType(Slider), findsNothing);
       gateway.nextError = TimeoutException('offline');
       await tester.tap(find.byKey(const Key('arena-send-challenge')));
       await settle(tester);
@@ -658,25 +640,11 @@ void main() {
       expect(gateway.created[0].$2, 'lan');
       expect(gateway.setups[0].language, gateway.setups[1].language);
       expect(gateway.setups[0].level, gateway.setups[1].level);
-      expect(gateway.created[0].$3, arenaMaxBet);
       expect(find.byKey(const Key('arena-send-challenge')), findsNothing);
       // The one who invites waits in the room.
       expect(find.byKey(const Key('arena-room-cancel')), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
-    });
-
-    testWidgets('mức cược không vượt quá số dư', (tester) async {
-      shop.balance = 47;
-      await pump(tester, friends: const [ArenaFriend(id: 'lan', name: 'Lan')]);
-      final challenge = find.byKey(const Key('arena-challenge-lan'));
-      await tester.ensureVisible(challenge);
-      await tester.tap(challenge);
-      await settle(tester);
-      expect(
-        tester.widget<Slider>(find.byKey(const Key('arena-bet-slider'))).max,
-        40,
-      );
     });
 
     testWidgets('từ chối lời mời ngay ở sảnh', (tester) async {
@@ -685,7 +653,6 @@ void main() {
           mode: 'friend',
           status: 'waiting',
           host: false,
-          bet: 30,
           opponent: {'id': 'lan', 'name': 'Lan'},
         )),
       ];

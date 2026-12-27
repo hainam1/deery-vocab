@@ -170,30 +170,28 @@ SELECT pg_temp.act_as(:c);
 SELECT pg_temp.fails($$SELECT public.get_arena_match((SELECT id FROM duel))$$, 'match_not_found', 'outsiders cannot open a match');
 SELECT pg_temp.act_as(:b);
 SELECT pg_temp.ok(public.respond_arena_match((SELECT id FROM duel), true)->>'status' = 'in_progress'
-    AND public.respond_arena_match((SELECT id FROM duel), true)->>'status' = 'in_progress', 'accepting twice stakes once');
-SELECT pg_temp.ok((SELECT count(*) FROM public.coin_ledger WHERE source_key = 'arena:' || (SELECT id FROM duel) || ':stake') = 2, 'both players paid one stake');
+    AND public.respond_arena_match((SELECT id FROM duel), true)->>'status' = 'in_progress', 'accepting twice is fine');
+SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.coin_ledger WHERE source_key = 'arena:' || (SELECT id FROM duel) || ':stake'), 'nothing is taken from either player, whatever an old app sends');
 SELECT pg_temp.fails($$SELECT public.create_arena_match(gen_random_uuid(),'aaaaaaaa-1111-4000-8000-000000000001',0)$$, 'match_already_open', 'one running match at a time');
 SELECT count(*) FROM pg_temp.both((SELECT id FROM duel), 'rrrrrrrrww', 'rrrwwwwwww');
 SELECT pg_temp.ok((SELECT status = 'completed' AND winner_id = :a AND host_score > guest_score FROM public.solo_arena_matches WHERE id = (SELECT id FROM duel)), 'higher score wins');
-SELECT pg_temp.ok((SELECT sum(amount) FROM public.coin_ledger WHERE user_id = :a AND kind LIKE 'arena%') = 50
-    AND (SELECT sum(amount) FROM public.coin_ledger WHERE user_id = :b AND kind LIKE 'arena%') = -50, 'winner gains exactly what the loser staked');
+SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.coin_ledger WHERE user_id IN (:a,:b) AND kind LIKE 'arena%'), 'winning and losing move no coins');
 DO $$ BEGIN PERFORM private.resolve_arena_match((SELECT id FROM duel)); PERFORM private.close_arena_match((SELECT id FROM duel),'completed','finished',(SELECT winner_id FROM public.solo_arena_matches WHERE id=(SELECT id FROM duel))); END $$;
 SELECT pg_temp.ok((SELECT sum(total_coins) FROM public.users WHERE id IN (:a,:b,:c)) = (SELECT total FROM money), 'settling again pays nothing extra');
 SELECT pg_temp.act_as(:a);
-SELECT pg_temp.ok((SELECT period_yuzu FROM public.list_period_yuzu_leaderboard('day') WHERE user_id = :a) = 50
-    AND (SELECT period_yuzu FROM public.list_period_yuzu_leaderboard('day') WHERE user_id = :b) = 0, 'period ranking includes arena results without going negative');
+SELECT pg_temp.ok((SELECT period_yuzu FROM public.list_period_yuzu_leaderboard('day') WHERE user_id = :a) = 0
+    AND (SELECT period_yuzu FROM public.list_period_yuzu_leaderboard('day') WHERE user_id = :b) = 0, 'a friend match does not change the ranking');
 
 -- Draw, decline, withdrawal, expiry, forfeit
 CREATE TEMP TABLE m2 AS SELECT (public.create_arena_match(gen_random_uuid(),:b,20)->>'id')::UUID AS id;
 SELECT pg_temp.act_as(:b); SELECT public.respond_arena_match((SELECT id FROM m2), true);
 SELECT count(*) FROM pg_temp.both((SELECT id FROM m2), 'wwwwwwwwww', '----------');
 SELECT pg_temp.ok((SELECT status = 'completed' AND winner_id IS NULL FROM public.solo_arena_matches WHERE id = (SELECT id FROM m2))
-    AND (SELECT sum(total_coins) FROM public.users WHERE id IN (:a,:b,:c)) = (SELECT total FROM money)
-    AND (SELECT count(*) FROM public.coin_ledger WHERE source_key = 'arena:' || (SELECT id FROM m2) || ':refund') = 2, 'a draw refunds both');
+    AND (SELECT sum(total_coins) FROM public.users WHERE id IN (:a,:b,:c)) = (SELECT total FROM money), 'a draw moves no coins');
 SELECT pg_temp.act_as(:a);
 CREATE TEMP TABLE m3 AS SELECT (public.create_arena_match(gen_random_uuid(),:b,30)->>'id')::UUID AS id;
 SELECT pg_temp.act_as(:b); SELECT public.respond_arena_match((SELECT id FROM m3), false);
-SELECT pg_temp.ok((SELECT count(*) FROM public.coin_ledger WHERE source_key = 'arena:' || (SELECT id FROM m3) || ':refund') = 1, 'declining refunds only the host');
+SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.coin_ledger WHERE source_key LIKE 'arena:' || (SELECT id FROM m3) || ':%'), 'declining moves no coins');
 SELECT pg_temp.act_as(:a);
 CREATE TEMP TABLE m4 AS SELECT (public.create_arena_match(gen_random_uuid(),:b,30)->>'id')::UUID AS id;
 SELECT pg_temp.act_as(:b);
@@ -201,7 +199,7 @@ SELECT pg_temp.fails($$SELECT public.cancel_arena_match((SELECT id FROM m4))$$, 
 UPDATE public.solo_arena_matches SET expires_at = now() - INTERVAL '1 minute' WHERE id = (SELECT id FROM m4);
 SELECT public.list_arena_matches(), public.list_arena_matches();
 SELECT pg_temp.ok((SELECT end_reason = 'expired' FROM public.solo_arena_matches WHERE id = (SELECT id FROM m4))
-    AND (SELECT sum(total_coins) FROM public.users WHERE id IN (:a,:b,:c)) = (SELECT total FROM money), 'an expired invite refunds once');
+    AND (SELECT sum(total_coins) FROM public.users WHERE id IN (:a,:b,:c)) = (SELECT total FROM money), 'an expired invite moves no coins');
 SELECT pg_temp.act_as(:a);
 CREATE TEMP TABLE m5 AS SELECT (public.create_arena_match(gen_random_uuid(),:b,40)->>'id')::UUID AS id;
 SELECT pg_temp.act_as(:b); SELECT public.respond_arena_match((SELECT id FROM m5), true);
@@ -212,12 +210,8 @@ SELECT public.list_arena_matches();
 SELECT pg_temp.ok((SELECT end_reason = 'left' AND winner_id = :b FROM public.solo_arena_matches WHERE id = (SELECT id FROM m5)), 'a match that runs out of time is decided by the points');
 SELECT pg_temp.act_as(:a);
 CREATE TEMP TABLE m6 AS SELECT (public.create_arena_match(gen_random_uuid(),:b,10)->>'id')::UUID AS id;
-SELECT pg_temp.ok(public.cancel_arena_match((SELECT id FROM m6))->>'end_reason' = 'withdrawn' AND public.cancel_arena_match((SELECT id FROM m6))->>'end_reason' = 'withdrawn', 'withdrawing twice refunds once');
-SELECT private.assert_can_stake(:a);
-SELECT private.apply_coin_event(:a, -10, 'arena_stake', 'arena:cap' || n || ':stake', 'cap') FROM generate_series(1,3) n;
-SELECT pg_temp.fails($$SELECT public.create_arena_match(gen_random_uuid(),'bbbbbbbb-1111-4000-8000-000000000002',10)$$, 'stake_daily_limit', 'five unrefunded stakes per day');
+SELECT pg_temp.ok(public.cancel_arena_match((SELECT id FROM m6))->>'end_reason' = 'withdrawn' AND public.cancel_arena_match((SELECT id FROM m6))->>'end_reason' = 'withdrawn', 'withdrawing twice is fine');
 SELECT pg_temp.act_as(:c);
-SELECT pg_temp.fails($$SELECT public.create_arena_match(gen_random_uuid(),'aaaaaaaa-1111-4000-8000-000000000001',10)$$, 'stake_age_restricted', 'children cannot stake coins');
 SELECT pg_temp.ok(public.create_arena_match(gen_random_uuid(),:a,0)->>'status' = 'waiting', 'children can still play for fun');
 
 -- Streak milestones

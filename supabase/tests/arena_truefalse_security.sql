@@ -160,14 +160,14 @@ SELECT pg_temp.ok((SELECT NOT (j ? 'meaning') AND j->>'points' = '0' FROM quiz C
 CREATE TEMP TABLE bots AS SELECT score FROM made JOIN private.arena_bot_scores ON match_id = (j->>'id')::UUID;
 SELECT pg_temp.ok((SELECT count(*) = 166 AND min(score) >= 0 AND max(score) <= 1400 AND avg(score) BETWEEN 400 AND 700 FROM bots), 'the practice opponent scores like a player who knows a bit less than half');
 
--- Two friends, with a stake, one of them guessing.
+-- Two friends, one of them guessing.
 CREATE TEMP TABLE duel AS SELECT (public.create_arena_match(gen_random_uuid(), :b, 20, 'truefalse', 'zh', 'mix')->>'id')::UUID AS id;
 SELECT pg_temp.act_as(:b);
 SELECT pg_temp.ok((SELECT x->>'game' = 'truefalse' FROM jsonb_array_elements(public.list_arena_matches()) x WHERE x->>'id' = (SELECT id::TEXT FROM duel)), 'the friend sees which game it is');
 SELECT public.respond_arena_match(id, true) FROM duel;
 SELECT pg_temp.ok((SELECT count(*) = 20 AND bool_and(length(verdict->>'meaning') > 0) FROM duel, pg_temp.both(id, 'rrrrrr----', 'wrwrwrwrww')), 'both learn the real meaning after each answer');
 SELECT pg_temp.ok((SELECT status = 'completed' AND winner_id = :a FROM public.solo_arena_matches JOIN duel USING (id))
-    AND (SELECT sum(amount) = 0 FROM public.coin_ledger, duel WHERE source_key LIKE 'arena:' || duel.id || ':%'), 'six known words beat ten guesses, and the coins add up');
+    AND (SELECT count(*) = 0 FROM public.coin_ledger, duel WHERE source_key LIKE 'arena:' || duel.id || ':%'), 'six known words beat ten guesses, and no coins move');
 
 -- Constraints and privileges.
 SELECT pg_temp.fails('UPDATE private.arena_questions SET correct_index = 2 WHERE solution IS NOT NULL', '%arena_questions_answer_check%', 'the key is one of two');
