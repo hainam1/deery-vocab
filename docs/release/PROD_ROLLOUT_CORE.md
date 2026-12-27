@@ -1,5 +1,13 @@
 ﻿# Core production rollout · Phase P2 rehearsal record
 
+## 2026-12-27 guide for new users, five guide pages · done
+
+Carried out on 2026-12-27 with approval. Web only, no migration:
+
+1. The web version (`662a89e6`, build number `20261227145519`, commit `a9f935b`). The live files match the build. The version before it is kept in `build/web_live_until_20261227_guide`.
+
+**Not done on Production:** the first steps with a new account and a real scan. The phone apps are not published.
+
 ## 2026-12-27 pins and class notices in the chat, photos of friends · done
 
 Carried out on 2026-12-27 with approval, in this order:
