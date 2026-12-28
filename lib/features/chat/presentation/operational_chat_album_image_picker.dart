@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/gemini_vision_service.dart' as scan_model;
+import '../../../core/utils/object_area.dart';
 import '../../ai_scan/presentation/widgets/scan_paper_background.dart';
 import '../../ai_scan/presentation/widgets/vocab_canvas_overlay.dart';
+import '../../library/application/object_area.dart';
 import '../../library/domain/entities/album_models.dart';
 import '../../library/domain/entities/library_enums.dart';
 import '../../library/domain/entities/photo_note.dart';
@@ -443,8 +445,10 @@ List<OperationalChatImageLabel> _imageLabels(PhotoNoteSnapshot snapshot) {
     final active = annotations[detection.id]
         ?.where((annotation) => annotation.deletedAt == null)
         .lastOrNull;
-    final box = active?.correctedBoundingBox ?? detection.boundingBox;
-    if (box == null) continue;
+    final area = snapshot.objectArea(detection);
+    if (area == null) continue;
+    // A shared photo carries the middle of each object, also for older apps.
+    final box = normalizedBoxFromRect(objectCore(area.box.rect));
     labels.add(
       OperationalChatImageLabel(
         number: labels.length + 1,

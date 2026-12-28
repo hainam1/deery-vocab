@@ -238,7 +238,13 @@ class _ArenaResultViewState extends ConsumerState<ArenaResultView> {
               ),
               const SizedBox(height: 8),
               for (final row in match.review)
-                _ReviewRow(row: row, game: match.game),
+                _ReviewRow(
+                  row: row,
+                  game: match.game,
+                  plurals: showsPlural(match.setup.language)
+                      ? row.plurals
+                      : const [],
+                ),
             ],
           ],
         ),
@@ -405,9 +411,14 @@ class _ScoreColumn extends StatelessWidget {
 }
 
 class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({required this.row, required this.game});
+  const _ReviewRow({
+    required this.row,
+    required this.game,
+    required this.plurals,
+  });
   final ArenaReview row;
   final ArenaGame game;
+  final List<ArenaPlural> plurals;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -443,7 +454,7 @@ class _ReviewRow extends StatelessWidget {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    for (final noun in row.plurals)
+                    for (final noun in plurals)
                       Text(
                         '${noun.word} · ${pluralLabel(noun.plural)}',
                         style: const TextStyle(

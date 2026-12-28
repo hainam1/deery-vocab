@@ -47,4 +47,13 @@ abstract interface class LearningRepository {
   });
 
   Future<void> saveSrsProgress(SrsProgress progress);
+
+  /// Replaces the progress of all [vocabKeys] at once with what [revise] makes
+  /// of it. It stays on this device: the server has no table for it yet, so
+  /// unlike [saveSrsProgress] nothing is put in the sync queue.
+  Future<void> reviseSrsProgress({
+    required String userId,
+    required Iterable<String> vocabKeys,
+    required SrsProgress Function(String vocabKey, SrsProgress? before) revise,
+  });
 }

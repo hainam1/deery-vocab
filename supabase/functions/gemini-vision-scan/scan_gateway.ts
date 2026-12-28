@@ -1,4 +1,5 @@
 import type { EntitlementTier } from "../_shared/entitlements.ts";
+import { imageMimeType } from "./image_payload.ts";
 import {
   DEFAULT_SCAN_MODEL,
   type GeminiModelPolicy,
@@ -61,7 +62,9 @@ export function buildOpenAiRequestBody(
         { type: "text", text: prompt },
         {
           type: "image_url",
-          image_url: { url: `data:image/jpeg;base64,${imageBase64}` },
+          image_url: {
+            url: `data:${imageMimeType(imageBase64)};base64,${imageBase64}`,
+          },
         },
       ],
     }],

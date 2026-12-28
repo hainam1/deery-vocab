@@ -25,13 +25,6 @@ class LabelUnitGeometry {
   final Rect? deerStickerRect;
   final Rect? cookieIconRect;
 
-  List<Rect> get visibleCollisionRects => [
-        cardRect,
-        badgeRect,
-        if (deerStickerRect != null) deerStickerRect!,
-        if (cookieIconRect != null) cookieIconRect!,
-      ];
-
   LabelUnitGeometry shift(Offset delta) {
     return LabelUnitGeometry(
       footprintRect: footprintRect.shift(delta),

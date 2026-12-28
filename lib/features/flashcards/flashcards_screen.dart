@@ -16,6 +16,7 @@ import '../../shared/widgets/sticker_button.dart';
 import '../first_steps/first_steps_provider.dart';
 import '../language_profile/domain/entities/language_profile.dart';
 import '../language_profile/presentation/language_profile_provider.dart';
+import '../my_words/word_memory.dart';
 import '../solo_arena/domain/arena_models.dart';
 import '../solo_arena/presentation/widgets/arena_setup.dart';
 import '../word_card/word_card_screen.dart';
@@ -41,6 +42,7 @@ class FlashcardsScreen extends ConsumerStatefulWidget {
     this.photoNoteId,
     this.reviewTaskId,
     this.ownLanguage,
+    this.today = false,
   });
 
   /// Starts with the words of this photo instead of the choice.
@@ -52,6 +54,9 @@ class FlashcardsScreen extends ConsumerStatefulWidget {
   /// Starts with the own words in this language.
   final String? ownLanguage;
 
+  /// Starts with the own words to practise today.
+  final bool today;
+
   @override
   ConsumerState<FlashcardsScreen> createState() => _FlashcardsScreenState();
 }
@@ -61,6 +66,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
     FlashcardsScreen(:final reviewTaskId?) => ReviewFlashcards(reviewTaskId),
     FlashcardsScreen(:final photoNoteId?) => PhotoFlashcards(photoNoteId),
     FlashcardsScreen(:final ownLanguage?) => MyFlashcards(ownLanguage),
+    FlashcardsScreen(today: true) => const TodayFlashcards(),
     _ => null,
   };
 
@@ -68,7 +74,8 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
       _source != null &&
       widget.photoNoteId == null &&
       widget.ownLanguage == null &&
-      widget.reviewTaskId == null;
+      widget.reviewTaskId == null &&
+      !widget.today;
 
   void _choose(FlashcardSource? source) => setState(() => _source = source);
 
@@ -175,6 +182,17 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
       );
     }
     final cards = deck.value;
+    if (source is TodayFlashcards && (cards == null || cards.isEmpty)) {
+      return InkMessage(
+        key: const Key('flashcards-today-done'),
+        icon: Icons.emoji_events_rounded,
+        title: tr('Hôm nay bạn đã ôn xong.'),
+        detail: tr('Từ đã nhớ sẽ quay lại sau vài ngày để bạn không quên.'),
+        action: _button(
+            tr('Ôn từ của tôi'), () => _choose(const MyFlashcards()),
+            key: 'flashcards-mine'),
+      );
+    }
     if (cards == null || cards.isEmpty) {
       return InkMessage(
         icon: Icons.photo_camera_back_rounded,
@@ -252,6 +270,7 @@ class _ChoiceState extends ConsumerState<_Choice> {
     final language = arenaLanguages.contains(learning) ? learning : 'en';
     final level =
         _level ?? ArenaLevel.forProficiency(profile?.proficiencyLevel);
+    final today = ref.watch(wordsByNeedProvider).valueOrNull?.today.length ?? 0;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
@@ -266,11 +285,22 @@ class _ChoiceState extends ConsumerState<_Choice> {
                 style: _note,
               ),
               const SizedBox(height: 14),
+              if (today > 0) ...[
+                _button(
+                  tr('Ôn hôm nay · {0} từ', [today]),
+                  () => widget.onChosen(const TodayFlashcards()),
+                  key: 'flashcards-today',
+                  icon: Icons.event_repeat_rounded,
+                  expand: true,
+                ),
+                const SizedBox(height: 14),
+              ],
               _button(
                 tr('Ôn từ của tôi'),
                 () => widget.onChosen(const MyFlashcards()),
                 key: 'flashcards-mine',
                 icon: Icons.photo_library_rounded,
+                color: today > 0 ? AppColors.softWhite : AppColors.duoGreen,
                 expand: true,
               ),
             ],
@@ -405,7 +435,14 @@ class _FlashcardRoundViewState extends ConsumerState<FlashcardRoundView> {
   }
 
   void _flip() => setState(() => _flipped = !_flipped);
-  void _answer(bool known) => _start(_round.answer(known: known));
+  void _answer(bool known) {
+    final card = _round.current;
+    // Only own words come back later; those of the dictionary have no photo.
+    if (card.photoNoteId != null) {
+      unawaited(ref.read(wordMemoryRecorderProvider)({card.word: known}));
+    }
+    _start(_round.answer(known: known));
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (_round.isFinished) return KeyEventResult.ignored;

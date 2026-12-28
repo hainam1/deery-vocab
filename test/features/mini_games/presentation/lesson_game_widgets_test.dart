@@ -21,24 +21,25 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final items = [_item('apple', 'Apple', .1), _item('cup', 'Cup', .5)];
+    final items = [_item('apple', 'Apple', .1), _item('cup', 'la taza', .5)];
     final question =
         BuiltPhotoMultiFillQuestion(PhotoMarkerQuestion(id: 'hints', targets: [
       PhotoMarkerTarget(marker: 1, itemId: 'apple'),
       PhotoMarkerTarget(marker: 2, itemId: 'cup')
     ]));
     String? draft;
+    Set<String>? shown;
     Widget game({String? saved}) => _app(PhotoMultiFillScreen(
         question: question,
         items: items,
         mediaLoader: const _MemoryMediaLoader(),
         initialDraftJson: saved,
         onChanged: (value) => draft = value,
-        onSubmit: (_) {},
+        onSubmit: (_, answersShown) => shown = answersShown,
         loadHints: (item) async => item.id == 'apple'
             ? const LessonWordHints(
                 meaningVi: 'Quả táo', phonetic: '/ˈæp.əl/ · Pl. apples')
-            : const LessonWordHints()));
+            : const LessonWordHints(phonetic: ' · Pl. tazas')));
     await tester.pumpWidget(game());
     await tester.pumpAndSettle();
     final appleBulb = find.byKey(const Key('photo-fill-hint-apple'));
@@ -57,7 +58,8 @@ void main() {
     await tester.tap(appleBulb);
     await tester.pumpAndSettle();
     expect(find.text('Từ vựng: Apple'), findsOneWidget);
-    expect(find.text('Số nhiều: apples'), findsOneWidget);
+    // Saved with a plural before English went without it.
+    expect(find.textContaining('Số nhiều'), findsNothing);
     expect(tester.widget<StickerButton>(appleBulb).onPressed, isNotNull);
     expect(
         tester
@@ -67,6 +69,15 @@ void main() {
             .text,
         isEmpty);
     expect(jsonDecode(draft!)['hint_levels'], {'apple': 3, 'cup': 0});
+    for (final (id, text) in [('apple', 'Apple'), ('cup', 'lataza')]) {
+      await tester.enterText(
+          find.byKey(Key('photo-multi-fill-input-$id')), text);
+    }
+    await tester.pump();
+    final submit = find.byKey(const Key('photo-multi-fill-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    expect(shown, {'apple'});
     final saved = draft;
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(game(saved: saved));
@@ -86,16 +97,17 @@ void main() {
     expect(find.text('Phiên âm: Chưa có phiên âm.'), findsOneWidget);
     await tester.tap(cupBulb);
     await tester.pumpAndSettle();
-    expect(find.text('Từ vựng: Cup'), findsOneWidget);
+    expect(find.text('Từ vựng: la taza'), findsOneWidget);
+    expect(find.text('Số nhiều: tazas'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
-    expect(find.text('Từ vựng: Cup'), findsOneWidget);
+    expect(find.text('Từ vựng: la taza'), findsOneWidget);
     // Replaying the third hint starts a fresh five-second reading window.
     await tester.tap(cupBulb);
     await tester.pumpAndSettle();
     expect(jsonDecode(draft!)['hint_levels'], {'apple': 3, 'cup': 3});
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Từ vựng: Apple'), findsNothing);
-    expect(find.text('Từ vựng: Cup'), findsOneWidget);
+    expect(find.text('Từ vựng: la taza'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     expect(find.byKey(const Key('photo-fill-hint-panel-cup')), findsNothing);
     expect(tester.widget<StickerButton>(cupBulb).onPressed, isNotNull);
@@ -284,7 +296,7 @@ void main() {
       initialDraftJson:
           '{"question_id":"multi","letters":{"cup":["c","u","p"]}}',
       onChanged: (value) => draft = value,
-      onSubmit: (value) => submitted = value,
+      onSubmit: (value, _) => submitted = value,
     )));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNWidgets(2));
@@ -362,7 +374,7 @@ void main() {
         items: [item],
         mediaLoader: const _MemoryMediaLoader(),
         onChanged: (_) {},
-        onSubmit: (value) => submitted = value)));
+        onSubmit: (value, _) => submitted = value)));
     await tester.pumpAndSettle();
     final field = find.byKey(const Key('photo-multi-fill-input-cafe'));
     await tester.ensureVisible(field);
@@ -410,7 +422,7 @@ void main() {
       items: [item],
       mediaLoader: const _MemoryMediaLoader(),
       onChanged: drafts.add,
-      onSubmit: (value) => submitted = value,
+      onSubmit: (value, _) => submitted = value,
     )));
     await tester.pumpAndSettle();
 

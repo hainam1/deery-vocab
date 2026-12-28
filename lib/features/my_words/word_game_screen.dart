@@ -17,6 +17,7 @@ import '../solo_arena/domain/arena_models.dart';
 import '../solo_arena/presentation/widgets/arena_question.dart';
 import 'my_words.dart';
 import 'word_game.dart';
+import 'word_memory.dart';
 
 const _heading = TextStyle(
   color: AppColors.ink,
@@ -64,10 +65,17 @@ class _WordGameScreenState extends ConsumerState<WordGameScreen> {
           learning:
               ref.read(languageProfileProvider).profile?.learningLanguageCode,
         );
+    final words = findMyWords(all, language: language);
     return buildWordRound(
       widget.game,
-      findMyWords(all, language: language),
-      first: _missed,
+      words,
+      first: _missed.isNotEmpty
+          ? _missed
+          : sortByNeed(
+              words,
+              ref.read(wordMemoryProvider).valueOrNull ?? const {},
+              DateTime.now(),
+            ).due,
     );
   }
 
@@ -83,11 +91,15 @@ class _WordGameScreenState extends ConsumerState<WordGameScreen> {
     if (_verdict != null) return;
     final question = _round![_index];
     final verdict = question.grade(choice: choice, text: text);
+    final missed = question.missed(choice: choice, text: text);
     setState(() {
       _verdict = verdict;
       if (verdict.isCorrect) _right++;
-      _missed.addAll(question.missed(choice: choice, text: text));
+      _missed.addAll(missed);
     });
+    unawaited(ref.read(wordMemoryRecorderProvider)({
+      for (final word in question.words) word.word: !missed.contains(word),
+    }));
     if (verdict.isCorrect) {
       HapticFeedback.lightImpact();
       _next = Timer(_rightAnswerStays, _goOn);
@@ -107,7 +119,10 @@ class _WordGameScreenState extends ConsumerState<WordGameScreen> {
   @override
   Widget build(BuildContext context) {
     final words = ref.watch(myWordsProvider);
-    if (words.valueOrNull case final all? when !words.isLoading) {
+    // The game waits for it, but works without it.
+    final memory = ref.watch(wordMemoryProvider);
+    if (words.valueOrNull case final all?
+        when !words.isLoading && (memory.hasValue || memory.hasError)) {
       _round ??= _build(all);
     }
     final round = _round;

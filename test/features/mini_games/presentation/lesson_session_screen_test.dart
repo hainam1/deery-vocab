@@ -19,6 +19,7 @@ import 'package:capy_vocab/features/mini_games/domain/lesson_session.dart';
 import 'package:capy_vocab/features/mini_games/presentation/providers/lesson_completion_sync_provider.dart';
 import 'package:capy_vocab/features/mini_games/presentation/providers/lesson_session_provider.dart';
 import 'package:capy_vocab/features/mini_games/presentation/screens/lesson_session_screen.dart';
+import 'package:capy_vocab/features/my_words/word_memory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,8 @@ import 'package:go_router/go_router.dart';
 import 'package:capy_vocab/shared/widgets/sticker_button.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../../../shared/fake_learning_repository.dart';
 
 const _userId = '00000000-0000-4000-8000-000000000001';
 const _hash =
@@ -68,6 +71,7 @@ void main() {
         await tempDirectory.delete(recursive: true);
       });
       final snapshot = _snapshot();
+      final memory = FakeLearningRepository();
       final request = DailyLessonStartRequest(
         userId: _userId,
         missionDate: _day,
@@ -102,6 +106,7 @@ void main() {
               const _MemoryMediaLoader(),
             ),
             lessonSessionStoreProvider.overrideWith((ref) async => store),
+            learningRepositoryProvider.overrideWith((ref) async => memory),
           ],
           child: MaterialApp.router(
             theme: ThemeData.dark(),
@@ -159,6 +164,8 @@ void main() {
       final continueButton = find.byKey(const Key('lesson-feedback-continue'));
       await _pumpUntilFound(tester, continueButton);
       expect(find.text('2/2 từ đúng'), findsOneWidget);
+      expect(find.byKey(const Key('lesson-feedback-again')), findsNothing);
+      expect(memory.steps, {'apple': 1, 'cup': 1});
       expect(find.text('Tiếp tục'), findsOneWidget);
       final feedbackRect =
           tester.getRect(find.byKey(const Key('lesson-feedback')));
@@ -250,6 +257,81 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final broken in ['photo', 'storage']) {
+    testWidgets('a lesson with a broken $broken explains itself and can close',
+        (tester) async {
+      late Directory tempDirectory;
+      late LibraryDatabase libraryDatabase;
+      late SqliteLessonSessionStore store;
+      await tester.runAsync(() async {
+        tempDirectory =
+            await Directory.systemTemp.createTemp('capy_lesson_error_');
+        libraryDatabase = LibraryDatabase(
+          factory: databaseFactoryFfi,
+          path: '${tempDirectory.path}${Platform.pathSeparator}library.db',
+        );
+        store = SqliteLessonSessionStore(await libraryDatabase.open());
+      });
+      addTearDown(() async {
+        await libraryDatabase.close();
+        await tempDirectory.delete(recursive: true);
+      });
+      final router = GoRouter(initialLocation: '/home', routes: [
+        GoRoute(
+            path: '/home',
+            builder: (_, __) => const Scaffold(body: Text('Home test'))),
+        GoRoute(
+            path: '/lesson',
+            builder: (_, __) => LessonSessionScreen(
+                  request: ReviewLessonStartRequest(
+                    userId: _userId,
+                    photoNoteIds: [_uuid(1)],
+                    now: _now,
+                  ),
+                )),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          lessonCompletionSyncCoordinatorProvider
+              .overrideWith((ref) async => null),
+          currentLibraryUserIdProvider.overrideWith((ref) => _userId),
+          libraryRepositoryProvider
+              .overrideWith((ref) async => _BrokenRepository()),
+          libraryMediaLoaderProvider
+              .overrideWithValue(const _MemoryMediaLoader()),
+          lessonSessionStoreProvider.overrideWith((ref) async =>
+              broken == 'storage' ? throw StateError('secret') : store),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ));
+      router.push('/lesson');
+      await _pumpUntilFound(
+          tester,
+          find.text(broken == 'photo'
+              ? 'Chưa mở được bài học'
+              : 'Không thể mở bài học'));
+      expect(find.textContaining('secret'), findsNothing);
+      expect(find.textContaining('StateError'), findsNothing);
+      expect(find.textContaining('Bad state'), findsNothing);
+      await tester.tap(find.byKey(const Key('lesson-close')));
+      await _pumpUntilFound(tester, find.text('Home test'));
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
+
+final class _BrokenRepository implements LibraryRepository {
+  @override
+  Future<PhotoNoteSnapshot?> getPhotoNoteSnapshot({
+    required String userId,
+    required String photoNoteId,
+  }) async =>
+      throw StateError('secret');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Future<void> _pumpUntilFound(WidgetTester tester, Finder finder) async {

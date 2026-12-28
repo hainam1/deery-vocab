@@ -20,6 +20,7 @@ import '../language_profile/presentation/language_profile_provider.dart';
 import '../solo_arena/domain/arena_models.dart';
 import '../solo_arena/presentation/widgets/arena_games.dart';
 import 'my_words.dart';
+import 'word_memory.dart';
 import 'word_game.dart';
 import 'word_topics.dart';
 
@@ -133,6 +134,7 @@ class _MyWordsScreenState extends ConsumerState<MyWordsScreen> {
         ),
       );
     }
+    final today = ref.watch(wordsByNeedProvider).valueOrNull?.today.length ?? 0;
     final languages = myWordLanguages(all);
     // The last photo in the chosen language may have gone.
     final language = languages.contains(_language) ? _language : null;
@@ -155,6 +157,19 @@ class _MyWordsScreenState extends ConsumerState<MyWordsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (today > 0) ...[
+                  StickerButton(
+                    key: const Key('my-words-today'),
+                    label: tr('Ôn hôm nay · {0} từ', [today]),
+                    icon: const Icon(Icons.event_repeat_rounded, size: 24),
+                    minHeight: 54,
+                    fontSize: 17,
+                    expand: true,
+                    surfaceColor: AppColors.yellow,
+                    onPressed: () => context.push('/flashcards?today'),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 StickerButton(
                   key: const Key('my-words-play'),
                   label: tr('Chơi với từ của tôi'),
@@ -351,7 +366,8 @@ class _WordRow extends StatelessWidget {
                           ),
                           style: _heading.copyWith(fontSize: 18),
                         ),
-                        for (final line in readingLines(word.phonetic))
+                        for (final line
+                            in readingLines(word.phonetic, word: word.word))
                           Text(line, style: _muted),
                         if (word.meaning case final meaning?)
                           Text(

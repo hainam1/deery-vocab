@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/utils/word_reading.dart';
@@ -26,6 +27,7 @@ final class SqliteLibraryStore
     implements
         LibraryRepository,
         LocalVocabularyLookupRepository,
+        VocabCorrectionRepository,
         AlbumRepository,
         LearningRepository,
         SyncRepository,
@@ -353,7 +355,11 @@ final class SqliteLibraryStore
     final rows = await _database.rawQuery('''
       SELECT p.id AS photo_note_id, d.word_raw, d.example_en, d.phonetic,
         d.meaning_vi, d.part_of_speech, a.corrected_word, a.corrected_phonetic,
-        a.corrected_meaning_vi
+        a.corrected_meaning_vi,
+        s.status = 'succeeded' AND
+          COALESCE(a.quality_status, '') != 'rejected' AND
+          (d.bbox_x IS NOT NULL OR a.corrected_bbox_json IS NOT NULL)
+          AS in_lesson
       FROM photo_notes p
       JOIN media_assets m ON m.id = p.media_asset_id AND m.user_id = p.user_id
       JOIN scan_runs s ON s.id = p.primary_scan_run_id AND s.user_id = p.user_id
@@ -381,6 +387,7 @@ final class SqliteLibraryStore
           correctedWord: row['corrected_word'] as String?,
           correctedPhonetic: row['corrected_phonetic'] as String?,
           correctedMeaningVi: row['corrected_meaning_vi'] as String?,
+          inLesson: row['in_lesson'] == 1,
         ),
     ];
   }
@@ -875,6 +882,130 @@ final class SqliteLibraryStore
         ...evidenceOperationIds,
       ],
     );
+  }
+
+  @override
+  Future<void> saveCorrectedObjectBox({
+    required String userId,
+    required String detectionId,
+    required NormalizedBoundingBox? box,
+    required DateTime correctedAt,
+  }) async {
+    userId = requireUuid(userId, 'userId');
+    detectionId = requireUuid(detectionId, 'detectionId');
+    correctedAt = requireUtc(correctedAt, 'correctedAt');
+    final changed = await _database.transaction((transaction) async {
+      final scans = await transaction.rawQuery('''
+        SELECT s.id FROM vocab_detections d
+        JOIN scan_runs s ON s.id = d.scan_run_id
+        WHERE d.id = ? AND s.user_id = ?
+      ''', [detectionId, userId]);
+      if (scans.isEmpty) {
+        throw StateError('Unknown word for this account: $detectionId');
+      }
+      final rows = await transaction.query(
+        'vocab_annotations',
+        where: 'detection_id = ? AND user_id = ?',
+        whereArgs: [detectionId, userId],
+        orderBy: 'revision DESC',
+        limit: 1,
+      );
+      final latest = rows.isEmpty
+          ? null
+          : LibrarySqliteCodec.vocabAnnotationFromMap(rows.single);
+      // A withdrawn row only keeps its place; its old values are not revived.
+      final kept = latest?.deletedAt == null ? latest : null;
+      if (box == null && kept?.correctedBoundingBox == null) return false;
+
+      final hasOtherChanges = kept?.correctedWord != null ||
+          kept?.correctedPhonetic != null ||
+          kept?.correctedMeaningVi != null;
+      final withdrawn = box == null && !hasOtherChanges;
+      final createdAt = latest?.createdAt ?? correctedAt;
+      final updatedAt =
+          correctedAt.isBefore(createdAt) ? createdAt : correctedAt;
+      final annotation = VocabAnnotation(
+        id: latest?.id ?? _correctionId(detectionId),
+        userId: userId,
+        detectionId: detectionId,
+        source: AnnotationSource.userCorrected,
+        qualityStatus: AnnotationQualityStatus.corrected,
+        correctedWord: kept?.correctedWord,
+        correctedPhonetic: kept?.correctedPhonetic,
+        correctedMeaningVi: kept?.correctedMeaningVi,
+        correctedBoundingBox: withdrawn ? kept!.correctedBoundingBox : box,
+        revision: (latest?.revision ?? 0) + 1,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        deletedAt: withdrawn ? updatedAt : null,
+      );
+      await _upsert(
+        transaction,
+        'vocab_annotations',
+        LibrarySqliteCodec.vocabAnnotationToMap(annotation),
+        const ['id'],
+        immutableColumns: const ['user_id', 'created_at'],
+      );
+      await _enqueueCorrection(
+        transaction,
+        annotation,
+        scanRunId: scans.single['id']! as String,
+        isNew: latest == null,
+      );
+      return true;
+    });
+    if (changed) _notifyCapturedPhotoNote(userId);
+  }
+
+  /// Sends the correction of a photo that is backed up, or is on its way.
+  /// Any other photo takes its corrections along when it is first sent.
+  Future<void> _enqueueCorrection(
+    DatabaseExecutor executor,
+    VocabAnnotation annotation, {
+    required String scanRunId,
+    required bool isNew,
+  }) async {
+    if (!await _cloudBackupEnabled(executor, annotation.userId)) return;
+    final sent = await executor.rawQuery('''
+      SELECT 1 FROM photo_notes p
+      WHERE p.user_id = ? AND p.primary_scan_run_id = ?
+        AND (p.sync_status = 'synced' OR EXISTS (
+          SELECT 1 FROM sync_operations o
+          WHERE o.user_id = p.user_id
+            AND o.entity_type = 'photo_note'
+            AND o.entity_id = p.id
+        ))
+      LIMIT 1
+    ''', [annotation.userId, scanRunId]);
+    if (sent.isEmpty) return;
+    final waiting = await executor.query(
+      'sync_operations',
+      columns: const ['operation_id'],
+      where: "user_id = ? AND entity_type = 'vocab_detection' "
+          "AND entity_id = ? AND state != 'done'",
+      whereArgs: [annotation.userId, annotation.detectionId],
+    );
+    await _enqueueGenerated(
+      executor,
+      userId: annotation.userId,
+      entityType: SyncEntityType.vocabAnnotation,
+      entityId: annotation.id,
+      operationType:
+          isNew ? SyncOperationType.create : SyncOperationType.update,
+      dependencies: [
+        for (final row in waiting) row['operation_id']! as String,
+      ],
+    );
+  }
+
+  /// The same on every device: a word has one correction row, so two devices
+  /// correcting it offline update that row instead of blocking each other.
+  static String _correctionId(String detectionId) {
+    final hex =
+        sha256.convert(utf8.encode('vocab-correction:$detectionId')).toString();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '8${hex.substring(13, 16)}-a${hex.substring(17, 20)}-'
+        '${hex.substring(20, 32)}';
   }
 
   void _notifyCapturedPhotoNote(String userId) {
@@ -2056,6 +2187,41 @@ final class SqliteLibraryStore
       }
     });
     _notify({'learning:${progress.userId}', 'sync:${progress.userId}'});
+  }
+
+  @override
+  Future<void> reviseSrsProgress({
+    required String userId,
+    required Iterable<String> vocabKeys,
+    required SrsProgress Function(String vocabKey, SrsProgress? before) revise,
+  }) async {
+    userId = requireUuid(userId, 'userId');
+    await _database.transaction((transaction) async {
+      for (final key in vocabKeys.toSet()) {
+        final rows = await transaction.query(
+          'srs_progress',
+          where: 'user_id = ? AND vocab_key = ?',
+          whereArgs: [userId, key],
+          limit: 1,
+        );
+        final revised = revise(
+          key,
+          rows.isEmpty
+              ? null
+              : LibrarySqliteCodec.srsProgressFromMap(rows.single),
+        );
+        if (revised.userId != userId || revised.vocabKey != key) {
+          throw ArgumentError('revise must keep the owner and the word');
+        }
+        await _upsert(
+          transaction,
+          'srs_progress',
+          LibrarySqliteCodec.srsProgressToMap(revised),
+          const ['user_id', 'vocab_key'],
+        );
+      }
+    });
+    _notify({'learning:$userId'});
   }
 
   @override

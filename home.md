@@ -126,7 +126,7 @@ Hiển thị lời chào cá nhân hóa và linh vật với trang phục hiện
 
 - Không còn hành động bấm nút để tự nhận chuỗi hoặc nhận xu riêng.
 - Một ngày chỉ được tính chuỗi khi người dùng:
-  1. Tạo đủ số từ hợp lệ theo mục tiêu ngày.
+  1. Có đủ số từ hợp lệ theo mục tiêu ngày; từ 2026-12-28, từ cũ trong album bù phần ảnh hôm nay còn thiếu.
   2. Hoàn thành 100% bài học của Photo Note ngày đó.
 - Hoàn thành online: hiển thị chuỗi mới ngay sau khi kết quả được xác nhận.
 - Hoàn thành offline: giao diện hiển thị `Đã hoàn thành — chờ đồng bộ`, đồng thời thể hiện chuỗi cục bộ để người dùng biết kết quả đã được lưu trên máy.
@@ -153,7 +153,7 @@ Hiển thị ba người có xu vàng tuần cao nhất trong phạm vi bạn b�
 
 ### 5.1. Một nhiệm vụ ngày gồm hai giai đoạn
 
-1. **Tạo dữ liệu học:** chụp ảnh trong ngày và tạo đủ số từ hợp lệ theo mục tiêu đã chọn.
+1. **Tạo dữ liệu học:** chụp ảnh trong ngày và tạo đủ số từ hợp lệ theo mục tiêu đã chọn. Từ 2026-12-28, nếu ảnh trong ngày chưa đủ từ thì từ cũ trong album được thêm vào cho vừa đủ mục tiêu (từ đến hạn ôn trước), nên bài vẫn mở được khi không có ảnh mới. Mức thưởng khi có từ cũ luôn là mức 100%.
 2. **Hoàn thành bài học:** chơi vòng lặp ôn tập cho đến khi toàn bộ từ của Photo Note được trả lời đúng.
 
 Chỉ khi hoàn thành cả hai giai đoạn, nhiệm vụ mới đạt 100% và được xét thưởng.
@@ -165,9 +165,11 @@ Thẻ trên Home cần hiển thị:
 - `Mục tiêu: N từ`.
 - `Đã nhận diện: M từ hợp lệ`.
 - `Còn thiếu: K từ` nếu chưa đạt mục tiêu.
+- `Có K từ cũ để ôn lại` khi bài có từ cũ, kèm nút chụp thêm từ mới.
+- Ngày đã học xong trên thiết bị khác hiện là đã hoàn thành (đọc từ `lesson_completion_receipts` khi có mạng); bấm vào thì ôn lại, không có thưởng.
 - Tiến trình bài học `X/Y từ đã làm đúng` sau khi đã có dữ liệu chơi.
 - Trạng thái: `Chưa đủ dữ liệu`, `Sẵn sàng học`, `Đang học`, `Chờ đồng bộ`, `Đã hoàn thành` hoặc `Đã quá hạn`.
-- Phần thưởng dự kiến theo số từ hợp lệ hiện có: 100, 130 hoặc 150 xu vàng.
+- Phần thưởng dự kiến: 100 xu vàng khi đủ mục tiêu. Bài chỉ lấy đúng số từ của mục tiêu, nên có nhiều từ hơn cũng không hứa 130 hay 150.
 
 Nút chính thay đổi theo trạng thái:
 

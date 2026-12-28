@@ -262,6 +262,7 @@ class _FakeLibrary implements LibraryRepository {
                   .annotationsByDetectionId[word.id]?.lastOrNull?.correctedWord,
               correctedPhonetic: null,
               correctedMeaningVi: null,
+              inLesson: word.boundingBox != null,
             ),
     ];
   }
@@ -362,6 +363,8 @@ void main() {
 
     // The list of all words takes the meaning of the same, latest correction.
     final rows = await store.getPhotoWords(userId: _me);
+    // These objects have no place in the photo.
+    expect(rows.map((row) => row.inLesson), everyElement(isFalse));
     expect(
       [
         for (final row in rows)

@@ -64,7 +64,7 @@ class WordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = wordCardLooks[look];
-    final reading = readingLines(word.phonetic);
+    final reading = readingLines(word.phonetic, word: word.word);
     final meaning = word.meaning;
     return ColoredBox(
       color: colors.page,

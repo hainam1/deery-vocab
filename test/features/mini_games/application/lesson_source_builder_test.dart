@@ -103,6 +103,9 @@ void main() {
 
     expect(first.items.map((item) => item.answer), ['Apple', 'Mug']);
     expect(first.items.last.boundingBox.x, 0.6);
+    // The stored box is only the middle of the object; a lesson frames it all.
+    expect(first.items.first.boundingBox.width, closeTo(0.2, 1e-9));
+    expect(first.items.first.boundingBox.x, closeTo(0.05, 1e-9));
     expect(first.items.last.imageRelativePath, 'capy_scans/1.jpg');
     expect(
       first.exclusionCounts[LessonSourceExclusionReason.duplicateAnswer],
@@ -166,13 +169,21 @@ void main() {
       seed: 2,
       detections: [_DetectionSeed(word: 'cup', box: _box(0.2))],
     );
+    final onOtherDevice = _snapshot(
+      seed: 3,
+      detections: [_DetectionSeed(word: 'pen', box: _box(0.3))],
+    );
     final repository = _FakeRepository({
       available.photoNote.id: available,
       missing.photoNote.id: missing,
+      onOtherDevice.photoNote.id: onOtherDevice,
     });
     final loader = LessonSourceLoader(
       repository: repository,
-      mediaLoader: const _FakeMediaLoader({'capy_scans/1.jpg'}),
+      mediaLoader: const _FakeMediaLoader(
+        {'capy_scans/1.jpg'},
+        elsewhere: {'capy_scans/3.jpg'},
+      ),
     );
 
     final result = await loader.load(
@@ -181,17 +192,66 @@ void main() {
         missing.photoNote.id,
         available.photoNote.id,
         available.photoNote.id,
+        onOtherDevice.photoNote.id,
       ],
       maxItems: 10,
     );
 
-    expect(result.items.map((item) => item.answer), ['apple']);
+    expect(result.items.map((item) => item.answer), ['apple', 'pen']);
     expect(repository.requestedUserIds, {_userId});
-    expect(repository.requestedPhotoNoteIds, hasLength(2));
+    expect(repository.requestedPhotoNoteIds, hasLength(3));
     expect(
       result.exclusionCounts[LessonSourceExclusionReason.missingMedia],
       1,
     );
+  });
+
+  test('older words fill up the lesson, photo by photo', () async {
+    final today = _snapshot(seed: 1, detections: [
+      _DetectionSeed(word: 'apple', box: _box(.1)),
+    ]);
+    final old = _snapshot(seed: 2, detections: [
+      _DetectionSeed(word: 'Cup', box: _box(.1)),
+      _DetectionSeed(word: 'pen', box: _box(.3)),
+      _DetectionSeed(word: 'unplaced'),
+    ]);
+    final offline = _snapshot(seed: 3, detections: [
+      _DetectionSeed(word: 'lamp', box: _box(.1)),
+    ]);
+    final other = _snapshot(seed: 4, detections: [
+      _DetectionSeed(word: 'door', box: _box(.1)),
+      _DetectionSeed(word: 'key', box: _box(.3)),
+    ]);
+    final loader = LessonSourceLoader(
+      repository: _FakeRepository({
+        for (final photo in [today, old, offline, other])
+          photo.photoNote.id: photo,
+      }),
+      mediaLoader: const _FakeMediaLoader({'capy_scans/1.jpg'},
+          elsewhere: {'capy_scans/2.jpg', 'capy_scans/4.jpg'}),
+    );
+    Future<List<String>> load(int words) async {
+      final source = await loader.load(
+        userId: _userId,
+        photoNoteIds: [today.photoNote.id],
+        maxItems: words,
+        reviewWords: [
+          (word: 'Apple', photoNoteIds: [old.photoNote.id]),
+          (word: 'cup', photoNoteIds: [offline.photoNote.id, old.photoNote.id]),
+          (word: 'lamp', photoNoteIds: [offline.photoNote.id]),
+          (word: 'unplaced', photoNoteIds: [old.photoNote.id]),
+          (word: 'door', photoNoteIds: [other.photoNote.id]),
+          (word: 'pen', photoNoteIds: [old.photoNote.id]),
+          (word: 'key', photoNoteIds: [other.photoNote.id]),
+        ],
+      );
+      return [for (final item in source.items) item.answer];
+    }
+
+    expect(await load(1), ['apple']);
+    expect(await load(2), ['apple', 'Cup']);
+    expect(await load(4), ['apple', 'Cup', 'pen', 'door']);
+    expect(await load(9), ['apple', 'Cup', 'pen', 'door', 'key']);
   });
 }
 
@@ -349,12 +409,18 @@ final class _FakeRepository implements LibraryRepository {
 }
 
 final class _FakeMediaLoader implements LibraryMediaLoader {
-  const _FakeMediaLoader(this.availablePaths);
+  const _FakeMediaLoader(this.availablePaths, {this.elsewhere = const {}});
 
   final Set<String> availablePaths;
 
+  /// Pictures of another device, which reading fetches.
+  final Set<String> elsewhere;
+
   @override
-  Future<Uint8List> readBytes(String relativePath) async => Uint8List(1);
+  Future<Uint8List> readBytes(String relativePath) async =>
+      elsewhere.contains(relativePath)
+          ? Uint8List(1)
+          : throw const LibraryMediaLoadException('missing');
 
   @override
   Future<int> sizeBytes(String relativePath) async {

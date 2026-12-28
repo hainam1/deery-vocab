@@ -11,6 +11,10 @@ import 'package:capy_vocab/features/library/domain/entities/photo_note_snapshot.
 import 'package:capy_vocab/features/library/domain/entities/scan_models.dart';
 import 'package:capy_vocab/features/library/domain/repositories/library_repository.dart';
 import 'package:capy_vocab/features/library/presentation/providers/library_provider.dart';
+import 'package:capy_vocab/features/mini_games/presentation/providers/lesson_receipts_provider.dart';
+import 'package:capy_vocab/features/mini_games/presentation/providers/lesson_session_provider.dart';
+import 'package:capy_vocab/features/my_words/my_words.dart';
+import 'package:capy_vocab/features/my_words/word_memory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -252,6 +256,118 @@ void main() {
     expect(overview.todayNode.day, today);
     expect(overview.todayNode.validWords, 1);
     expect(overview.todayNode.photoCount, 1);
+  });
+
+  test('older words fill up only the lesson of today', () {
+    DailyLessonOverview overview(Set<String> older) => buildDailyLessonOverview(
+          snapshots: [
+            for (final (seed, day) in [(1, 26), (2, 27)])
+              _snapshot(
+                seed: seed,
+                capturedAt: DateTime.utc(2026, 9, day, 3),
+                words: const ['Apple', 'cup'],
+              ),
+          ],
+          selection: HomeLessonMapSelection(
+            period: LessonMapPeriod.week,
+            anchorDay: DateTime.utc(2026, 9, 27),
+          ),
+          boundary: boundary,
+          now: DateTime.utc(2026, 9, 27, 10),
+          dailyTarget: 5,
+          olderWords: older,
+        );
+    // "apple" is in the photo of today already.
+    final short = overview({'apple', 'pen', 'book'}).todayNode;
+    expect((short.validWords, short.reviewWords), (2, 2));
+    expect(short.missingWords, 1);
+    expect(short.status, DailyLessonStatus.noData);
+
+    final full = overview({'pen', 'book', 'lamp', 'door', 'key'});
+    expect(full.todayNode.reviewWords, 3);
+    expect(full.todayNode.missingWords, 0);
+    expect(full.todayNode.status, DailyLessonStatus.ready);
+    expect(full.todayNode.projectedYuzu, 100);
+    expect(_node(full, 26).reviewWords, 0);
+    expect(_node(full, 26).status, DailyLessonStatus.expired);
+  });
+
+  test('more words than the target do not promise more coins', () {
+    DailyLessonNode node(int target) => buildDailyLessonOverview(
+          snapshots: [
+            _snapshot(
+              seed: 1,
+              capturedAt: DateTime.utc(2026, 9, 27, 3),
+              words: const ['apple', 'cup', 'pen', 'book', 'lamp', 'door'],
+            ),
+          ],
+          selection: HomeLessonMapSelection(
+            period: LessonMapPeriod.week,
+            anchorDay: DateTime.utc(2026, 9, 27),
+          ),
+          boundary: boundary,
+          now: DateTime.utc(2026, 9, 27, 10),
+          dailyTarget: target,
+        ).todayNode;
+    // 85%, 100%, 150% and 200% of the target.
+    expect(
+      [
+        for (final target in [7, 6, 4, 3]) node(target).projectedYuzu
+      ],
+      [0, 100, 100, 100],
+    );
+  });
+
+  test('older words and lessons of another device reach Home', () async {
+    final now = DateTime.utc(2026, 9, 27, 10);
+    final asked = <LessonProgressRangeKey>[];
+    final container = ProviderContainer(
+      overrides: [
+        currentLibraryUserIdProvider.overrideWithValue(_userId),
+        libraryRepositoryProvider
+            .overrideWith((ref) async => _EmptyLibraryRepository()),
+        homeDailyTargetProvider.overrideWith((ref) async => 2),
+        homeAccountDayBoundaryProvider
+            .overrideWithValue(const AccountDayBoundary(Duration.zero)),
+        homeNowProvider.overrideWithValue(now),
+        homeDayTickProvider.overrideWith((ref) => Stream.value(now)),
+        practiceWordsProvider.overrideWith((ref) async => [
+              for (final word in ['Pen', 'book'])
+                MyWord(
+                  word: word,
+                  language: 'en',
+                  photoNoteIds: const ['p'],
+                  lessonPhotoIds: const {'p'},
+                ),
+              const MyWord(word: 'x', language: 'en', photoNoteIds: ['p']),
+            ]),
+        lessonDayProgressProvider.overrideWith((ref, key) => Stream.value([
+              LessonDayProgress(
+                missionDate: DateTime.utc(2026, 9, 24),
+                completedItems: 1,
+                totalItems: 2,
+              ),
+            ])),
+        lessonReceiptLoaderProvider.overrideWithValue((range) async {
+          asked.add(range);
+          return {DateTime.utc(2026, 9, 24): 2, DateTime.utc(2026, 9, 25): 2};
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final subscription = container.listen(homeDailyLessonProvider, (_, __) {});
+    addTearDown(subscription.close);
+    await pumpEventQueue();
+    final overview = subscription.read().requireValue;
+    expect(asked.single.userId, _userId);
+    expect(overview.todayNode.reviewWords, 2);
+    expect(overview.todayNode.status, DailyLessonStatus.ready);
+    for (final day in [24, 25]) {
+      expect(_node(overview, day).status, DailyLessonStatus.completed);
+      expect(_node(overview, day).completedOnOtherDevice, isTrue);
+      expect(_node(overview, day).isEmpty, isFalse);
+    }
+    expect(_node(overview, 26).status, DailyLessonStatus.expired);
   });
 
   test('period navigation shifts week and month then returns to today', () {

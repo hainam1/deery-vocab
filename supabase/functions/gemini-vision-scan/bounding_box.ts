@@ -5,6 +5,11 @@ export interface BoundingBox {
   h: number;
 }
 
+export interface ObjectPoint {
+  x: number;
+  y: number;
+}
+
 export const DEFAULT_BOUNDING_BOX_RATIO = 0.25;
 
 const MIN_COORDINATE = 0;
@@ -141,6 +146,29 @@ export function shrinkBoundingBox(
   );
 
   return { x, y, w: width, h: height };
+}
+
+/**
+ * Reads the model's `point: [y, x]`, a spot lying on the object itself. A spot
+ * outside the object's own box is a mistake, so it is ignored.
+ */
+export function readObjectPoint(
+  raw: unknown,
+  fullBox: BoundingBox,
+): ObjectPoint | null {
+  const outer = raw && typeof raw === "object"
+    ? (raw as { point?: unknown }).point
+    : null;
+  const point = Array.isArray(outer) && outer.length === 1 &&
+      Array.isArray(outer[0])
+    ? outer[0]
+    : outer;
+  if (!Array.isArray(point) || point.length !== 2) return null;
+  const [y, x] = point;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const inside = x >= fullBox.x && x <= fullBox.x + fullBox.w &&
+    y >= fullBox.y && y <= fullBox.y + fullBox.h;
+  return inside ? { x: Math.round(x), y: Math.round(y) } : null;
 }
 
 function normalizedExtent(value: number, start: number): number {

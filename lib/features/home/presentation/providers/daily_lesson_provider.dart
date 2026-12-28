@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,8 +11,12 @@ import '../../../library/domain/entities/scan_models.dart';
 import '../../../library/domain/repositories/library_repository.dart';
 import '../../../library/presentation/providers/library_provider.dart';
 import '../../../onboarding/presentation/providers/onboarding_provider.dart';
+import '../../../mini_games/domain/lesson_game.dart';
 import '../../../mini_games/domain/lesson_session.dart';
+import '../../../mini_games/presentation/providers/lesson_receipts_provider.dart';
 import '../../../mini_games/presentation/providers/lesson_session_provider.dart';
+import '../../../my_words/my_words.dart';
+import '../../../my_words/word_memory.dart';
 import '../../domain/daily_mission.dart';
 import 'daily_mission_provider.dart';
 
@@ -115,6 +120,7 @@ class DailyLessonProgress {
     LessonCompletionSyncStatus? syncStatus,
     bool pendingSync = false,
     this.lastSyncErrorCode,
+    this.onOtherDevice = false,
   }) : syncStatus = syncStatus ??
             (pendingSync ? LessonCompletionSyncStatus.pending : null);
 
@@ -123,6 +129,9 @@ class DailyLessonProgress {
   final String? completionResultId;
   final LessonCompletionSyncStatus? syncStatus;
   final String? lastSyncErrorCode;
+
+  /// Finished on another device: the lesson itself is not on this one.
+  final bool onOtherDevice;
 
   bool get pendingSync => {
         LessonCompletionSyncStatus.pending,
@@ -146,6 +155,8 @@ class DailyLessonNode {
     required this.exclusionReasons,
     required this.photoNoteIds,
     required this.hasSystemPending,
+    this.reviewWords = 0,
+    this.completedOnOtherDevice = false,
     this.completionResultId,
     this.lastSyncErrorCode,
   });
@@ -155,17 +166,31 @@ class DailyLessonNode {
   final DateTime endsAt;
   final DailyLessonStatus status;
   final int targetWords;
+
+  /// From the photos of the day.
   final int validWords;
+
+  /// Older words that fill the lesson up to [targetWords]; only today.
+  final int reviewWords;
   final int correctWords;
   final int photoCount;
   final int projectedYuzu;
   final Map<DailyLessonExclusionReason, int> exclusionReasons;
   final List<String> photoNoteIds;
   final bool hasSystemPending;
+  final bool completedOnOtherDevice;
   final String? completionResultId;
   final String? lastSyncErrorCode;
 
-  int get missingWords => (targetWords - validWords).clamp(0, targetWords);
+  int get lessonWords => validWords + reviewWords;
+
+  int get missingWords => (targetWords - lessonWords).clamp(0, targetWords);
+
+  /// Nothing to open: no photos and no lesson either.
+  bool get isEmpty =>
+      photoCount == 0 &&
+      (status == DailyLessonStatus.noData ||
+          status == DailyLessonStatus.expired);
 
   bool get canRetake => exclusionReasons.keys.any(
         (reason) => switch (reason) {
@@ -361,32 +386,44 @@ final homeDailyLessonProvider =
   final target = currentMission?.targetWords ?? fallbackTarget;
 
   List<LessonDayProgress> localProgress = const [];
+  Map<DateTime, int> receipts = const {};
+  Set<String> olderWords = const {};
   if (userId != null) {
     final from =
         selection.startDay.isBefore(today) ? selection.startDay : today;
     final selectionEnd = selection.endDayExclusive;
     final todayEnd = today.add(const Duration(days: 1));
     final to = selectionEnd.isAfter(todayEnd) ? selectionEnd : todayEnd;
-    localProgress = ref
-            .watch(
-              lessonDayProgressProvider((
-                userId: userId,
-                fromInclusive: from,
-                toExclusive: to,
-              )),
-            )
-            .valueOrNull ??
-        const [];
+    final range = (userId: userId, fromInclusive: from, toExclusive: to);
+    localProgress =
+        ref.watch(lessonDayProgressProvider(range)).valueOrNull ?? const [];
+    receipts = ref.watch(lessonReceiptsProvider(range)).valueOrNull ?? const {};
+    olderWords = {
+      for (final word
+          in ref.watch(practiceWordsProvider).valueOrNull ?? const <MyWord>[])
+        if (word.lessonPhotoIds.isNotEmpty)
+          if (normalizeLessonAnswer(word.word) case final answer
+              when isLessonAnswer(answer))
+            answer,
+    };
   }
   final progressByDay = <DateTime, DailyLessonProgress>{
-    for (final progress in localProgress)
-      progress.missionDate: DailyLessonProgress(
-        correctCount: progress.completedItems,
-        completed: progress.isCompleted,
-        completionResultId: progress.completionResultId,
-        syncStatus: progress.syncStatus,
-        lastSyncErrorCode: progress.lastSyncErrorCode,
+    for (final MapEntry(key: day, value: words) in receipts.entries)
+      day: DailyLessonProgress(
+        correctCount: words,
+        completed: true,
+        onOtherDevice: true,
       ),
+    for (final progress in localProgress)
+      // An unfinished lesson here does not hide a finished one.
+      if (progress.isCompleted || !receipts.containsKey(progress.missionDate))
+        progress.missionDate: DailyLessonProgress(
+          correctCount: progress.completedItems,
+          completed: progress.isCompleted,
+          completionResultId: progress.completionResultId,
+          syncStatus: progress.syncStatus,
+          lastSyncErrorCode: progress.lastSyncErrorCode,
+        ),
   };
 
   if (userId == null) {
@@ -398,6 +435,7 @@ final homeDailyLessonProvider =
         now: now,
         dailyTarget: target,
         progressByDay: progressByDay,
+        olderWords: olderWords,
       ),
     );
   }
@@ -417,6 +455,7 @@ final homeDailyLessonProvider =
         now: now,
         dailyTarget: target,
         progressByDay: progressByDay,
+        olderWords: olderWords,
       ),
     ),
   );
@@ -457,6 +496,7 @@ final homeDailyLessonProvider =
           now: now,
           dailyTarget: target,
           progressByDay: progressByDay,
+          olderWords: olderWords,
         ),
       ),
     ),
@@ -471,6 +511,7 @@ Stream<DailyLessonOverview> _watchDailyLessonOverview({
   required DateTime now,
   required int dailyTarget,
   required Map<DateTime, DailyLessonProgress> progressByDay,
+  required Set<String> olderWords,
 }) {
   final today = boundary.dayFor(now);
   final selectionQuery = PhotoNoteQuery(
@@ -510,6 +551,7 @@ Stream<DailyLessonOverview> _watchDailyLessonOverview({
       now: now,
       dailyTarget: dailyTarget,
       progressByDay: progressByDay,
+      olderWords: olderWords,
     );
   });
 }
@@ -577,6 +619,7 @@ Stream<List<PhotoNote>> _combinePhotoNoteStreams(
   return controller.stream;
 }
 
+/// [olderWords] are the normalized words that may fill up the lesson of today.
 DailyLessonOverview buildDailyLessonOverview({
   required Iterable<PhotoNoteSnapshot> snapshots,
   required HomeLessonMapSelection selection,
@@ -584,6 +627,7 @@ DailyLessonOverview buildDailyLessonOverview({
   required DateTime now,
   required int dailyTarget,
   Map<DateTime, DailyLessonProgress> progressByDay = const {},
+  Set<String> olderWords = const {},
 }) {
   if (dailyTarget <= 0) {
     throw ArgumentError.value(dailyTarget, 'dailyTarget', 'must be positive');
@@ -615,6 +659,7 @@ DailyLessonOverview buildDailyLessonOverview({
         dailyTarget: target,
         snapshots: grouped[dayKey] ?? const [],
         progress: progressByDay[dayKey],
+        olderWords: _sameDay(dayKey, today) ? olderWords : const {},
       ),
     );
   }
@@ -631,6 +676,7 @@ DailyLessonOverview buildDailyLessonOverview({
           dailyTarget: todayTarget,
           snapshots: grouped[today] ?? const [],
           progress: progressByDay[today],
+          olderWords: olderWords,
         );
   return DailyLessonOverview(
     today: today,
@@ -649,6 +695,7 @@ DailyLessonNode _buildNode({
   required DateTime today,
   required int dailyTarget,
   required List<PhotoNoteSnapshot> snapshots,
+  required Set<String> olderWords,
   DailyLessonProgress? progress,
 }) {
   final validWords = <String>{};
@@ -695,10 +742,10 @@ DailyLessonNode _buildNode({
         addReason(DailyLessonExclusionReason.notRecognized);
         continue;
       }
-      final word = _normalizeWord(
-        latest?.correctedWord ?? detection.wordNormalized,
-      );
-      if (word.isEmpty) {
+      // The same words as in the lesson, see buildLessonSource.
+      final word =
+          normalizeLessonAnswer(latest?.correctedWord ?? detection.wordRaw);
+      if (!isLessonAnswer(word)) {
         addReason(DailyLessonExclusionReason.notRecognized);
       } else if (!validWords.add(word)) {
         addReason(DailyLessonExclusionReason.duplicate);
@@ -706,10 +753,15 @@ DailyLessonNode _buildNode({
     }
   }
 
+  final reviewWords = min(
+    olderWords.difference(validWords).length,
+    max(0, dailyTarget - validWords.length),
+  );
+  final lessonWords = validWords.length + reviewWords;
   final status = _resolveStatus(
     day: day,
     today: today,
-    validWords: validWords.length,
+    lessonWords: lessonWords,
     targetWords: dailyTarget,
     hasPending: hasPending,
     progress: progress,
@@ -721,12 +773,14 @@ DailyLessonNode _buildNode({
     status: status,
     targetWords: dailyTarget,
     validWords: validWords.length,
-    correctWords: progress?.correctCount.clamp(0, validWords.length) ?? 0,
+    reviewWords: reviewWords,
+    correctWords: progress?.correctCount.clamp(0, lessonWords) ?? 0,
     photoCount: snapshots.length,
-    projectedYuzu: _projectedYuzu(validWords.length, dailyTarget),
+    projectedYuzu: _projectedYuzu(lessonWords, dailyTarget),
     exclusionReasons: Map.unmodifiable(reasons),
     photoNoteIds: List.unmodifiable(photoNoteIds),
     hasSystemPending: hasPending,
+    completedOnOtherDevice: progress?.onOtherDevice ?? false,
     completionResultId: progress?.completionResultId,
     lastSyncErrorCode: progress?.lastSyncErrorCode,
   );
@@ -735,7 +789,7 @@ DailyLessonNode _buildNode({
 DailyLessonStatus _resolveStatus({
   required DateTime day,
   required DateTime today,
-  required int validWords,
+  required int lessonWords,
   required int targetWords,
   required bool hasPending,
   DailyLessonProgress? progress,
@@ -745,7 +799,7 @@ DailyLessonStatus _resolveStatus({
   if (progress?.completed == true) return DailyLessonStatus.completed;
   if ((progress?.correctCount ?? 0) > 0) return DailyLessonStatus.inProgress;
   if (day.isBefore(today) && !hasPending) return DailyLessonStatus.expired;
-  if (validWords < targetWords) return DailyLessonStatus.noData;
+  if (lessonWords < targetWords) return DailyLessonStatus.noData;
   return DailyLessonStatus.ready;
 }
 
@@ -760,15 +814,10 @@ DailyLessonExclusionReason _reasonForScanError(String? code) {
   return DailyLessonExclusionReason.notRecognized;
 }
 
-String _normalizeWord(String value) =>
-    value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-
-int _projectedYuzu(int validWords, int targetWords) {
-  if (validWords < targetWords) return 0;
-  if (validWords >= targetWords * 2) return 150;
-  if (validWords * 2 >= targetWords * 3) return 130;
-  return 100;
-}
+/// The lesson takes exactly the target number of words, so more words on Home
+/// never reach the higher rewards of the server (130 and 150).
+int _projectedYuzu(int lessonWords, int targetWords) =>
+    lessonWords < targetWords ? 0 : 100;
 
 bool _sameDay(DateTime left, DateTime right) =>
     left.year == right.year &&

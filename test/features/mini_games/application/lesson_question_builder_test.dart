@@ -28,7 +28,6 @@ void main() {
       mastery = applyLessonAttempt(
         mastery,
         _correct('attempt-${asked.length}', question.itemIds),
-        allOrNothing: true,
       ).state;
     }
     expect(asked, [
@@ -36,6 +35,29 @@ void main() {
       ['five'],
       ['other'],
     ]);
+  });
+
+  test('words to repeat come after the other photos', () {
+    final items = [
+      _item('one', photoNoteId: 'photo-a'),
+      _item('two', photoNoteId: 'photo-a'),
+      _item('other', photoNoteId: 'photo-b'),
+    ];
+    List<String> asked(List<String> queue) => builder
+        .next(
+          mastery: LessonMasteryState(
+            itemIds: ['one', 'two', 'other'],
+            pendingQueue: queue,
+            masteredItemIds: {'one', 'two', 'other'}.difference(queue.toSet()),
+          ),
+          items: items,
+          questionId: 'question',
+          gameSequence: true,
+        )!
+        .itemIds;
+    expect(asked(['one', 'two', 'other']), ['one', 'two']);
+    expect(asked(['other', 'one']), ['other']);
+    expect(asked(['one']), ['one']);
   });
 
   test('a game sequence leaves out words that are already mastered', () {
@@ -53,7 +75,7 @@ void main() {
       questionId: 'question-1',
       gameSequence: true,
     );
-    expect(question!.itemIds, ['one', 'three']);
+    expect(question!.itemIds, ['three', 'one']);
   });
 
   test('without a sequence words are filled in one at a time', () {

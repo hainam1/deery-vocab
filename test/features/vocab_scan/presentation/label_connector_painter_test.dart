@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 import 'dart:typed_data';
 
 import 'package:capy_vocab/core/services/gemini_vision_service.dart';
-import 'package:capy_vocab/features/vocab_scan/domain/forbidden_zone_builder.dart';
 import 'package:capy_vocab/features/vocab_scan/domain/image_rect_calculator.dart';
 import 'package:capy_vocab/features/vocab_scan/domain/label_connector_geometry.dart';
 import 'package:capy_vocab/features/vocab_scan/domain/label_placement_solver.dart';
@@ -131,7 +130,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final solvedLabels = _solveWardrobeDemo();
-    // Adaptive radius places this fixture entirely in the ideal tier. Mark one
+    // This fixture leaves room for every label. Mark one
     // immutable test copy as fallbackEdge so the painter keeps deterministic
     // dashed-line coverage without requiring the solver to fail placement.
     final first = solvedLabels.first;
@@ -141,9 +140,7 @@ void main() {
         labelRect: first.labelRect,
         anchorBox: first.anchorBox,
         quality: PlacementQuality.fallbackEdge,
-        overlapsForbiddenZone: first.overlapsForbiddenZone,
-        overlapsPlacedLabel: first.overlapsPlacedLabel,
-        collisionGeometry: first.collisionGeometry,
+        route: first.route,
       ),
       ...solvedLabels.skip(1),
     ];
@@ -199,33 +196,16 @@ List<PlacedLabel> _solveWardrobeDemo() {
       y: box.top,
       w: box.width,
       h: box.height,
+      fullBox: box,
     );
   });
-  final imageRect = ImageRectCalculator.calculate(
-    sourceImageSize: _sourceImageSize,
-    canvasSize: _canvasSize,
-  );
-  final anchorBoxes = words
-      .map(
-        (word) => ImageRectCalculator.detectionRect(
-          detection: word,
-          imageRect: imageRect,
-        ),
-      )
-      .toList(growable: false);
 
   return solve(
     words: words,
     labelSizes: const LabelSizeMeasurer().measureAll(words, _fullStyle),
-    anchorBoxes: anchorBoxes,
-    forbiddenZones: ForbiddenZoneBuilder.build(
-      words: words,
-      sourceImageSize: _sourceImageSize,
-      canvasSize: _canvasSize,
-    ),
+    compactLabelSizes:
+        const LabelSizeMeasurer().measureAll(words, _compactStyle),
     canvasSize: _canvasSize,
-    measurer: const LabelSizeMeasurer(),
-    compactStyleConfig: _compactStyle,
   );
 }
 
@@ -269,7 +249,6 @@ class _WardrobeConnectorDemoPainter extends CustomPainter {
       canvas,
       placedLabels,
       labelRectResolver: (placed) => _geometryFor(placed).cardRect,
-      canvasSize: size,
     );
 
     for (final placed in placedLabels) {
@@ -331,7 +310,7 @@ class _WardrobeConnectorDemoPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: _canvasSize.width - 24);
-    legend.paint(canvas, const Offset(12, 12));
+    legend.paint(canvas, const Offset(12, 470));
   }
 
   @override
@@ -349,7 +328,7 @@ LabelUnitGeometry _geometryFor(PlacedLabel placed) {
   );
 }
 
-const _sourceImageSize = Size(400, 400);
+const _sourceImageSize = Size(300, 500);
 const _canvasSize = Size(300, 500);
 
 const _fullStyle = LabelStyleConfig(

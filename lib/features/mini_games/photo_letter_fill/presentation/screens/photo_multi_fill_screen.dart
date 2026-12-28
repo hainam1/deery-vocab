@@ -32,7 +32,10 @@ class PhotoMultiFillScreen extends StatefulWidget {
   final List<LessonMasteryItem> items;
   final LibraryMediaLoader mediaLoader;
   final ValueChanged<String> onChanged;
-  final ValueChanged<Map<String, String>> onSubmit;
+
+  /// The typed words, and the words that the last hint had written out.
+  final void Function(Map<String, String> answers, Set<String> answersShown)
+      onSubmit;
   final String? initialDraftJson;
   final bool enabled;
   final Future<LessonWordHints> Function(LessonMasteryItem)? loadHints;
@@ -48,6 +51,9 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
   final Map<String, int> _hintLevels = {};
   final Map<String, Future<LessonWordHints>> _hintFutures = {};
   static const _hintDuration = Duration(seconds: 5);
+
+  /// The hint level that writes out the word itself.
+  static const _answerHint = 3;
   static final _whitespace = RegExp(r'\s');
   static final _stripSpaces = FilteringTextInputFormatter.deny(_whitespace);
   // Latin letters with their marks, apostrophes, hyphens and spaces.
@@ -75,7 +81,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
     }
     for (final item in widget.items) {
       final level = savedHints[item.id];
-      _hintLevels[item.id] = level is int ? level.clamp(0, 3) : 0;
+      _hintLevels[item.id] = level is int ? level.clamp(0, _answerHint) : 0;
       final characters = item.answerNormalized.characters.toList();
       final saved = draft[item.id];
       final controller = TextEditingController(
@@ -195,7 +201,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
   void _showHint(LessonMasteryItem item) {
     _hintTimers.remove(item.id)?.cancel();
     setState(() {
-      _hintLevels[item.id] = (_hintLevels[item.id]! + 1).clamp(0, 3);
+      _hintLevels[item.id] = (_hintLevels[item.id]! + 1).clamp(0, _answerHint);
       _visibleHints.add(item.id);
     });
     _changed();
@@ -333,7 +339,11 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
           expand: true,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           onPressed: widget.enabled && _complete
-              ? () => widget.onSubmit(_answers)
+              ? () => widget.onSubmit(_answers, {
+                    for (final MapEntry(:key, value: level)
+                        in _hintLevels.entries)
+                      if (level >= _answerHint) key,
+                  })
               : null,
         ),
       ],
@@ -447,7 +457,7 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
     return FutureBuilder<LessonWordHints>(
       future: future,
       builder: (context, snapshot) {
-        final forms = splitReading(snapshot.data?.phonetic);
+        final forms = splitReading(snapshot.data?.phonetic, word: item.answer);
         return Container(
           key: Key('photo-fill-hint-panel-${item.id}'),
           width: double.infinity,
@@ -484,11 +494,11 @@ class _PhotoMultiFillScreenState extends State<PhotoMultiFillScreen> {
                       Text(tr('Phiên âm: {0}',
                           [forms.reading ?? tr('Chưa có phiên âm.')])),
                   ],
-                  if (level >= 3)
+                  if (level >= _answerHint)
                     Text(tr('Từ vựng: {0}', [item.answer]),
                         style: const TextStyle(fontWeight: FontWeight.w900)),
                   // Not earlier: "die Stühle" is nearly the answer.
-                  if (level >= 3 && forms.plural != null)
+                  if (level >= _answerHint && forms.plural != null)
                     Text(pluralLabel(forms.plural!)),
                 ],
               )),

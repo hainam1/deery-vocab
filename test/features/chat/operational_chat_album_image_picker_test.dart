@@ -186,5 +186,9 @@ void main() {
     expect(selected?.labels.single.word, 'tea');
     expect(selected?.labels.single.phonetic, '/tiː/');
     expect(selected?.labels.single.meaning, 'trà');
+    // The friend's arrow points at the middle of the same object.
+    final label = selected!.labels.single;
+    expect(label.x + label.width / 2, closeTo(.25, 1e-9));
+    expect(label.y + label.height / 2, closeTo(.3, 1e-9));
   });
 }

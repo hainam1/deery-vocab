@@ -11,6 +11,7 @@ import 'package:capy_vocab/features/language_profile/domain/entities/language_pr
 import 'package:capy_vocab/features/language_profile/presentation/language_profile_provider.dart';
 import 'package:capy_vocab/features/library/domain/library_domain.dart';
 import 'package:capy_vocab/features/library/presentation/providers/library_provider.dart';
+import 'package:capy_vocab/features/my_words/word_memory.dart';
 import 'package:capy_vocab/features/solo_arena/domain/arena_models.dart';
 import 'package:capy_vocab/features/word_card/word_card_screen.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../shared/fake_learning_repository.dart';
 
 String _id(int number) =>
     '00000000-0000-4000-8000-${number.toString().padLeft(12, '0')}';
@@ -145,8 +148,15 @@ class _Library implements LibraryRepository {
                     ?.lastOrNull?.correctedWord,
                 correctedPhonetic: null,
                 correctedMeaningVi: null,
+                inLesson: word.boundingBox != null,
               ),
       ];
+
+  @override
+  Future<Map<String, Map<String, String>>> getScannedTopics({
+    required String userId,
+  }) async =>
+      const {};
 
   @override
   Future<PhotoNoteSnapshot?> getPhotoNoteSnapshot({
@@ -271,7 +281,9 @@ class _World {
         flashcardGatewayProvider.overrideWithValue(gateway),
         wordAudioProvider.overrideWithValue(audio),
         cardPhotoProvider.overrideWith((_, __) async => null),
+        learningRepositoryProvider.overrideWith((_) async => memory),
       ];
+  final memory = FakeLearningRepository();
 
   ProviderContainer container() {
     final container = ProviderContainer(overrides: overrides);
@@ -283,6 +295,7 @@ class _World {
     WidgetTester tester, {
     String? photo,
     String? review,
+    bool today = false,
     Size size = const Size(390, 844),
     double textScale = 1,
   }) async {
@@ -301,6 +314,7 @@ class _World {
           builder: (_, state) => FlashcardsScreen(
             photoNoteId: state.uri.queryParameters['photo'],
             reviewTaskId: state.uri.queryParameters['review'],
+            today: state.uri.queryParameters.containsKey('today'),
           ),
         ),
       ],
@@ -314,7 +328,7 @@ class _World {
       router.push(switch ((photo, review)) {
         (final photo?, _) => '/flashcards?photo=$photo',
         (_, final review?) => '/flashcards?review=$review',
-        _ => '/flashcards',
+        _ => today ? '/flashcards?today' : '/flashcards',
       }),
     );
     await tester.pumpAndSettle();
@@ -485,6 +499,21 @@ void main() {
       expect(deck!.map((card) => card.word).toSet(), hasLength(10));
     });
 
+    test('từ của tôi: từ đến hạn được chọn trước, từ đang nghỉ sau cùng',
+        () async {
+      final world = _World(photos: [
+        for (var i = 1; i <= 15; i++) _photo(i, ['word $i']),
+      ]);
+      final container = world.container();
+      final record = container.read(wordMemoryRecorderProvider);
+      await record({'word 14': false, 'word 15': false});
+      await record({for (var i = 1; i <= 5; i++) 'word $i': true});
+      final deck = await container
+          .read(flashcardDeckProvider(const MyFlashcards()).future);
+      expect(deck!.map((card) => card.word).toSet(),
+          {for (var i = 6; i <= 15; i++) 'word $i'});
+    });
+
     test('từ của tôi theo một ngôn ngữ: chỉ đọc ảnh của các từ đã chọn',
         () async {
       final world = _World(photos: [
@@ -503,6 +532,45 @@ void main() {
     });
   });
 
+  testWidgets('mặt sau hiện số nhiều, trừ tiếng Anh', (tester) async {
+    Future<void> show(Flashcard card, WordInfo info) => tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  height: 600,
+                  child: FlashcardFace(
+                    card: card,
+                    info: info,
+                    flipped: true,
+                    onFlip: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    // From the word bank, then from the photo itself.
+    await show(const Flashcard(word: 'der Hund', language: 'de'),
+        const WordInfo(plural: 'die Hunde'));
+    expect(find.text('Số nhiều: die Hunde'), findsOneWidget);
+    await show(
+        const Flashcard(
+            word: 'la silla', language: 'es', phonetic: '/x/ · Pl. sillas'),
+        const WordInfo());
+    expect(find.text('Số nhiều: sillas'), findsOneWidget);
+
+    await show(const Flashcard(word: 'dog', language: 'en'),
+        const WordInfo(plural: 'dogs'));
+    expect(find.textContaining('Số nhiều'), findsNothing);
+    await show(
+        const Flashcard(
+            word: 'chair', language: 'en', phonetic: '/x/ · Pl. chairs'),
+        const WordInfo());
+    expect(find.text('/x/'), findsOneWidget);
+    expect(find.textContaining('Số nhiều'), findsNothing);
+  });
+
   testWidgets('kho từ điển: chọn mức, lật, trả lời, ôn lại từ chưa nhớ',
       (tester) async {
     final world = _World();
@@ -517,7 +585,8 @@ void main() {
     await tester.tap(find.text('dog'));
     await tester.pumpAndSettle();
     expect(find.text('nghĩa dog'), findsOneWidget);
-    expect(find.text('Số nhiều: dogs'), findsOneWidget);
+    // English shows no plural, though the word bank knows it.
+    expect(find.textContaining('Số nhiều'), findsNothing);
     expect(find.text('Danh từ'), findsOneWidget);
     expect(find.text('Anh ấy chăm con chó này.'), findsOneWidget);
     expect(find.text('#77 CK · #88 trang'), findsOneWidget);
@@ -582,6 +651,47 @@ void main() {
     await press(LogicalKeyboardKey.space);
     await press(LogicalKeyboardKey.arrowRight);
     expect(find.byKey(const Key('flashcards-result')), findsOneWidget);
+  });
+
+  testWidgets('ôn hôm nay: từ chưa nhớ đến lại, ôn xong thì báo xong',
+      (tester) async {
+    final world = _World(photos: [
+      _photo(1, ['dog', 'teapot']),
+    ]);
+    await world.open(tester);
+    expect(find.text('Ôn hôm nay · 2 từ'), findsOneWidget);
+    await _tap(tester, 'flashcards-today');
+    final first = _word(tester);
+    await _tap(tester, 'flashcards-flip');
+    await _tap(tester, 'flashcards-missed');
+    expect(world.memory.steps, {first: 0});
+    for (var i = 0; i < 2; i++) {
+      await _tap(tester, 'flashcards-flip');
+      await _tap(tester, 'flashcards-known');
+    }
+    expect(world.memory.steps, {'dog': 1, 'teapot': 1});
+    await _tap(tester, 'flashcards-again');
+    expect(find.text('Hôm nay bạn đã ôn xong.'), findsOneWidget);
+    await _tap(tester, 'flashcards-back');
+    expect(find.byKey(const Key('flashcards-today')), findsNothing);
+    expect(find.byKey(const Key('flashcards-mine')), findsOneWidget);
+  });
+
+  testWidgets('mở thẳng phần ôn hôm nay; từ của kho từ điển không ghi lại',
+      (tester) async {
+    final world = _World(photos: [
+      _photo(1, ['dog']),
+    ]);
+    await world.open(tester, today: true);
+    expect(_word(tester), 'dog');
+    await tester.pumpWidget(const SizedBox());
+
+    final dictionary = _World();
+    await dictionary.open(tester);
+    await _tap(tester, 'flashcards-dictionary');
+    await _tap(tester, 'flashcards-flip');
+    await _tap(tester, 'flashcards-known');
+    expect(dictionary.memory.steps, isEmpty);
   });
 
   testWidgets('từ của ảnh học được khi mất mạng, ví dụ tải lại được',

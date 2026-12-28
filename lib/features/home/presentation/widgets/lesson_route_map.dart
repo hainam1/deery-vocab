@@ -198,7 +198,7 @@ class _RouteDay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locked = node.photoCount == 0;
+    final locked = node.isEmpty;
     final failed = node.status == DailyLessonStatus.syncFailed;
     // Today can still get a photo, so it is not locked.
     final empty = locked && isToday;
@@ -238,14 +238,14 @@ class _RouteDay extends StatelessWidget {
             node.day.day,
             node.day.month,
             statusLabel,
-            node.validWords,
+            node.lessonWords,
             node.targetWords
           ]),
           child: Tooltip(
             message: tr('{0}/{1}: {2}/{3} từ', [
               node.day.day,
               node.day.month,
-              node.validWords,
+              node.lessonWords,
               node.targetWords
             ]),
             child: Stack(

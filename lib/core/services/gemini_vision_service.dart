@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show Offset, Rect;
 
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/object_area.dart';
 import '../utils/random_uuid.dart';
 import 'supabase_service.dart';
 import '../i18n/tr.dart';
@@ -363,6 +365,8 @@ class VocabDetection {
     required this.h,
     this.partOfSpeech = '',
     this.topic,
+    this.fullBox,
+    this.point,
   });
 
   factory VocabDetection.fromJson(
@@ -397,6 +401,7 @@ class VocabDetection {
       );
     }
 
+    final fullBox = readScanBox(json['full_box']);
     return VocabDetection(
       number: number,
       word: word,
@@ -407,6 +412,8 @@ class VocabDetection {
       w: width / 1000.0,
       h: height / 1000.0,
       topic: json['topic'] is String ? json['topic'] as String : null,
+      fullBox: fullBox,
+      point: readScanPoint(json['point'], fullBox),
     );
   }
 
@@ -418,10 +425,23 @@ class VocabDetection {
 
   /// What the album sorts the word by; null from an older server.
   final String? topic;
+
+  /// The middle of the object, 0-1. See [objectBox] for the whole of it.
   final double x;
   final double y;
   final double w;
   final double h;
+
+  /// The whole object, 0-1; null from an older server.
+  final Rect? fullBox;
+
+  /// A spot on the object itself, 0-1; null when the scan gave none.
+  final Offset? point;
+
+  Rect get objectBox => fullBox ?? estimateObjectBox(Rect.fromLTWH(x, y, w, h));
+
+  /// Where an arrow should end.
+  Offset get arrowTarget => point ?? objectBox.center;
 
   String get meaningVi => meaning;
   String get numberedWord => '$number. $word';
@@ -437,6 +457,8 @@ class VocabDetection {
         h: h,
         partOfSpeech: partOfSpeech,
         topic: topic,
+        fullBox: fullBox,
+        point: point,
       );
 
   Map<String, dynamic> toJson() => {
@@ -451,6 +473,18 @@ class VocabDetection {
           'w': (w * 1000).round(),
           'h': (h * 1000).round(),
         },
+        if (fullBox case final box?)
+          'full_box': {
+            'x': (box.left * 1000).round(),
+            'y': (box.top * 1000).round(),
+            'w': (box.width * 1000).round(),
+            'h': (box.height * 1000).round(),
+          },
+        if (point case final point?)
+          'point': {
+            'x': (point.dx * 1000).round(),
+            'y': (point.dy * 1000).round(),
+          },
       };
 
   static int _readCoordinate(Map<String, dynamic> box, String key) {

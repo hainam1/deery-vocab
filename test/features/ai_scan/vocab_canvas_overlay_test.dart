@@ -409,27 +409,24 @@ void main() {
     expect(collidingPainter.shouldPaintDeerFor(collidingPlaced), isFalse);
   });
 
-  test('overlap metadata no longer switches labels to orange styling',
-      () async {
+  test('a label that clashes keeps the look of the compact one', () async {
     const painterConfig = VocabOverlayPainter(words: [], imageRect: Rect.zero);
     final measured = const LabelSizeMeasurer().measure(
       _appleWord,
-      painterConfig.fullStyleConfig,
+      painterConfig.compactStyleConfig,
     );
     final footprint = Rect.fromLTWH(20, 20, measured.width, measured.height);
     final normal = PlacedLabel(
       word: _appleWord,
       labelRect: footprint,
       anchorBox: footprint,
-      quality: PlacementQuality.ideal,
+      quality: PlacementQuality.fallbackSmallerFont,
     );
     final overlapping = PlacedLabel(
       word: _appleWord,
       labelRect: footprint,
       anchorBox: footprint,
-      quality: PlacementQuality.ideal,
-      overlapsForbiddenZone: true,
-      overlapsPlacedLabel: true,
+      quality: PlacementQuality.fallbackEdge,
     );
 
     expect(
@@ -1277,6 +1274,7 @@ List<VocabDetection> _wardrobeDetections() {
       y: box.top,
       w: box.width,
       h: box.height,
+      fullBox: box,
     );
   });
 }
@@ -1301,6 +1299,7 @@ List<VocabDetection> _withCacheRevision(
           y: word.y,
           w: word.w,
           h: word.h,
+          fullBox: word.fullBox,
         ),
       )
       .toList(growable: false);

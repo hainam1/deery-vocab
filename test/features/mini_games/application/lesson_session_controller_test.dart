@@ -127,7 +127,7 @@ void main() {
     ]);
   });
 
-  test('a wrong word repeats the photo; filling persists across reopen',
+  test('only a wrong word is asked again; filling persists across reopen',
       () async {
     final first = _controller(
         store: store,
@@ -136,7 +136,6 @@ void main() {
         idPrefix: 'initial-');
     await first.openDaily(_request(targetWords: 2));
     final fillId = first.state.question!.id;
-    final itemIds = first.state.question!.itemIds;
     await first.pause(draftJson: '{"letters":{"saved":[]}}', now: _now);
     first.dispose();
     await libraryDatabase.close();
@@ -152,13 +151,39 @@ void main() {
     final items = reopened.state.session!.items;
     await reopened.submitMultiFill(
         {items.first.id: items.first.answer, items.last.id: 'wrong'});
-    expect(reopened.state.session!.mastery.completedCount, 0);
+    expect(reopened.state.session!.mastery.completedCount, 1);
     reopened.continueAfterFeedback();
     expect(reopened.state.question!.id, isNot(fillId));
-    expect(reopened.state.question!.itemIds, itemIds);
-    await reopened
-        .submitMultiFill({for (final item in items) item.id: item.answer});
+    expect(reopened.state.question!.itemIds, [items.last.id]);
+    await reopened.submitMultiFill({items.last.id: items.last.answer});
     expect(reopened.state.session!.status, LessonSessionStatus.completed);
+  });
+
+  test('a word whose answer was shown is typed again without the hint',
+      () async {
+    final controller = _controller(
+        store: store, repository: repository, mediaLoader: mediaLoader);
+    addTearDown(controller.dispose);
+    await controller.openDaily(_request(targetWords: 2));
+    final items = controller.state.session!.items;
+    await controller.submitMultiFill(
+        {for (final item in items) item.id: item.answer},
+        answersShown: {items.first.id});
+    final sessionId = controller.state.session!.id;
+    expect(controller.state.session!.status, LessonSessionStatus.active);
+    expect(controller.state.session!.mastery.masteredItemIds, {items.last.id});
+    // The stored attempt remembers it as well.
+    final stored = await store.get(userId: _userId, sessionId: sessionId);
+    expect(
+        stored!.mastery.attempts.values.single.verdicts
+            .map((verdict) => verdict.answerShown),
+        [true, false]);
+    controller.continueAfterFeedback();
+    expect(controller.state.question!.itemIds, [items.first.id]);
+    await controller.submitMultiFill({items.first.id: items.first.answer});
+    expect(controller.state.session!.status, LessonSessionStatus.completed);
+    expect(await store.readySyncPayloads(userId: _userId, now: _now),
+        hasLength(1));
   });
 
   group('a lesson saved while matching was still played', () {
@@ -504,6 +529,17 @@ void main() {
     expect(reopened.state.phase, LessonFlowPhase.blocked);
     expect(reopened.state.session!.status, LessonSessionStatus.blocked);
     expect(reopened.state.session!.mastery.pendingQueue, hasLength(2));
+
+    // The picture is back, for example downloaded again.
+    mediaLoader.availablePaths.add(snapshot.mediaAsset.displayRelativePath);
+    await reopened.openDaily(
+      _request(
+        targetWords: 2,
+        now: _now.add(const Duration(minutes: 3)),
+      ),
+    );
+    expect(reopened.state.phase, LessonFlowPhase.answering);
+    expect(reopened.state.session!.status, LessonSessionStatus.active);
   });
 
   test('does not create a session before enough valid words exist', () async {
@@ -909,7 +945,8 @@ final class _MutableMediaLoader implements LibraryMediaLoader {
   final Set<String> availablePaths;
 
   @override
-  Future<Uint8List> readBytes(String relativePath) async => Uint8List(1);
+  Future<Uint8List> readBytes(String relativePath) async =>
+      Uint8List(await sizeBytes(relativePath));
 
   @override
   Future<int> sizeBytes(String relativePath) async {

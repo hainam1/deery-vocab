@@ -1,3 +1,4 @@
+import { readBoxArea } from "./bounding_box.ts";
 import type { DetectionKind } from "./detection_hierarchy.ts";
 
 export type DetectionRankingStrategy = "legacy_area" | "hierarchy_v2";
@@ -248,16 +249,6 @@ function deduplicateLegacyWords(words: unknown[]): unknown[] {
 
 function normalizeWord(word: unknown): string {
   return typeof word === "string" ? word.trim().toLowerCase() : "";
-}
-
-function readBoxArea(word: unknown): number {
-  if (!word || typeof word !== "object") return -1;
-  const box = (word as { box?: unknown }).box;
-  if (!box || typeof box !== "object") return -1;
-  const { w, h } = box as { w?: unknown; h?: unknown };
-  if (typeof w !== "number" || typeof h !== "number") return -1;
-  if (!Number.isFinite(w) || !Number.isFinite(h)) return -1;
-  return w >= 0 && h >= 0 ? w * h : -1;
 }
 
 function isDetectionKind(value: unknown): value is DetectionKind {

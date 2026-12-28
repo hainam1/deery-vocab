@@ -66,7 +66,6 @@ void paintAllConnectors(
   Canvas canvas,
   List<PlacedLabel> placedLabels, {
   PlacedLabelRectResolver? labelRectResolver,
-  Size? canvasSize,
   Color color = const Color(0xFFD85B24),
   Color haloColor = const Color(0xFFFFFCF5),
   double strokeWidth = 1.7,
@@ -74,27 +73,15 @@ void paintAllConnectors(
   ConnectorArrowStyle arrowStyle = ConnectorArrowStyle.rounded,
   bool showHalo = true,
 }) {
-  final labelRects = placedLabels
-      .map(
-        (placed) => labelRectResolver?.call(placed) ?? placed.labelRect,
-      )
-      .toList(growable: false);
-  final routes = <ConnectorRoute>[];
-  for (final (index, placed) in placedLabels.indexed) {
-    final route = selectConnectorRoute(
-      labelRect: labelRects[index],
-      targetBox: placed.anchorBox,
-      targetCenter: true,
-      obstacleRects: [
-        for (final (otherIndex, rect) in labelRects.indexed)
-          if (otherIndex != index) rect,
-        for (final (otherIndex, other) in placedLabels.indexed)
-          if (otherIndex != index) other.anchorBox,
-      ],
-      existingRoutes: routes,
-      canvasRect: canvasSize == null ? null : Offset.zero & canvasSize,
-    );
-    routes.add(route);
+  for (final placed in placedLabels) {
+    // Painting the very route the layout checked keeps arrows off labels.
+    final route = placed.route ??
+        connectorRouteFromPath(
+          connectorPathForPlacedLabel(
+            placed,
+            labelRectResolver: labelRectResolver,
+          ),
+        );
     final effectiveLineStyle = lineStyle == ConnectorLineStyle.adaptive
         ? placed.quality == PlacementQuality.fallbackEdge
             ? ConnectorLineStyle.dashed

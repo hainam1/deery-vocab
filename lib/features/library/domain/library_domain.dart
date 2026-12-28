@@ -23,3 +23,4 @@ export 'repositories/photo_note_deletion_repository.dart';
 export 'repositories/library_sync_source.dart';
 export 'repositories/sync_repository.dart';
 export 'repositories/training_repository.dart';
+export 'repositories/vocab_correction_repository.dart';

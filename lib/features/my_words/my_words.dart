@@ -21,6 +21,7 @@ class MyWord {
     this.meaning,
     this.partOfSpeech,
     this.topics = const {},
+    this.lessonPhotoIds = const {},
   });
 
   /// Exactly as next to the photo, so that both find the same recording.
@@ -35,6 +36,9 @@ class MyWord {
 
   /// The newest photo first.
   final List<String> photoNoteIds;
+
+  /// Those of [photoNoteIds] in which a lesson can ask for it.
+  final Set<String> lessonPhotoIds;
 }
 
 String normalizeMyWord(String word) => unorm.nfc(word.trim()).toLowerCase();
@@ -83,6 +87,10 @@ Future<List<MyWord>> collectMyWords(
           if (topic != null && isWordTopic(topic)) topic,
         },
         photoNoteIds: {...?known?.photoNoteIds, row.photoNoteId}.toList(),
+        lessonPhotoIds: {
+          ...?known?.lessonPhotoIds,
+          if (row.inLesson) row.photoNoteId,
+        },
       );
     }
   }
@@ -98,6 +106,7 @@ Future<List<MyWord>> collectMyWords(
               partOfSpeech: word.partOfSpeech,
               topics: listedWordTopics(word.word, word.language, word.meaning),
               photoNoteIds: word.photoNoteIds,
+              lessonPhotoIds: word.lessonPhotoIds,
             ),
   ];
 }

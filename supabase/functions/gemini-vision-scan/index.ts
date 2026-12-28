@@ -42,6 +42,7 @@ import {
 import {
   DEFAULT_BOUNDING_BOX_RATIO,
   normalizeBoundingBox,
+  readObjectPoint,
   shrinkBoundingBox,
 } from "./bounding_box.ts";
 import {
@@ -160,6 +161,15 @@ const RESPONSE_SCHEMA = {
             description:
               "Bounding box coordinates [ymin, xmin, ymax, xmax] as normalized integers from 0 to 1000.",
           },
+          point: {
+            type: "ARRAY",
+            nullable: true,
+            items: { type: "INTEGER" },
+            minItems: 2,
+            maxItems: 2,
+            description:
+              "One spot [y, x] lying on the object itself, as normalized integers from 0 to 1000.",
+          },
         },
         required: ["number", "word", "phonetic", "meaning_vi", "box_2d"],
       },
@@ -202,6 +212,8 @@ Before returning each box, independently verify all four edges:
 - ymax must touch the lowest pixel of the object.
 - xmax must touch the rightmost pixel of the object.
 
+In \`point\`, return one spot [y, x], as 2 INTEGERS on the same 0-1000 scale, where a finger would touch the object to show which one it is. It must lie on the object's own visible surface: never on the background seen through or beside it, and never on another object in front of it. Prefer a spot in the middle of the largest visible part.
+
 Return valid JSON only, with no additional explanation, and never return more than ${MAX_WORDS} elements in the \`words\` array.`;
 }
 
@@ -236,17 +248,28 @@ function logSuspiciousBoxes(words: unknown[], scanId: string) {
   });
 }
 
-function shrinkDetectedWordBox(word: unknown): unknown {
+/**
+ * `box` stays the middle of the object, which released apps point their arrows
+ * at. `full_box` is the whole object and `point` a spot on it, for apps that
+ * read them.
+ */
+function describeWordPosition(word: unknown): unknown {
   if (!word || typeof word !== "object") return word;
   const box = normalizeBoundingBox(word);
   if (!box) return word;
 
-  const shrunkBox = shrinkBoundingBox(box);
-  const { box_2d: _, ...rest } = word as Record<string, unknown>;
+  const fullBox = shrinkBoundingBox(box, 1);
+  const point = readObjectPoint(word, fullBox);
+  const { box_2d: _box, point: _point, ...rest } = word as Record<
+    string,
+    unknown
+  >;
 
   return {
     ...rest,
-    box: shrunkBox,
+    box: shrinkBoundingBox(box),
+    full_box: fullBox,
+    ...(point ? { point } : {}),
   };
 }
 
@@ -476,7 +499,7 @@ Deno.serve(async (req) => {
             model,
             `${prompt}\n\nReturn this JSON contract: {"schema_version":${HIERARCHY_SCHEMA_VERSION},"words":[{"number":1,"id":"d1","kind":"object","parent_id":null,"phrase":false,${
               exampleWordFields(payload.learningLanguage)
-            },"meaning_vi":"cái ghế","topic":"living","box_2d":[0,0,1000,1000]}]}. The item is only a format example, not an object to invent. Use {"schema_version":${HIERARCHY_SCHEMA_VERSION},"words":[]} when no object is identifiable.`,
+            },"meaning_vi":"cái ghế","topic":"living","box_2d":[0,0,1000,1000],"point":[500,500]}]}. The item is only a format example, not an object to invent. Use {"schema_version":${HIERARCHY_SCHEMA_VERSION},"words":[]} when no object is identifiable.`,
             payload.imageBase64,
           )
           : ({
@@ -713,18 +736,18 @@ Deno.serve(async (req) => {
           }),
         );
       }
-      // Select using Gemini's full boxes, then shrink exactly once before the
-      // response reaches Flutter or local persistence.
+      // Select using Gemini's full boxes, then write each position once before
+      // the response reaches Flutter or local persistence.
       const ranking = hierarchyRankingEnabled
         ? selectHierarchyDetections(parsed.words, MAX_WORDS)
         : selectLegacyDetections(parsed.words, MAX_WORDS);
       rankingMetrics = ranking.metrics;
       const selectedWords = ranking.words.map(
         (word: unknown, index: number) => {
-          const wordWithReducedBox = shrinkDetectedWordBox(word);
-          return wordWithReducedBox && typeof wordWithReducedBox === "object"
-            ? { ...wordWithReducedBox, number: index + 1 }
-            : wordWithReducedBox;
+          const positioned = describeWordPosition(word);
+          return positioned && typeof positioned === "object"
+            ? { ...positioned, number: index + 1 }
+            : positioned;
         },
       );
       parsed = { ...parsed, words: selectedWords };

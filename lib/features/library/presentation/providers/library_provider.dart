@@ -14,6 +14,7 @@ import '../../domain/entities/photo_note_snapshot.dart';
 import '../../domain/repositories/album_repository.dart';
 import '../../domain/repositories/library_repository.dart';
 import '../../domain/repositories/local_vocabulary_lookup_repository.dart';
+import '../../domain/repositories/vocab_correction_repository.dart';
 import 'library_cloud_media_restore_provider.dart';
 import 'library_sync_provider.dart';
 
@@ -29,6 +30,11 @@ final libraryRepositoryProvider =
 
 final localVocabularyLookupRepositoryProvider =
     FutureProvider<LocalVocabularyLookupRepository>((ref) async {
+  return ref.watch(libraryStoreProvider.future);
+});
+
+final vocabCorrectionRepositoryProvider =
+    FutureProvider<VocabCorrectionRepository>((ref) async {
   return ref.watch(libraryStoreProvider.future);
 });
 

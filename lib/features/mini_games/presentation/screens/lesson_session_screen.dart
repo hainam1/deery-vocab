@@ -11,10 +11,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/word_reading.dart';
 import '../../../../shared/widgets/graph_paper_background.dart';
 import '../../../../shared/widgets/sticker_button.dart';
+import '../../../library/domain/repositories/library_repository.dart';
 import '../../../library/presentation/providers/library_provider.dart';
+import '../../../my_words/word_memory.dart';
 import '../../application/lesson_question_builder.dart';
 import '../../application/lesson_session_controller.dart';
 import '../../application/lesson_source_builder.dart';
+import '../../data/local/sqlite_lesson_session_store.dart';
 import '../../domain/lesson_game.dart';
 import '../../domain/lesson_session.dart';
 import '../../photo_letter_fill/presentation/screens/photo_letter_fill_screen.dart';
@@ -40,7 +43,10 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
   String? _draftJson;
   String? _visibleQuestionId;
   bool _leaving = false;
-  Object? _initializationError;
+  LessonGradedAttempt? _remembered;
+
+  /// Why the lesson could not even start, in words for the learner.
+  String? _initializationError;
 
   /// The plurals shown with [_pluralsOf], looked up once per question.
   LessonGradedAttempt? _pluralsOf;
@@ -54,7 +60,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
   }
 
   String get _exitLabel => widget.request is ReviewLessonStartRequest
-      ? tr('Về Library')
+      ? tr('Quay lại')
       : tr('Về Home');
 
   @override
@@ -69,15 +75,25 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
     if (currentUserId != widget.request.userId) {
       if (mounted) {
         setState(() {
-          _initializationError = StateError(
-            tr('Phiên đăng nhập không khớp chủ sở hữu bài học.'),
-          );
+          _initializationError =
+              tr('Phiên đăng nhập không khớp chủ sở hữu bài học.');
         });
       }
       return;
     }
-    final store = await ref.read(lessonSessionStoreProvider.future);
-    final repository = await ref.read(libraryRepositoryProvider.future);
+    final SqliteLessonSessionStore store;
+    final LibraryRepository repository;
+    try {
+      store = await ref.read(lessonSessionStoreProvider.future);
+      repository = await ref.read(libraryRepositoryProvider.future);
+    } catch (error) {
+      debugPrint('Lesson storage did not open: ${error.runtimeType}');
+      if (mounted) {
+        setState(() => _initializationError =
+            tr('Bài đã làm vẫn được giữ trên máy. Bạn hãy thử lại sau.'));
+      }
+      return;
+    }
     if (!mounted) return;
     final controller = LessonSessionController(
       store: store,
@@ -104,6 +120,9 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
   void _onControllerChanged() {
     if (!mounted) return;
     final state = _controller!.state;
+    if (state.phase == LessonFlowPhase.error) {
+      debugPrint('Lesson stopped: ${state.error.runtimeType}');
+    }
     final questionId = state.question?.id;
     if (questionId != null && questionId != _visibleQuestionId) {
       _visibleQuestionId = questionId;
@@ -114,12 +133,27 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
     }
     if (state.phase == LessonFlowPhase.feedback) {
       FocusManager.instance.primaryFocus?.unfocus();
+      _remember(state);
     }
     final sessionKey = _sessionKey;
     if (sessionKey != null) {
       ref.invalidate(dailyLessonSessionProvider(sessionKey));
     }
     setState(() {});
+  }
+
+  /// Once for each attempt, so that the words come back when they are due.
+  void _remember(LessonFlowState state) {
+    final attempt = state.feedbackAttempt!;
+    if (attempt == _remembered) return;
+    _remembered = attempt;
+    final words = {
+      for (final item in state.session!.items) item.id: item.answer,
+    };
+    unawaited(ref.read(wordMemoryRecorderProvider)({
+      for (final verdict in attempt.verdicts)
+        words[verdict.itemId]!: verdict.isMastered,
+    }));
   }
 
   @override
@@ -160,9 +194,12 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
   Future<void> _leave({bool toHome = false}) async {
     if (_leaving) return;
     _leaving = true;
+    // Only a failed save keeps the learner here, and only once: closing the
+    // error it shows must always work.
+    final alreadyFailed = _controller?.state.phase == LessonFlowPhase.error;
     await _pauseWithoutLeaving();
     if (!mounted) return;
-    if (_controller?.state.phase == LessonFlowPhase.error) {
+    if (!alreadyFailed && _controller?.state.phase == LessonFlowPhase.error) {
       _leaving = false;
       return;
     }
@@ -264,7 +301,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                 : _statusBody(
                     icon: Icons.lock_outline,
                     title: tr('Không thể mở bài học'),
-                    message: '$_initializationError',
+                    message: _initializationError!,
                     actionLabel: _exitLabel,
                     onAction: () => context.pop(),
                   ),
@@ -344,8 +381,11 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
         return _statusBody(
           icon: Icons.error_outline,
           title: tr('Chưa mở được bài học'),
-          message: '${state.error ?? tr('Lỗi không xác định')}',
+          message:
+              tr('Phần đã làm vẫn được giữ trên máy. Bạn hãy bấm Thử lại.'),
           actionLabel: tr('Thử lại'),
+          secondaryActionLabel: _exitLabel,
+          onSecondaryAction: _leave,
           onAction: () {
             switch (widget.request) {
               case DailyLessonStartRequest request:
@@ -388,7 +428,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
           initialDraftJson: draftJson ?? session.draftJson,
           enabled: enabled,
           onChanged: _onDraftChanged,
-          onSubmit: _controller!.submitMultiFill,
+          onSubmit: (answers, answersShown) =>
+              _controller!.submitMultiFill(answers, answersShown: answersShown),
           loadHints: (item) => _loadHints(session.userId, item),
         ),
       BuiltPhotoLetterFillQuestion fill => PhotoLetterFillScreen(
@@ -420,7 +461,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
         await Future.wait([for (final item in items) _loadHints(userId, item)]);
     return [
       for (final (index, item) in items.indexed)
-        if (splitReading(hints[index].phonetic).plural case final plural?)
+        if (splitReading(hints[index].phonetic, word: item.answer).plural
+            case final plural?)
           '${item.answer} · ${pluralLabel(plural)}',
     ];
   }
@@ -431,6 +473,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
       for (final item in state.session!.items) item.id: item,
     };
     final correct = attempt.verdicts.where((item) => item.isCorrect).length;
+    final again = attempt.verdicts.any((item) => !item.isMastered);
     if (_pluralsOf != attempt) {
       _pluralsOf = attempt;
       _plurals = _loadPlurals(state.session!.userId,
@@ -452,9 +495,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                     key: const Key('lesson-feedback'),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: correct == attempt.verdicts.length
-                          ? AppColors.mint
-                          : AppColors.yellow,
+                      color: again ? AppColors.yellow : AppColors.mint,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.ink, width: 2),
                       boxShadow: const [
@@ -483,6 +524,24 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen>
                             tr('Đáp án: {0}',
                                 [itemById[verdict.itemId]!.answer]),
                             style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        for (final verdict in attempt.verdicts.where(
+                          (item) => item.isCorrect && item.answerShown,
+                        ))
+                          Text(
+                            tr('{0} · đã xem đáp án',
+                                [itemById[verdict.itemId]!.answer]),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        if (again)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              tr('Những từ này sẽ được hỏi lại ở cuối bài.'),
+                              key: const Key('lesson-feedback-again'),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
                         FutureBuilder<List<String>>(
                           future: _plurals,

@@ -94,8 +94,7 @@ BottomNavBar
         -> VocabCanvasOverlay
            -> image/bbox transform
            -> label size measurement
-           -> forbidden zones
-           -> deterministic placement solver
+           -> deterministic scored placement solver
            -> connector geometry/painter
            -> cards: number + word + IPA + Vietnamese meaning
 ```
@@ -447,9 +446,10 @@ Edge prompt yêu cầu tối đa 12 vật thể:
 - tên tiếng Anh tự nhiên, lowercase, thường là singular;
 - không suy diễn subtype/brand/function/đặc điểm không nhìn thấy;
 - IPA;
-- số nhiều (`plural`) với tiếng Anh, Pháp, Đức, Tây Ban Nha, Ý, Bồ Đào Nha, Nga.
+- số nhiều (`plural`) với tiếng Pháp, Đức, Tây Ban Nha, Ý, Bồ Đào Nha, Nga.
   Server ghép sau phiên âm: `/ʃtuːl/ · Pl. die Stühle`; app tách ở ` · Pl. `
-  (`lib/core/utils/word_reading.dart`);
+  (`lib/core/utils/word_reading.dart`). Tiếng Anh không hỏi và không hiện số
+  nhiều; ảnh cũ đã lưu kèm số nhiều tiếng Anh thì app ẩn đi khi hiển thị;
 - khi ảnh có người hoặc con vật đang làm gì đó: thêm 1–3 cụm từ cố định ở cuối
   danh sách, ví dụ `ride a bicycle`, `Fahrrad fahren` (`phrase: true`). Để đồ vật
   trước vì `gemini-3.5-flash-lite` bỏ sót đồ vật khi cụm từ đứng trước;
@@ -467,14 +467,20 @@ Response schema phía Edge:
       "word": "chair",
       "phonetic": "/tʃeə(r)/",
       "meaning_vi": "cái ghế",
-      "box": { "x": 100, "y": 200, "w": 250, "h": 400 }
+      "box": { "x": 194, "y": 350, "w": 63, "h": 100 },
+      "full_box": { "x": 100, "y": 200, "w": 250, "h": 400 },
+      "point": { "x": 230, "y": 380 }
     }
   ]
 }
 ```
 
-`x`, `y` là góc trên trái; `w`, `h` là extent. Schema bắt buộc đủ năm field
-trên mỗi word.
+`x`, `y` là góc trên trái; `w`, `h` là extent. Đây là dạng app nhận được:
+
+- `full_box`: khung quanh cả vật thể.
+- `box`: phần giữa của `full_box` (một phần tư mỗi chiều), cho các bản app cũ.
+- `point`: một điểm AI chỉ thẳng lên vật, làm đích của mũi tên. Không có khi
+  model không trả hoặc điểm nằm ngoài khung.
 
 ### 6.2 Model chain hiện tại
 
@@ -540,14 +546,21 @@ Khi Gemini trả HTTP success:
    - rank theo diện tích box gốc giảm dần;
    - deduplicate theo `word.trim().toLowerCase()`;
    - lấy tối đa `MAX_WORDS = 12`;
-   - shrink mỗi box quanh tâm với ratio `0.5` cho cả width và height;
+   - giữ khung đầy đủ trong `full_box`, và shrink `box` quanh tâm với ratio
+     `0.25` cho cả width và height;
+   - bỏ `point` nằm ngoài khung;
+   - một từ thiếu `detection_id`, `kind` hoặc `parent_detection_id` nhận giá trị
+     mặc định, không làm hỏng cả lần quét;
    - clamp về 0..1000 và giữ kích thước tối thiểu 1;
    - đánh lại `number = index + 1`.
 5. Log các box quá lớn/quá nhỏ và metadata scan thành công.
 6. Trả JSON đã xử lý về Flutter.
 
-Quan trọng: shrink ratio `0.5` theo hai chiều làm diện tích còn khoảng `25%`
-box Gemini ban đầu. Việc rank diễn ra **trước** shrink.
+Quan trọng: việc rank diễn ra **trước** shrink. App chỉ dùng `box` làm đích dự
+phòng cho mũi tên; game, thẻ từ, flashcard và cách đặt nhãn dùng khung đầy đủ
+(`lib/core/utils/object_area.dart`, `lib/features/library/application/object_area.dart`).
+Thứ tự lấy khung: khung người dùng sửa, `full_box` của lần quét, rồi ước lượng
+từ `box` cho ảnh cũ (phóng 4 lần; 2 lần với ảnh quét trước 27/08/2026).
 
 Hiện Edge schema chỉ có `words`; không yêu cầu `scene_words`.
 
@@ -733,28 +746,25 @@ widget chỉ hiển thị ảnh, không có nhãn, và không crash UI.
 ### 11.4 Placement pipeline
 
 1. Đo card gồm word, IPA, nghĩa Việt, badge và decoration.
-2. Chuyển mỗi detection thành anchor box pixel-space.
-3. Tạo forbidden zone bằng object box inflate 6 px, clamp trong canvas.
-4. Sinh candidate quanh object theo 5 vòng bán kính và 8 góc cơ bản.
-5. Có angular recovery ±15° và ±30°.
-6. Dùng MRV: ưu tiên word có ít candidate hợp lệ nhất; tie-break bằng label
-   area lớn hơn rồi source index.
-7. Candidate lý tưởng phải ở trong canvas, tránh forbidden zones, label đã đặt
-   và connector collision.
-8. Fallback tuần tự:
-   - font/card compact;
-   - cho phép label overlap tối đa 20% trong điều kiện kiểm soát;
-   - ưu tiên vị trí edge connector-safe;
-   - relax connector constraint;
-   - edge last resort, có metadata báo overlap.
-9. Chọn connector route tránh label/object/connector khác khi có thể.
+2. Chuyển khung đầy đủ của mỗi vật và đích mũi tên sang pixel-space.
+3. Chấm điểm nhiều vị trí trong canvas cho mỗi nhãn, cùng với đúng đường mũi tên
+   sẽ được vẽ. Bị trừ điểm khi: đè lên vật (vật của mình, vật khác, giữa vật),
+   đè nhãn khác, che đích của mũi tên khác, mũi tên xuyên qua nhãn hay cắt mũi
+   tên khác, mũi tên quá ngắn, hoặc nhãn ở xa vật.
+4. Chạy hai thứ tự (vật nhỏ trước và ngược lại), mỗi thứ tự tối đa 3 lượt, rồi
+   giữ cách có tổng điểm trừ thấp hơn.
+5. Ảnh quá chật thì dùng nhãn compact.
+6. Painter vẽ lại đúng đường đã chấm (`PlacedLabel.route`).
+
+Số liệu trên cảnh sinh tự động (không phải ảnh thật) nằm trong
+`test/features/vocab_scan/domain/label_layout_quality_test.dart`. Ảnh ngang 16:9
+có 12 vật vẫn hay có nhãn đè lên một vật khác.
 
 `PlacementQuality`:
 
 ```text
 ideal
 fallbackSmallerFont
-fallbackAllowOverlap
 fallbackEdge
 ```
 
@@ -949,7 +959,7 @@ Các path `data/...` trong bảng trên nằm dưới `lib/features/ai_scan/`.
 | `supabase/functions/gemini-vision-scan/index.ts` | Edge handler, prompt/schema, response cleanup |
 | `supabase/functions/gemini-vision-scan/gemini_client.ts` | Model attempts, timeout, retry/failover |
 | `supabase/functions/gemini-vision-scan/gemini_model_health.ts` | Health read/write best effort |
-| `supabase/functions/gemini-vision-scan/bounding_box.ts` | Center-preserving box shrink |
+| `supabase/functions/gemini-vision-scan/bounding_box.ts` | Đọc khung và điểm của model, shrink box quanh tâm |
 | `supabase/migrations/20260815141623_add_gemini_model_health.sql` | Health table/RPC/RLS/grants |
 
 ### 16.4 Overlay geometry
@@ -962,16 +972,24 @@ Các path `data/...` trong bảng trên nằm dưới `lib/features/ai_scan/`.
 | `lib/features/ai_scan/presentation/widgets/note_template_selector.dart` | Adaptive grid gồm hai preset, các mẫu đã lưu và card Tự thiết kế luôn ở cuối; Free được tạo một mẫu, Pro được tạo thêm qua entitlement hook |
 | `lib/features/ai_scan/presentation/widgets/custom_label_style_editor.dart` | Preview trước/sau, năm nhóm đóng mở và luồng đặt tên → lưu → áp dụng mẫu |
 | `lib/features/vocab_scan/domain/image_rect_calculator.dart` | contain-fit và normalized box transform |
-| `lib/features/vocab_scan/domain/forbidden_zone_builder.dart` | Inflated object exclusion zones |
 | `lib/features/vocab_scan/domain/label_size_measurer.dart` | Text/card/badge footprint measurement |
 | `lib/features/vocab_scan/domain/label_unit_geometry.dart` | Card/badge/sticker component geometry |
-| `lib/features/vocab_scan/domain/label_candidate_generator.dart` | Ring/angle candidates |
-| `lib/features/vocab_scan/domain/label_angle_ranker.dart` | Openness + center bias |
-| `lib/features/vocab_scan/domain/label_placement_solver.dart` | MRV + fallback tiers |
+| `lib/features/vocab_scan/domain/label_placement_solver.dart` | Đặt nhãn theo điểm, cùng đường mũi tên |
 | `lib/features/vocab_scan/domain/label_connector_geometry.dart` | Connector route/collision math |
 | `lib/features/vocab_scan/presentation/label_connector_painter.dart` | Nét liền/đứt, ba độ dày, ba đầu mũi tên và halo tuỳ chọn |
 
-### 16.5 Placeholder/dead-end source
+### 16.5 Sửa vị trí vật và đo độ chính xác
+
+- Trong bài đã lưu, nút "Sửa vị trí vật" của mỗi từ mở `/object-box`
+  (`object_box_editor_screen.dart`): kéo khung, kéo góc, hoặc vẽ khung mới. Khung
+  sửa lưu vào `vocab_annotations` (một dòng cho mỗi từ), kết quả quét gốc giữ
+  nguyên, và có nút dùng lại vị trí máy tìm được.
+- `tool/scan_accuracy/measure.py` so kết quả quét với khung do người vẽ (LabelMe).
+  Lần đo 28/12/2026 trên 30 ảnh COCO công khai (96 vật khớp): độ trùng khung ở
+  giữa là 0,91; mũi tên chạm đúng vật 86/88 nhờ `point`, so với 82/88 nếu chỉ vào
+  giữa khung. Chưa đo trên ảnh do người dùng chụp.
+
+### 16.6 Placeholder/dead-end source
 
 | File | Hiện trạng |
 | --- | --- |

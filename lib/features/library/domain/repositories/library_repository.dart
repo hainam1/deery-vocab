@@ -73,6 +73,10 @@ typedef PhotoWord = ({
   String? correctedWord,
   String? correctedPhonetic,
   String? correctedMeaningVi,
+
+  /// Its object is marked in the photo and the owner did not reject it, so a
+  /// lesson can ask for it.
+  bool inLesson,
 });
 
 abstract interface class LibraryRepository {

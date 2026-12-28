@@ -722,6 +722,214 @@ void main() {
     );
   });
 
+  group('saveCorrectedObjectBox', () {
+    final drawn = NormalizedBoundingBox(x: .5, y: .5, width: .3, height: .4);
+    final later = _time.add(const Duration(hours: 1));
+
+    Future<void> correct(
+      PhotoNoteSnapshot source,
+      NormalizedBoundingBox? box, {
+      DateTime? at,
+    }) =>
+        store.saveCorrectedObjectBox(
+          userId: source.photoNote.userId,
+          detectionId: source.detections.single.id,
+          box: box,
+          correctedAt: at ?? later,
+        );
+    Future<PhotoNoteSnapshot> reload(PhotoNoteSnapshot source) async =>
+        (await store.getPhotoNoteSnapshot(
+          userId: source.photoNote.userId,
+          photoNoteId: source.photoNote.id,
+        ))!;
+    Future<List<Map<String, Object?>>> corrections() => database.query(
+          'sync_operations',
+          where: "entity_type = 'vocab_annotation'",
+          orderBy: 'operation_id',
+        );
+    Future<PhotoNoteSnapshot> saved({
+      bool cloudBackup = false,
+      List<VocabAnnotation> Function(PhotoNoteSnapshot)? annotations,
+    }) async {
+      final userId = ids.next();
+      await store.saveLocalAccount(_account(userId, cloudBackup: cloudBackup));
+      final base = _snapshot(ids, userId);
+      final snapshot = PhotoNoteSnapshot(
+        mediaAsset: base.mediaAsset,
+        primaryScanRun: base.primaryScanRun,
+        photoNote: base.photoNote,
+        detections: base.detections,
+        annotations: annotations?.call(base) ?? const [],
+      );
+      await store.saveCapturedPhotoNote(snapshot);
+      return snapshot;
+    }
+
+    test('keeps one row per word and leaves the scan as it was', () async {
+      final source = await saved();
+      final scanned = source.detections.single.boundingBox;
+
+      await correct(source, drawn);
+      final first = (await reload(source)).annotations.single;
+      expect(first.correctedBoundingBox, drawn);
+      expect(first.source, AnnotationSource.userCorrected);
+
+      final moved = NormalizedBoundingBox(x: 0, y: 0, width: .2, height: .2);
+      await correct(source, moved, at: later.add(const Duration(minutes: 1)));
+      final restored = await reload(source);
+      final second = restored.annotations.single;
+      expect(second.id, first.id);
+      expect(second.revision, 2);
+      expect(second.createdAt, first.createdAt);
+      expect(second.correctedBoundingBox, moved);
+      expect(restored.detections.single.boundingBox, scanned);
+      expect(await corrections(), isEmpty, reason: 'backup is off');
+    });
+
+    test('a reset withdraws the box, and a new one can follow', () async {
+      final source = await saved();
+      await correct(source, null);
+      expect((await reload(source)).annotations, isEmpty);
+
+      await correct(source, drawn);
+      await correct(source, null);
+      expect(
+        (await reload(source)).annotations.every((a) => a.deletedAt != null),
+        isTrue,
+      );
+
+      await correct(source, drawn);
+      final last = (await reload(source)).annotations.single;
+      expect(last.deletedAt, isNull);
+      expect(last.correctedBoundingBox, drawn);
+      expect(last.revision, 3);
+    });
+
+    test('other corrections of the word stay', () async {
+      final source = await saved(
+        annotations: (base) => [
+          VocabAnnotation(
+            id: ids.next(),
+            userId: base.photoNote.userId,
+            detectionId: base.detections.single.id,
+            source: AnnotationSource.userCorrected,
+            qualityStatus: AnnotationQualityStatus.corrected,
+            correctedWord: 'Mug',
+            revision: 1,
+            createdAt: _time,
+            updatedAt: _time,
+          ),
+        ],
+      );
+      await correct(source, drawn);
+      expect((await reload(source)).annotations.single.correctedWord, 'Mug');
+      await correct(source, null);
+      final kept = (await reload(source)).annotations.single;
+      expect(kept.correctedWord, 'Mug');
+      expect(kept.correctedBoundingBox, isNull);
+      expect(kept.deletedAt, isNull);
+    });
+
+    test('refuses a word of another account', () async {
+      final source = await saved();
+      final stranger = ids.next();
+      await store.saveLocalAccount(_account(stranger));
+      await expectLater(
+        store.saveCorrectedObjectBox(
+          userId: stranger,
+          detectionId: source.detections.single.id,
+          box: drawn,
+          correctedAt: later,
+        ),
+        throwsStateError,
+      );
+      expect((await reload(source)).annotations, isEmpty);
+    });
+
+    test('is sent after the word it belongs to', () async {
+      final source = await saved(cloudBackup: true);
+      await correct(source, drawn);
+      final operation = (await corrections()).single;
+      expect(operation['operation_type'], 'create');
+      expect(
+          operation['entity_id'], (await reload(source)).annotations.single.id);
+      Future<Iterable<SyncEntityType>> ready() async =>
+          (await store.getReadyOperations(
+            userId: source.photoNote.userId,
+            now: later,
+          ))
+              .map((item) => item.entityType);
+      expect(await ready(), isNot(contains(SyncEntityType.vocabAnnotation)));
+      await database.update(
+        'sync_operations',
+        {'state': 'done'},
+        where: "entity_type = 'vocab_detection'",
+      );
+      expect(await ready(), contains(SyncEntityType.vocabAnnotation));
+    });
+
+    test('of a photo not sent yet goes along with its backfill', () async {
+      final source = await saved();
+      final userId = source.photoNote.userId;
+      await database.update('local_accounts', {'cloud_backup_enabled': 1});
+      await correct(source, drawn);
+      expect(await corrections(), isEmpty);
+      await store.enqueueCloudBackfill(
+        userId: userId,
+        photoNoteIds: [source.photoNote.id],
+      );
+      expect(await corrections(), hasLength(1));
+    });
+
+    test('two devices correcting one word share a row', () async {
+      final userId = ids.next();
+      await store.saveLocalAccount(_account(userId, cloudBackup: true));
+      final base = _asCloudSnapshot(_snapshot(ids, userId));
+      LibraryCloudDelta pull(int from, List<VocabAnnotation> annotations) =>
+          LibraryCloudDelta(
+            userId: userId,
+            previousCursor: from,
+            nextCursor: from + 1,
+            hasMore: false,
+            snapshots: [
+              PhotoNoteSnapshot(
+                mediaAsset: base.mediaAsset,
+                primaryScanRun: base.primaryScanRun,
+                photoNote: base.photoNote,
+                detections: base.detections,
+                annotations: annotations,
+              ),
+            ],
+            deletions: const [],
+          );
+      await store.applyLibraryCloudDelta(pull(0, const []));
+      await correct(base, drawn);
+      final here = (await reload(base)).annotations.single;
+      expect(await corrections(), hasLength(1));
+
+      // The other device drew another box; ours is sent already.
+      await database.update('sync_operations', {'state': 'done'});
+      final there = NormalizedBoundingBox(x: 0, y: 0, width: .1, height: .1);
+      await store.applyLibraryCloudDelta(pull(1, [
+        VocabAnnotation(
+          id: here.id,
+          userId: userId,
+          detectionId: here.detectionId,
+          source: AnnotationSource.userCorrected,
+          qualityStatus: AnnotationQualityStatus.corrected,
+          correctedBoundingBox: there,
+          revision: 1,
+          createdAt: later,
+          updatedAt: later,
+        ),
+      ]));
+      expect(
+        (await reload(base)).annotations.single.correctedBoundingBox,
+        there,
+      );
+    });
+  });
+
   test('explicit backfill skips a note whose local image is missing', () async {
     final userId = ids.next();
     await store.saveLocalAccount(_account(userId));
@@ -1029,6 +1237,28 @@ void main() {
           .reviewCount,
       1,
     );
+
+    // Several words at once, and nothing for the server.
+    final before = await database.query('sync_operations');
+    final seen = store
+        .watchSrsProgress(userId: userId)
+        .firstWhere((all) => all.length == 2);
+    await store.reviseSrsProgress(
+      userId: userId,
+      vocabKeys: ['cup', 'pen', 'cup'],
+      revise: (key, before) => SrsProgress(
+        userId: userId,
+        vocabKey: key,
+        masteryLevel: (before?.masteryLevel ?? 0) + 1,
+        reviewCount: (before?.reviewCount ?? 0) + 1,
+        nextReviewAt: _time,
+        schedulerVersion: 'srs-v2',
+        updatedAt: _time,
+      ),
+    );
+    expect({for (final word in await seen) word.vocabKey: word.reviewCount},
+        {'cup': 2, 'pen': 1});
+    expect(await database.query('sync_operations'), before);
 
     final dependencyId = ids.next();
     final childId = ids.next();

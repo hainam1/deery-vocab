@@ -26,7 +26,8 @@ interface LearningLanguage {
   readonly genders?: Readonly<Record<string, string>>;
   readonly capitalized?: true;
   /**
-   * For languages whose nouns have a plural form: what is shown before it.
+   * For languages whose plural has to be learned with the noun, so not for
+   * English: what is shown before it.
    * Only where it is right for every noun; elsewhere the plural stands alone.
    */
   readonly pluralArticle?: string;
@@ -62,9 +63,8 @@ export const LEARNING_LANGUAGES = {
     name: "English",
     spelling: LOWERCASE,
     reading: IPA,
-    example: { word: "chair", plural: "chairs", phonetic: "/tʃer/" },
+    example: { word: "chair", phonetic: "/tʃer/" },
     phrase: "ride a bicycle",
-    pluralArticle: "",
   },
   zh: {
     name: "Mandarin Chinese",

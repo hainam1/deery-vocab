@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-      'photo presence controls sticker color regardless of lesson status',
+      'a day is green with photos or a lesson; today is open for a photo',
       (tester) async {
     final today = DateTime.utc(2026, 10, 8);
     DailyLessonNode day(DateTime date, int photos, DailyLessonStatus status) =>
@@ -31,7 +31,7 @@ void main() {
       nodes: [
         day(today.subtract(const Duration(days: 1)), 1,
             DailyLessonStatus.expired),
-        day(today, 0, DailyLessonStatus.ready)
+        day(today, 0, DailyLessonStatus.noData)
       ],
       today: today,
       onOpen: (_) {},
@@ -47,6 +47,27 @@ void main() {
     expect(find.byIcon(Icons.lock_rounded), findsNothing);
     expect(withPhoto.borderColor, AppColors.ink);
     expect(withPhoto.radius, 999);
+
+    // Older words make a lesson, and so does one finished on another device.
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: LessonRouteMap(
+      nodes: [
+        day(today.subtract(const Duration(days: 1)), 0,
+            DailyLessonStatus.completed),
+        day(today, 0, DailyLessonStatus.ready)
+      ],
+      today: today,
+      onOpen: (_) {},
+    ))));
+    for (final date in ['2026-10-07', '2026-10-08']) {
+      expect(
+          tester
+              .widget<StickerButton>(find.byKey(Key('home-lesson-node-$date')))
+              .surfaceColor,
+          AppColors.duoGreen);
+    }
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

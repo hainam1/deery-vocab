@@ -23,6 +23,7 @@ import '../../features/friends/presentation/screens/friends_leaderboard_screen.d
 import '../../features/groups/presentation/groups_screen.dart';
 import '../../features/home/presentation/providers/home_provider.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/library/presentation/screens/object_box_editor_screen.dart';
 import '../../features/library/presentation/screens/storage_album_screen.dart';
 import '../../features/my_words/my_words_screen.dart';
 import '../../features/my_words/word_game_screen.dart';
@@ -217,6 +218,7 @@ List<RouteBase> _buildAppRoutes(
           photoNoteId: state.uri.queryParameters['photo'],
           reviewTaskId: state.uri.queryParameters['review'],
           ownLanguage: state.uri.queryParameters['mine'],
+          today: state.uri.queryParameters.containsKey('today'),
         ),
       ),
     ),
@@ -401,6 +403,17 @@ List<RouteBase> _buildAppRoutes(
             child: WordCardScreen(
               photoNoteId: state.uri.queryParameters['photo'],
               word: state.uri.queryParameters['word'],
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/object-box',
+          pageBuilder: (context, state) => popupBoxPage(
+            context,
+            state,
+            child: ObjectBoxEditorScreen(
+              photoNoteId: state.uri.queryParameters['photo'] ?? '',
+              detectionId: state.uri.queryParameters['detection'] ?? '',
             ),
           ),
         ),

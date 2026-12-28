@@ -6,8 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/sticker_button.dart';
 import '../../../mini_games/application/lesson_session_controller.dart';
+import '../../../mini_games/application/lesson_source_builder.dart';
 import '../../../mini_games/domain/lesson_session.dart';
 import '../../../mini_games/presentation/providers/lesson_session_provider.dart';
+import '../../../my_words/word_memory.dart';
 import '../../../mini_games/presentation/providers/lesson_completion_sync_provider.dart';
 import '../../../pet_shop/presentation/providers/shop_provider.dart';
 import '../../../scene_sound/scene_sound_button.dart';
@@ -69,7 +71,7 @@ class HomeDailyTask extends ConsumerWidget {
     final node = overview.todayNode;
     return _DailyTaskCard(
       node: node,
-      session: userId == null
+      session: userId == null || node.completedOnOtherDevice
           ? null
           : ref
               .watch(dailyLessonSessionProvider(
@@ -306,7 +308,7 @@ class _DailyTaskCard extends StatelessWidget {
             children: [
               const SizedBox(height: 10),
               Text(
-                tr('{0}/{1} từ hợp lệ', [node.validWords, node.targetWords]),
+                tr('{0}/{1} từ hợp lệ', [node.lessonWords, node.targetWords]),
                 key: const Key('home-valid-word-count'),
                 style: const TextStyle(
                   color: AppColors.ink,
@@ -314,12 +316,21 @@ class _DailyTaskCard extends StatelessWidget {
                   fontWeight: FontWeight.w900,
                 ),
               ),
+              if (node.reviewWords > 0)
+                Text(
+                  tr('Có {0} từ cũ để ôn lại.', [node.reviewWords]),
+                  key: const Key('home-review-word-count'),
+                  style: const TextStyle(
+                    color: AppColors.mutedInk,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               const SizedBox(height: 6),
               LinearProgressIndicator(
                 key: const Key('home-daily-task-progress'),
                 value: node.targetWords == 0
                     ? 0
-                    : (node.validWords / node.targetWords).clamp(0, 1),
+                    : (node.lessonWords / node.targetWords).clamp(0, 1),
                 minHeight: 9,
                 borderRadius: BorderRadius.circular(99),
                 backgroundColor: AppColors.softWhite,
@@ -343,7 +354,7 @@ class _DailyTaskCard extends StatelessWidget {
                     Text(
                       tr('Bài học: {0}/{1}', [
                         session?.mastery.completedCount ?? node.correctWords,
-                        session?.mastery.totalCount ?? node.validWords
+                        session?.mastery.totalCount ?? node.lessonWords
                       ]),
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
@@ -410,6 +421,20 @@ class _DailyTaskCard extends StatelessWidget {
                   textStyle: const TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),
+              if (node.status == DailyLessonStatus.ready &&
+                  node.reviewWords > 0 &&
+                  session == null) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('home-more-photos-action'),
+                  onPressed: onRetake,
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(tr('Chụp thêm từ mới')),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                ),
+              ],
               if (node.status == DailyLessonStatus.noData &&
                   node.photoCount > 0) ...[
                 const SizedBox(height: 8),
@@ -582,12 +607,17 @@ Future<void> _openNode(
         return;
       }
       final key = (userId: userId, missionDate: node.day);
+      final reviewWords = node.reviewWords == 0
+          ? const <LessonReviewWord>[]
+          : await _reviewWords(ref);
+      if (!context.mounted) return;
       await context.push(
         '/lesson',
         extra: DailyLessonStartRequest(
           userId: userId,
           missionDate: node.day,
           photoNoteIds: node.photoNoteIds,
+          reviewWords: reviewWords,
           targetWords: node.targetWords,
           ruleVersion: 'h3-rules-v1',
           startsAt: mission.startsAt,
@@ -625,7 +655,21 @@ Future<void> _openNode(
         }
       }
     case DailyLessonStatus.completed:
-      if (userId != null) {
+      if (userId != null && node.completedOnOtherDevice) {
+        if (node.photoNoteIds.isEmpty) {
+          _showMessage(context, tr('Bạn đã học bài này trên thiết bị khác.'));
+          return;
+        }
+        await context.push(
+          '/lesson',
+          extra: ReviewLessonStartRequest(
+            userId: userId,
+            photoNoteIds: node.photoNoteIds,
+            maxItems: node.targetWords,
+            now: DateTime.now().toUtc(),
+          ),
+        );
+      } else if (userId != null) {
         final key = (userId: userId, missionDate: node.day);
         await context.push(
           '/lesson',
@@ -647,6 +691,26 @@ Future<void> _openNode(
       } else {
         _showMessage(context, tr('Ngày này chưa có Photo Note để mở lại.'));
       }
+  }
+}
+
+/// The older words for a lesson, those that need practice most first.
+Future<List<LessonReviewWord>> _reviewWords(WidgetRef ref) async {
+  // Keeps it alive until it has answered.
+  final waiting = ref.listenManual(wordsByNeedProvider, (_, __) {});
+  try {
+    final (today: _, :due, :fresh, :resting) =
+        await ref.read(wordsByNeedProvider.future);
+    return [
+      for (final word in [...due, ...fresh, ...resting])
+        if (word.lessonPhotoIds.isNotEmpty)
+          (word: word.word, photoNoteIds: word.lessonPhotoIds),
+    ];
+  } catch (error) {
+    debugPrint('Older words unavailable: ${error.runtimeType}');
+    return const [];
+  } finally {
+    waiting.close();
   }
 }
 
@@ -722,7 +786,7 @@ String _actionLabel(DailyLessonNode node, LessonSession? session) {
       return tr('Bắt đầu bài học');
     case DailyLessonStatus.inProgress:
       return tr(
-          'Tiếp tục bài học {0}/{1}', [node.correctWords, node.validWords]);
+          'Tiếp tục bài học {0}/{1}', [node.correctWords, node.lessonWords]);
     case DailyLessonStatus.pendingSync:
       return tr('Đang chờ đồng bộ');
     case DailyLessonStatus.syncFailed:

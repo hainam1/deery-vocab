@@ -461,8 +461,9 @@ List<scan_model.VocabDetection> _libraryOverlayWords(
         final annotation = snapshot.annotationsByDetectionId[detection.id]
             ?.where((item) => item.deletedAt == null)
             .lastOrNull;
-        final box = annotation?.correctedBoundingBox ?? detection.boundingBox;
-        if (box == null) return null;
+        final area = snapshot.objectArea(detection);
+        if (area == null) return null;
+        final core = objectCore(area.box.rect);
 
         return scan_model.VocabDetection(
           number: index + 1,
@@ -470,10 +471,12 @@ List<scan_model.VocabDetection> _libraryOverlayWords(
           phonetic: annotation?.correctedPhonetic ?? detection.phonetic ?? '',
           meaning: annotation?.correctedMeaningVi ?? detection.meaningVi ?? '',
           partOfSpeech: detection.partOfSpeech ?? '',
-          x: box.x,
-          y: box.y,
-          w: box.width,
-          h: box.height,
+          x: core.left,
+          y: core.top,
+          w: core.width,
+          h: core.height,
+          fullBox: area.box.rect,
+          point: area.point,
         );
       })
       .nonNulls
@@ -1088,7 +1091,7 @@ class _DetectionCard extends StatelessWidget {
                 ),
               ],
             ),
-            for (final line in readingLines(phonetic)) ...[
+            for (final line in readingLines(phonetic, word: word)) ...[
               const SizedBox(height: 2),
               Text(line),
             ],
@@ -1120,6 +1123,20 @@ class _DetectionCard extends StatelessWidget {
                 Uri(path: '/word-card', queryParameters: {
                   'photo': photoNoteId,
                   'word': word,
+                }).toString(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            StickerButton(
+              key: Key('library-object-box-${detection.id}'),
+              label: tr('Sửa vị trí vật'),
+              icon: const Icon(Icons.crop_free_rounded, size: 18),
+              minHeight: 44,
+              fontSize: 13,
+              onPressed: () => context.push(
+                Uri(path: '/object-box', queryParameters: {
+                  'photo': photoNoteId,
+                  'detection': detection.id,
                 }).toString(),
               ),
             ),

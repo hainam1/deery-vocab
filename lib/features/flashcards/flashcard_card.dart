@@ -89,10 +89,11 @@ class FlashcardFace extends StatelessWidget {
   /// The scan's own reading and plural come first; the word bank fills in what
   /// an older photo does not have.
   ({String? reading, String? plural}) get _forms {
-    final scanned = splitReading(card.phonetic);
+    final scanned = splitReading(card.phonetic, word: card.word);
     return (
       reading: scanned.reading ?? info?.reading,
-      plural: scanned.plural ?? info?.plural,
+      plural:
+          showsPlural(card.language) ? scanned.plural ?? info?.plural : null,
     );
   }
 

@@ -10,6 +10,8 @@ import 'package:capy_vocab/features/home/domain/daily_mission.dart';
 import 'package:capy_vocab/features/mini_games/application/lesson_session_controller.dart';
 import 'package:capy_vocab/features/mini_games/presentation/providers/lesson_session_provider.dart';
 import 'package:capy_vocab/shared/widgets/sticker_button.dart';
+import 'package:capy_vocab/features/my_words/my_words.dart';
+import 'package:capy_vocab/features/my_words/word_memory.dart';
 import 'package:flutter/material.dart';
 import 'package:capy_vocab/features/home/data/remote/streak_flame_gateway.dart';
 import 'package:capy_vocab/features/home/presentation/providers/streak_flame_provider.dart';
@@ -655,6 +657,104 @@ void main() {
     router.dispose();
   });
 
+  for (final elsewhere in [false, true]) {
+    testWidgets(
+        elsewhere
+            ? 'a lesson finished on another device opens as free practice'
+            : 'a lesson without new photos takes the older words', (
+      tester,
+    ) async {
+      const userId = '00000000-0000-4000-8000-000000000001';
+      final day = DateTime.utc(2026, 9, 27);
+      final mission = DailyMission(
+        userId: userId,
+        day: day,
+        timeZone: 'Asia/Bangkok',
+        targetWords: 2,
+        createdAt: day,
+        startsAt: day,
+        endsAt: day.add(const Duration(days: 1)),
+        nextDayEndsAt: day.add(const Duration(days: 2)),
+      );
+      final node = DailyLessonNode(
+        day: day,
+        startsAt: mission.startsAt,
+        endsAt: mission.endsAt,
+        status:
+            elsewhere ? DailyLessonStatus.completed : DailyLessonStatus.ready,
+        targetWords: 2,
+        validWords: elsewhere ? 2 : 0,
+        reviewWords: elsewhere ? 0 : 2,
+        completedOnOtherDevice: elsewhere,
+        correctWords: 0,
+        photoCount: elsewhere ? 1 : 0,
+        projectedYuzu: 100,
+        exclusionReasons: const {},
+        photoNoteIds: [if (elsewhere) 'photo-note-1'],
+        hasSystemPending: false,
+      );
+      LessonStartRequest? launch;
+      final router = _router(onLesson: (request) => launch = request);
+      addTearDown(router.dispose);
+      MyWord word(String word, Set<String> photos) => MyWord(
+            word: word,
+            language: 'en',
+            photoNoteIds: const ['p1', 'p2'],
+            lessonPhotoIds: photos,
+          );
+      await tester.pumpWidget(
+        _TestApp(
+          router: router,
+          dashboard: dashboard,
+          unreadNotifications: 0,
+          lessonOverview: DailyLessonOverview(
+            today: day,
+            selection: HomeLessonMapSelection(
+              period: LessonMapPeriod.week,
+              anchorDay: day,
+            ),
+            nodes: [node],
+            todayNode: node,
+            dailyTarget: 2,
+            usesDeviceTimeZoneFallback: false,
+          ),
+          mission: mission,
+          wordsByNeed: (
+            today: [
+              word('cup', const {'p1'})
+            ],
+            due: [
+              word('cup', const {'p1'})
+            ],
+            fresh: [word('no place', const {})],
+            resting: [
+              word('pen', const {'p2'})
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Flashcard · ôn hôm nay 1 từ'), findsOneWidget);
+      await _expandDailyTask(tester);
+      expect(find.byKey(const Key('home-review-word-count')),
+          elsewhere ? findsNothing : findsOneWidget);
+      expect(find.byKey(const Key('home-more-photos-action')),
+          elsewhere ? findsNothing : findsOneWidget);
+      final action = find.byKey(const Key('home-daily-task-action'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      if (elsewhere) {
+        final review = launch! as ReviewLessonStartRequest;
+        expect(review.photoNoteIds, ['photo-note-1']);
+      } else {
+        final daily = launch! as DailyLessonStartRequest;
+        expect(daily.reviewWords.map((word) => word.word), ['cup', 'pen']);
+        expect(daily.reviewWords.last.photoNoteIds, {'p2'});
+      }
+    });
+  }
+
   testWidgets('H5 completed mission opens the one-third rewarded replay',
       (tester) async {
     const userId = '00000000-0000-4000-8000-000000000001';
@@ -1193,6 +1293,7 @@ class _TestApp extends StatelessWidget {
     this.petLoadout = defaultLoadout,
     this.dashboards,
     this.shop,
+    this.wordsByNeed,
   });
 
   final GoRouter router;
@@ -1205,6 +1306,12 @@ class _TestApp extends StatelessWidget {
   final DateTime Function()? clock;
   final Map<String, String> petLoadout;
   final Stream<HomeState>? dashboards;
+  final ({
+    List<MyWord> today,
+    List<MyWord> due,
+    List<MyWord> fresh,
+    List<MyWord> resting,
+  })? wordsByNeed;
 
   /// Replaces [petLoadout] with the real shop controller.
   final ShopGateway? shop;
@@ -1216,6 +1323,8 @@ class _TestApp extends StatelessWidget {
         streakFlameGatewayProvider
             .overrideWithValue(flameGateway ?? _TestFlameGateway()),
         if (clock != null) flameClockProvider.overrideWithValue(clock!),
+        if (wordsByNeed case final words?)
+          wordsByNeedProvider.overrideWith((ref) async => words),
         homeProvider
             .overrideWith((ref) => dashboards ?? Stream.value(dashboard)),
         if (shop case final shop?) ...[

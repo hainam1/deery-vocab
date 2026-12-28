@@ -4,8 +4,38 @@ import test from "node:test";
 import {
   DEFAULT_BOUNDING_BOX_RATIO,
   normalizeBoundingBox,
+  readObjectPoint,
   shrinkBoundingBox,
 } from "./bounding_box.ts";
+
+test("reads the object's own point as [y, x] when it lies in the box", () => {
+  const box = { x: 100, y: 200, w: 300, h: 400 };
+  assert.deepEqual(readObjectPoint({ point: [250, 120] }, box), {
+    x: 120,
+    y: 250,
+  });
+  assert.deepEqual(readObjectPoint({ point: [[600, 399.6]] }, box), {
+    x: 400,
+    y: 600,
+  });
+  for (
+    const point of [
+      undefined,
+      null,
+      [],
+      [250],
+      [250, 120, 1],
+      ["250", 120],
+      [NaN, 120],
+      // Swapped into [x, y], so it falls outside this object.
+      [120, 250],
+      { x: 120, y: 250 },
+    ]
+  ) {
+    assert.equal(readObjectPoint({ point }, box), null);
+  }
+  assert.equal(readObjectPoint(null, box), null);
+});
 
 test("shrinks both dimensions by the default ratio while preserving center", () => {
   assert.equal(DEFAULT_BOUNDING_BOX_RATIO, 0.25);

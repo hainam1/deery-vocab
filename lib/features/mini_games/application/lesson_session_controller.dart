@@ -40,6 +40,7 @@ final class DailyLessonStartRequest extends LessonStartRequest {
     required this.endsAt,
     required this.nextDayEndsAt,
     required this.now,
+    this.reviewWords = const [],
   }) {
     if (userId.trim().isEmpty || ruleVersion.trim().isEmpty) {
       throw ArgumentError('userId and ruleVersion must not be blank');
@@ -75,6 +76,9 @@ final class DailyLessonStartRequest extends LessonStartRequest {
   final String userId;
   final DateTime missionDate;
   final List<String> photoNoteIds;
+
+  /// Older words, the most needed first, for when the photos have too few.
+  final List<LessonReviewWord> reviewWords;
   final int targetWords;
   final String ruleVersion;
   final DateTime startsAt;
@@ -217,6 +221,7 @@ final class LessonSessionController extends ChangeNotifier {
           userId: request.userId,
           photoNoteIds: request.photoNoteIds,
           maxItems: request.targetWords,
+          reviewWords: request.reviewWords,
         );
         if (source.items.length < request.targetWords) {
           _set(LessonFlowState(
@@ -255,14 +260,6 @@ final class LessonSessionController extends ChangeNotifier {
         return;
       }
       session = await _store.adoptGameSequence(session);
-      if (session.status == LessonSessionStatus.blocked) {
-        _set(LessonFlowState(
-          phase: LessonFlowPhase.blocked,
-          session: session,
-          source: source,
-        ));
-        return;
-      }
       if (!await _sourceLoader.isSessionSourceAvailable(session)) {
         if (session.status != LessonSessionStatus.blocked) {
           session = await _store.block(
@@ -278,7 +275,8 @@ final class LessonSessionController extends ChangeNotifier {
         ));
         return;
       }
-      if (session.status == LessonSessionStatus.paused) {
+      // A blocked lesson goes on once its pictures are back.
+      if (session.status != LessonSessionStatus.active) {
         session = await _store.resume(
           userId: session.userId,
           sessionId: session.id,
@@ -397,7 +395,7 @@ final class LessonSessionController extends ChangeNotifier {
         ));
         return;
       }
-      if (replay.status == LessonSessionStatus.paused) {
+      if (replay.status != LessonSessionStatus.active) {
         replay = await _store.resume(
           userId: replay.userId,
           sessionId: replay.id,
@@ -423,7 +421,11 @@ final class LessonSessionController extends ChangeNotifier {
     await _commit(attempt, current);
   }
 
-  Future<void> submitMultiFill(Map<String, String> answers) async {
+  /// [answersShown] are the words that the last hint had written out.
+  Future<void> submitMultiFill(
+    Map<String, String> answers, {
+    Set<String> answersShown = const {},
+  }) async {
     final current = _requireAnswering<BuiltPhotoMultiFillQuestion>();
     if (answers.length != current.itemIds.length ||
         !answers.keys.toSet().containsAll(current.itemIds)) {
@@ -445,7 +447,11 @@ final class LessonSessionController extends ChangeNotifier {
           answer: answers[id]!,
         ),
       );
-      verdicts.addAll(graded.verdicts);
+      verdicts.add(LessonItemVerdict(
+        itemId: id,
+        isCorrect: graded.verdicts.single.isCorrect,
+        answerShown: answersShown.contains(id),
+      ));
       fingerprints.add(graded.payloadFingerprint);
     }
     await _commit(
@@ -667,8 +673,7 @@ final class LessonSessionController extends ChangeNotifier {
       question: submittedQuestion,
     ));
     try {
-      final predicted = applyLessonAttempt(session.mastery, attempt,
-          allOrNothing: session.usesGameSequence);
+      final predicted = applyLessonAttempt(session.mastery, attempt);
       final nextQuestion = predicted.state.isComplete
           ? null
           : _questionBuilder.next(

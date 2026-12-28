@@ -18,6 +18,7 @@ const popupBoxRoutes = [
   '/hunt',
   '/recap',
   '/word-card',
+  '/object-box',
   '/notifications',
   '/settings',
   '/groups',

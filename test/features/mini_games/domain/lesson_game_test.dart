@@ -2,35 +2,45 @@ import 'package:capy_vocab/features/mini_games/domain/lesson_game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('all or nothing masters a photo only when every word is right', () {
-    LessonGradedAttempt attempt(String id, {required bool cup}) =>
+  test('a word passes alone, unless it is wrong or its answer was shown', () {
+    LessonGradedAttempt attempt(String id, List<LessonItemVerdict> verdicts) =>
         LessonGradedAttempt(
           attemptId: id,
           questionId: 'question-$id',
           gameType: LessonGameType.photoLetterFill,
           payloadFingerprint: id,
-          verdicts: [
-            const LessonItemVerdict(itemId: 'apple', isCorrect: true),
-            LessonItemVerdict(itemId: 'cup', isCorrect: cup),
-          ],
+          verdicts: verdicts,
         );
-    var state = LessonMasteryState.initial(['apple', 'cup', 'book']);
-    state = applyLessonAttempt(
-      state,
-      attempt('one', cup: false),
-      allOrNothing: true,
-    ).state;
-    expect(state.completedCount, 0);
-    expect(state.pendingQueue, ['apple', 'cup', 'book']);
+    const shown =
+        LessonItemVerdict(itemId: 'pen', isCorrect: true, answerShown: true);
+    final first = attempt('one', const [
+      LessonItemVerdict(itemId: 'apple', isCorrect: true),
+      LessonItemVerdict(itemId: 'cup', isCorrect: false),
+      shown,
+    ]);
+    var state = LessonMasteryState.initial(['apple', 'cup', 'pen', 'book']);
+    state = applyLessonAttempt(state, first).state;
+    expect(state.masteredItemIds, {'apple'});
+    expect(state.pendingQueue, ['book', 'cup', 'pen']);
+    expect(applyLessonAttempt(state, first).isReplay, isTrue);
+    expect(
+        () => applyLessonAttempt(
+            state,
+            attempt('one', const [
+              LessonItemVerdict(itemId: 'apple', isCorrect: true),
+              LessonItemVerdict(itemId: 'cup', isCorrect: false),
+              LessonItemVerdict(itemId: 'pen', isCorrect: true),
+            ])),
+        throwsA(isA<LessonAttemptConflict>()));
 
     state = applyLessonAttempt(
-      state,
-      attempt('two', cup: true),
-      allOrNothing: true,
-    ).state;
-    expect(state.masteredItemIds, {'apple', 'cup'});
+        state,
+        attempt('two', const [
+          LessonItemVerdict(itemId: 'cup', isCorrect: true),
+          LessonItemVerdict(itemId: 'pen', isCorrect: true),
+        ])).state;
+    expect(state.masteredItemIds, {'apple', 'cup', 'pen'});
     expect(state.pendingQueue, ['book']);
-    expect(state.attempts, hasLength(2));
   });
 
   group('answer normalization', () {

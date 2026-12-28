@@ -209,7 +209,7 @@ class _Builder {
       prompt: toMeaning ? word.word : word.meaning!,
       // Heard, not read, in the listening game.
       note: toMeaning && game == ArenaGame.quiz
-          ? splitReading(word.phonetic).reading
+          ? splitReading(word.phonetic, word: word.word).reading
           : null,
       options: [
         for (final choice in choices) toMeaning ? choice.meaning! : choice.word,

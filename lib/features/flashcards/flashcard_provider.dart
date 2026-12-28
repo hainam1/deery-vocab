@@ -9,9 +9,9 @@ import '../../core/services/supabase_service.dart';
 import '../language_profile/presentation/language_profile_provider.dart';
 import '../library/application/library_spoken_words.dart';
 import '../library/domain/entities/photo_note_snapshot.dart';
-import '../library/domain/repositories/library_repository.dart';
 import '../library/presentation/providers/library_provider.dart';
 import '../my_words/my_words.dart';
+import '../my_words/word_memory.dart';
 import '../solo_arena/domain/arena_models.dart';
 import '../word_card/word_card_screen.dart';
 import 'flashcard.dart';
@@ -128,44 +128,51 @@ final flashcardDeckProvider = FutureProvider.autoDispose
         : photoFlashcards(photo, learning: learning);
   }
 
-  if (source case MyFlashcards(:final language?)) {
-    final words = findMyWords(
-      await collectMyWords(
-        await library.getPhotoWords(userId: userId),
-        learning: learning,
-      ),
-      language: language,
-    )..shuffle(_random);
-    final cards = <Flashcard>[];
-    for (final word in words.take(flashcardsPerRound)) {
-      final photo = await library.getPhotoNoteSnapshot(
-        userId: userId,
-        photoNoteId: word.photoNoteIds.first,
-      );
-      if (photo == null) continue;
-      cards.addAll(photoFlashcards(photo, learning: learning).where(
-          (card) => normalizeMyWord(card.word) == normalizeMyWord(word.word)));
-    }
-    return cards;
+  final all = await collectMyWords(
+    await library.getPhotoWords(userId: userId),
+    learning: learning,
+  );
+  final memory = await _wordMemory(ref, userId);
+  final now = DateTime.now();
+  final List<MyWord> words;
+  if (source is TodayFlashcards) {
+    final language = practiceLanguage(all, learning: learning);
+    words = wordsForToday(findMyWords(all, language: language), memory, now);
+  } else {
+    final language = source is MyFlashcards ? source.language : null;
+    // Another selection each time, but what needs practice comes first.
+    final (:due, :fresh, :resting) = sortByNeed(
+        findMyWords(all, language: language)..shuffle(_random), memory, now);
+    words = [...due, ...fresh, ...resting..shuffle(_random)];
   }
-
-  // Photos in a random order until there are plenty of words to pick from.
-  final notes =
-      await library.watchPhotoNotes(PhotoNoteQuery(userId: userId)).first;
   final cards = <Flashcard>[];
-  for (final note in [...notes]..shuffle(_random)) {
+  for (final word in words) {
+    if (cards.length >= flashcardsPerRound) break;
     final photo = await library.getPhotoNoteSnapshot(
       userId: userId,
-      photoNoteId: note.id,
+      photoNoteId: word.photoNoteIds.first,
     );
     if (photo == null) continue;
-    cards.addAll(photoFlashcards(photo, learning: learning));
-    if (cards.length >= flashcardsPerRound * 4) break;
+    cards.addAll(photoFlashcards(photo, learning: learning).where(
+        (card) => normalizeMyWord(card.word) == normalizeMyWord(word.word)));
   }
-  return (_different(cards)..shuffle(_random))
-      .take(flashcardsPerRound)
-      .toList();
+  return cards..shuffle(_random);
 });
+
+/// Cards can be shown without it.
+Future<WordMemory> _wordMemory(Ref ref, String userId) async {
+  try {
+    final learning = await ref.read(learningRepositoryProvider.future);
+    return {
+      for (final progress
+          in await learning.watchSrsProgress(userId: userId).first)
+        progress.vocabKey: progress,
+    };
+  } catch (error) {
+    debugPrint('Word memory unavailable: ${error.runtimeType}');
+    return const {};
+  }
+}
 
 /// Tells the group that this person did the review. Asking again is harmless.
 final reviewFinishedProvider = FutureProvider.autoDispose.family<bool, String>(

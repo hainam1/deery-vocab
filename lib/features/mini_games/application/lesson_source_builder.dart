@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../../library/application/library_media_loader.dart';
+import '../../library/application/object_area.dart';
 import '../../library/domain/entities/library_enums.dart';
 import '../../library/domain/entities/photo_note_snapshot.dart';
 import '../../library/domain/entities/scan_models.dart';
@@ -33,6 +34,9 @@ final class LessonSourceBuildResult {
   final Map<LessonSourceExclusionReason, int> exclusionCounts;
 }
 
+/// An older word that may fill up a lesson, with the photos that show it.
+typedef LessonReviewWord = ({String word, Iterable<String> photoNoteIds});
+
 final class LessonSourceLoader {
   const LessonSourceLoader({
     required LibraryRepository repository,
@@ -43,7 +47,79 @@ final class LessonSourceLoader {
   final LibraryRepository _repository;
   final LibraryMediaLoader _mediaLoader;
 
+  /// The words of the photos and, when they are fewer than [maxItems], the
+  /// first of [reviewWords] that can be asked.
   Future<LessonSourceBuildResult> load({
+    required String userId,
+    required Iterable<String> photoNoteIds,
+    required int maxItems,
+    Iterable<LessonReviewWord> reviewWords = const [],
+  }) async {
+    final own = await _loadPhotos(
+      userId: userId,
+      photoNoteIds: photoNoteIds,
+      maxItems: maxItems,
+    );
+    final items = [...own.items];
+    final answers = {for (final item in items) item.answerNormalized};
+    final older = <LessonMasteryItem>[];
+    final waiting = [
+      for (final word in reviewWords)
+        if (answers.add(normalizeLessonAnswer(word.word))) word,
+    ];
+    // Only as many photos at a time as are still needed: some have to be
+    // fetched from the cloud first.
+    for (var next = 0;
+        items.length + older.length < maxItems &&
+            next < waiting.length &&
+            next < _maxReviewWords;) {
+      final batch = waiting
+          .skip(next)
+          .take(maxItems - items.length - older.length)
+          .toList();
+      next += batch.length;
+      final found = await Future.wait([
+        for (final word in batch) _findWord(userId, word),
+      ]);
+      older.addAll(found.whereType<LessonMasteryItem>());
+    }
+    if (older.isEmpty) return own;
+    // Words of one photo are asked together.
+    final photos = {for (final item in older) item.photoNoteId};
+    items.addAll([
+      for (final photo in photos)
+        ...older.where((item) => item.photoNoteId == photo),
+    ]);
+    return LessonSourceBuildResult(
+      items: List.unmodifiable(items),
+      sourceRevisionHash: _hashItems(items),
+      exclusionCounts: own.exclusionCounts,
+    );
+  }
+
+  /// Enough to replace pictures that cannot be fetched right now, without
+  /// trying the whole album.
+  static const _maxReviewWords = 60;
+
+  Future<LessonMasteryItem?> _findWord(
+    String userId,
+    LessonReviewWord word,
+  ) async {
+    final answer = normalizeLessonAnswer(word.word);
+    for (final photo in word.photoNoteIds.take(3)) {
+      final source = await _loadPhotos(
+        userId: userId,
+        photoNoteIds: [photo],
+        maxItems: 500,
+      );
+      for (final item in source.items) {
+        if (item.answerNormalized == answer) return item;
+      }
+    }
+    return null;
+  }
+
+  Future<LessonSourceBuildResult> _loadPhotos({
     required String userId,
     required Iterable<String> photoNoteIds,
     required int maxItems,
@@ -51,26 +127,20 @@ final class LessonSourceLoader {
     final uniqueIds = photoNoteIds.toSet().toList()..sort();
     final snapshots = <PhotoNoteSnapshot>[];
     final localPaths = <String>{};
-    for (final photoNoteId in uniqueIds) {
-      final snapshot = await _repository.getPhotoNoteSnapshot(
-        userId: userId,
-        photoNoteId: photoNoteId,
-      );
-      if (snapshot == null) {
-        continue;
-      }
-      snapshots.add(snapshot);
-      try {
-        if (await _mediaLoader.sizeBytes(
-              snapshot.mediaAsset.displayRelativePath,
-            ) >
-            0) {
-          localPaths.add(snapshot.mediaAsset.displayRelativePath);
-        }
-      } on LibraryMediaLoadException {
-        // Missing media is represented in the build result, not as a crash.
-      }
-    }
+    await Future.wait([
+      for (final photoNoteId in uniqueIds)
+        () async {
+          final snapshot = await _repository.getPhotoNoteSnapshot(
+            userId: userId,
+            photoNoteId: photoNoteId,
+          );
+          if (snapshot == null) return;
+          snapshots.add(snapshot);
+          final path = snapshot.mediaAsset.displayRelativePath;
+          // Missing media is represented in the build result, not as a crash.
+          if (await _hasPicture(path)) localPaths.add(path);
+        }(),
+    ]);
     return buildLessonSource(
       userId: userId,
       snapshots: snapshots,
@@ -101,18 +171,26 @@ final class LessonSourceLoader {
           )) {
         return false;
       }
-      try {
-        if (await _mediaLoader.sizeBytes(
-              snapshot.mediaAsset.displayRelativePath,
-            ) <=
-            0) {
-          return false;
-        }
-      } on LibraryMediaLoadException {
+      if (!await _hasPicture(snapshot.mediaAsset.displayRelativePath)) {
         return false;
       }
     }
     return true;
+  }
+
+  /// Whether the picture can be shown. One taken on another device, or removed
+  /// from this one to save space, is fetched here.
+  Future<bool> _hasPicture(String path) async {
+    try {
+      if (await _mediaLoader.sizeBytes(path) > 0) return true;
+    } on LibraryMediaLoadException {
+      // Not on this device yet.
+    }
+    try {
+      return (await _mediaLoader.readBytes(path)).isNotEmpty;
+    } on LibraryMediaLoadException {
+      return false;
+    }
   }
 }
 
@@ -190,7 +268,7 @@ LessonSourceBuildResult buildLessonSource({
       // As scanned: "der Stuhl" is misspelled without its capital letter.
       final answer = (latest?.correctedWord ?? detection.wordRaw).trim();
       final normalizedAnswer = normalizeLessonAnswer(answer);
-      if (normalizedAnswer.isEmpty || normalizedAnswer.runes.length > 80) {
+      if (!isLessonAnswer(normalizedAnswer)) {
         exclude(LessonSourceExclusionReason.invalidAnswer);
         continue;
       }
@@ -216,6 +294,9 @@ LessonSourceBuildResult buildLessonSource({
         sourceBox.width,
         sourceBox.height,
       ];
+      // The frame of a lesson goes around the whole object. The revision above
+      // stays on the stored box, so it does not change for saved lessons.
+      final objectBox = snapshot.objectArea(detection)?.box ?? sourceBox;
       candidates.add(
         LessonMasteryItem(
           id: detection.id,
@@ -226,10 +307,10 @@ LessonSourceBuildResult buildLessonSource({
           imageHeight: snapshot.mediaAsset.height,
           targetId: detection.id,
           boundingBox: LessonNormalizedBoundingBox(
-            x: sourceBox.x,
-            y: sourceBox.y,
-            width: sourceBox.width,
-            height: sourceBox.height,
+            x: objectBox.x,
+            y: objectBox.y,
+            width: objectBox.width,
+            height: objectBox.height,
           ),
           answer: answer,
           sourceRevision: _hashJson(revisionPayload),
@@ -243,9 +324,7 @@ LessonSourceBuildResult buildLessonSource({
   );
   return LessonSourceBuildResult(
     items: selected,
-    sourceRevisionHash: _hashJson([
-      for (final item in selected) [item.id, item.sourceRevision],
-    ]),
+    sourceRevisionHash: _hashItems(selected),
     exclusionCounts: Map.unmodifiable(exclusionCounts),
   );
 }
@@ -299,6 +378,10 @@ VocabAnnotation? _latestActiveAnnotation(
   }
   return latest;
 }
+
+String _hashItems(Iterable<LessonMasteryItem> items) => _hashJson([
+      for (final item in items) [item.id, item.sourceRevision],
+    ]);
 
 String _hashJson(Object? value) =>
     sha256.convert(utf8.encode(jsonEncode(value))).toString();

@@ -1,24 +1,24 @@
 # Flashcards
 
-Route `/flashcards`, `/flashcards?photo=<photoNoteId>` for the words of one photo, or `/flashcards?mine=<language>` for ten words of the [whole album](my_words.md) in one language. Code: `lib/features/flashcards/`.
+Route `/flashcards`, `/flashcards?today` for the own words to practise today, `/flashcards?photo=<photoNoteId>` for the words of one photo, or `/flashcards?mine=<language>` for ten words of the [whole album](my_words.md) in one language. Code: `lib/features/flashcards/`.
 
 Ways in: Home, the wide tile at the top of "Góc vui"; the page of a photo; practice in My words; a review task of a class.
 
 ## What it does
 
-- Without a photo the person chooses: own words (ten random words from the album) or the dictionary (ten random words of the language they learn, by level). Thai and Indonesian have no word bank, so those learners get English there.
+- Without a photo the person chooses: the words to practise today, own words (ten from the album, those that need practice first) or the dictionary (ten random words of the language they learn, by level). Thai and Indonesian have no word bank, so those learners get English there.
 - Front: word, reading, loudspeaker, and the object cut out of its photo. Back: meaning, kind of word, up to two example sentences with the word marked, translation, source.
 - "Chưa nhớ" brings the card back after three other cards. The round ends when every card was remembered; the summary lists the missed words and can repeat only those.
 - Keyboard: space turns, left and right answer (only after turning), up reads the word again.
 - A new card is read aloud by itself. The button at the top switches this off; the choice is kept on the device.
 - Own words work without a network: only the example sentences are missing, with a button to try again. Dictionary cards need the network.
-- Nothing about the round is stored: no coins, no schedule.
+- No coins. Answers about own words go into the [word memory](my_words.md#word-memory), which decides when a word comes back.
 
 The words are read with the same text and language as next to the photo and in the arena, so the same recording is used. Sentences are never sent to the speech service.
 
 ## Plurals
 
-The back shows the plural of a noun. A scan brings its own; for older photos and dictionary cards it comes from `private.arena_terms.plural`, which the arena also shows after an answer. Source: Wiktionary through [kaikki.org](https://kaikki.org), CC BY-SA 4.0. German has `die` and French `les`, because they are right for every noun; the other languages show the bare plural. Nouns that are not counted, or whose entries disagree, have none. An own word with an article of another gender is another word: "das Schild" does not get the plural or the sentences of "der Schild".
+The back shows the plural of a noun, except in English (`showsPlural` in `lib/core/utils/word_reading.dart`); the arena follows the same rule. A scan brings its own; for older photos and dictionary cards it comes from `private.arena_terms.plural`, which the arena also shows after an answer. Source: Wiktionary through [kaikki.org](https://kaikki.org), CC BY-SA 4.0. German has `die` and French `les`, because they are right for every noun; the other languages show the bare plural. Nouns that are not counted, or whose entries disagree, have none. An own word with an article of another gender is another word: "das Schild" does not get the plural or the sentences of "der Schild".
 
 To build them again, write `nouns.json` (`SELECT json_agg(json_build_array(t.concept_id, t.language, t.label, t.spelling, c.level)) FROM private.arena_terms t JOIN private.arena_concepts c ON c.id = t.concept_id WHERE c.pos = 'noun'`), run `tool/word_plurals/keep.py` on the noun file of each language, one after another because the site slows down parallel downloads, then `tool/word_plurals/choose.py`.
 

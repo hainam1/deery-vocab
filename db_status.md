@@ -1,5 +1,17 @@
 # Database & Storage Status
 
+> Dated change log — 2026-12-28 words that come back, and fairer lessons: **ON PRODUCTION (web)**.
+>
+> No migration and no device schema change. The app starts to write `srs_progress` (on the device only, nothing in the sync queue) and to read its own `lesson_completion_receipts`. Lesson attempts may hold `answer_shown`. The unused function `gemini-vision-scan-canary` was deleted from Production.
+
+> Dated change log — 2026-12-28 no plural for English: **ON PRODUCTION; WEB PUBLISHED**.
+>
+> No migration and no device schema change. The function `gemini-vision-scan` (version 50) no longer asks for the plural of English nouns; the app hides the plurals that older English photos already have.
+
+> Dated change log — 2026-12-28 where an object is in its photo: **ON PRODUCTION; WEB PUBLISHED**.
+>
+> No migration and no device schema change. The function `gemini-vision-scan` adds `full_box` and `point` to each word; the old `box` stays, so released apps keep working. The app uses the whole object for games, cards and label placement, and the owner can correct a box, which is kept in `vocab_annotations`. Order: the function, then the web version.
+
 > Dated change log — 2026-12-27 two quests that bring friends in: **ON PRODUCTION (2026-12-28); WEB PUBLISHED**.
 >
 > One new migration, `20261231120000_add_friend_quests.sql`: metrics `friends` and `messages`, the coin limit of one quest raised from 1000 to 5000, and the one-time quests `a_friends3` (5000) and `a_first_message` (1000). No new table. Apply it before publishing the web version.
@@ -2196,6 +2208,44 @@ Check before running: `grep -LiE '^\s*rollback;' supabase/tests/*.sql` lists the
 files that must not touch a shared database.
 
 ## Change log
+
+### 2026-12-28 words that come back, and fairer lessons
+
+Status: on Production since 2026-12-28 as web version `8d7cba59` (build `20261228121723`); the phone apps are not released. The function `gemini-vision-scan-canary` (version 22, no caller in the app) was deleted from Production on 2026-12-28; its source is saved in `CapyVocabApp-backup-20261224/gemini-vision-scan-canary-v22`. The logs reach back about one day and showed no call.
+
+- `srs_progress` gets its first writer. Key: the normalized word, without a language; `scheduler_version` `leitner-v1`; `mastery_level` is the step 0 to 6. `reviseSrsProgress` changes several words in one transaction and, unlike `saveSrsProgress`, queues nothing: the server has no table for it, so each device keeps its own memory. Sharing it between phone and web needs a migration.
+- `lesson_attempts.verdict_json` may hold `answer_shown: true`. It is also in the evidence sent with a finished lesson; the server only counts `is_correct`, and every word is still answered right before a lesson ends. Older attempts read as false.
+- A word of a lesson now passes alone; a wrong one goes to the back of `pending_queue_json`. Unfinished lessons go on under this rule.
+- The lesson of the day may hold words of older photos, so `photo_note_id` in the evidence can be from another day. The server does not compare the days. Coins and streak are the same as for a lesson with new photos.
+- A lesson with status `blocked` goes back to `active` when its pictures are there again. Pictures that are only in the cloud are downloaded before a lesson starts.
+- Home reads `mission_date` and `total_items` of the own rows in `lesson_completion_receipts` (existing SELECT grant and policy) to show lessons finished on another device.
+- Home promises 100 coins for a full lesson. It used to say 130 or 150 with many words, which a lesson of exactly the target never pays. The table on the server is unchanged.
+- Checks: Flutter 1626 passed, 1 skipped (the staging sync test, which needs its own settings); analyzer no errors or warnings. The build opened to the sign-in page in a browser and the live files equal it; the new lessons were not tried with a signed-in account or on a phone.
+- Leaked-password protection stays off: the project is on the Free plan.
+- Rollback: publish `build/web_live_until_20261228_wordmemory`.
+
+### 2026-12-28 no plural for English
+
+Status: the function `gemini-vision-scan` was deployed on Production on 2026-12-28 as version 50, then the web version `83f1783f` (build `20261228112641`); the phone apps are not released. No migration. Calls without a session get 401. A signed-in scan on Production was not tested.
+
+- New English scans have no `Pl.` part in `phonetic`; other languages keep it. Stored rows are not rewritten: the app leaves out the plural when it shows them.
+- Checks: Flutter 1605 passed, 1 skipped; scan function 133 passed (Deno). With the real model, sign-in and database replaced by stand-ins: English 8 photos, 84 words, none with a plural; German 4 photos, 41 words, 39 with one.
+- To go back: version 49 of the function is saved in `CapyVocabApp-backup-20261224/gemini-vision-scan-v49`, the web build before it in `build/web_live_until_20261228_plurals`.
+
+### 2026-12-28 the whole object of a scan, and boxes corrected by the owner
+
+Status: the function `gemini-vision-scan` was deployed on Production on 2026-12-28 as version 49, then the web version `62421280` (build `20261228105240`); the phone apps are not released. No migration, no SQLite version change, no new column. After the deploy the live source equals the tested one and calls without a session or with a forged token get 401. A signed-in scan on Production was not tested.
+
+- `scan_runs.raw_response_json` of new scans also holds `full_box` (the whole object) and, when the model gives one, `point` (a spot on it). `vocab_detections` keeps the small middle box as before; it is never rewritten.
+- The app takes the box from the owner's correction, then from `full_box`, then from an estimate: the middle box grown 4 times, or 2 times for scans before 2026-08-27. The estimate is not stored.
+- First writer of `vocab_annotations` in the app: "Sửa vị trí vật" in a saved photo. A word has one correction row that is updated in place with a higher `revision`. Its id is derived from the detection id, so two devices correcting the same word offline write the same row (the later upload wins) instead of failing on `UNIQUE (detection_id, revision)`.
+- Going back to the detected position sets `deleted_at` when nothing else of the word was corrected; otherwise only the box is cleared.
+- Sync: with backup on, a correction is queued as `vocab_annotation` after the detection it belongs to. A photo that was never queued takes its corrections along in its backfill. Corrections made while backup is off for a photo already in the cloud stay on the device.
+- Photos shared in the chat still carry the middle of each object, computed from the corrected box when there is one.
+- `sourceRevision` of lessons is computed from the stored box as before, so saved lessons stay valid.
+- Checks: Flutter 1601 passed, 1 skipped; scan function 132 passed (Deno); analyzer no errors or warnings. Measured on 2026-12-28 with the real model and 30 public COCO photos, sign-in and database replaced by stand-ins, 30 scans for each version and none failed. Boxes drawn by a person, 96 matched objects each: middle overlap 0.91 before and after; overlap 0.75 or more on 83 objects before and 78 after, one run each, so a small loss is not ruled out. The arrow ends on the object itself for 86 of 88 objects with `point` and 82 of 88 with the middle of the box. COCO is not what people here photograph.
+- Version 48 of the function (equal to the source before this change) is saved in `CapyVocabApp-backup-20261224/gemini-vision-scan-v48`.
+- Rollback: publish `build/web_live_until_20261228_objectboxes`, and for the function run `supabase functions deploy gemini-vision-scan --project-ref vmxonxqxrlkssdzsucrg --use-api --no-verify-jwt` in the folder of version 48. Older apps already read `correctedBoundingBox` and ignore the new fields of the answer.
 
 ### 2026-12-27 pins and class notices in the chat, photos of friends
 

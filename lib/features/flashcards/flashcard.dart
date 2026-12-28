@@ -179,6 +179,11 @@ class MyFlashcards extends FlashcardSource {
   int get hashCode => Object.hash(MyFlashcards, language);
 }
 
+/// The own words to practise today, see `wordsForToday`.
+class TodayFlashcards extends FlashcardSource {
+  const TodayFlashcards();
+}
+
 /// Words of the word bank.
 class DictionaryFlashcards extends FlashcardSource {
   const DictionaryFlashcards(this.language, this.level);

@@ -96,6 +96,18 @@ test("Vilao request uses chat completions, an image data URL and the configured 
   assert.equal(result.model, DEFAULT_VILAO_MODEL);
 });
 
+test("the image data URL names the format the app really sent", () => {
+  for (
+    const [image, mime] of [["/9j/", "image/jpeg"], ["UklGRg", "image/webp"]]
+  ) {
+    const body = buildOpenAiRequestBody("model", "prompt", image);
+    assert.deepEqual(body.messages[0].content[1], {
+      type: "image_url",
+      image_url: { url: `data:${mime};base64,${image}` },
+    });
+  }
+});
+
 test("Vilao 503 goes to the backup model on Vilao and retains the two-attempt limit", async () => {
   const gateway = resolveScanGateway(vilaoEnvironment);
   let calls = 0;

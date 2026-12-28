@@ -11,6 +11,7 @@ import '../../shared/widgets/ink_card.dart';
 import '../../shared/widgets/popup_page.dart';
 import '../../shared/widgets/sticker_button.dart';
 import '../chat/presentation/operational_chat_album_image_picker.dart';
+import '../library/application/object_area.dart';
 import '../library/domain/entities/photo_note_snapshot.dart';
 import '../library/presentation/providers/library_provider.dart';
 import '../pet_shop/presentation/providers/shop_provider.dart';
@@ -32,7 +33,7 @@ List<CardWord> cardWords(PhotoNoteSnapshot snapshot) => [
             word: annotation?.correctedWord ?? detection.wordRaw,
             phonetic: annotation?.correctedPhonetic ?? detection.phonetic,
             meaning: annotation?.correctedMeaningVi ?? detection.meaningVi,
-            box: annotation?.correctedBoundingBox ?? detection.boundingBox,
+            box: snapshot.objectArea(detection)?.box,
           );
         }(),
     ];

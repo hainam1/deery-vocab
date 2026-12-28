@@ -12,13 +12,19 @@ import 'package:capy_vocab/features/my_words/my_words_screen.dart';
 import 'package:capy_vocab/features/my_words/topic_words.dart';
 import 'package:capy_vocab/features/my_words/word_topics.dart';
 import 'package:capy_vocab/features/my_words/word_game.dart';
+import 'package:capy_vocab/features/library/presentation/providers/library_provider.dart';
 import 'package:capy_vocab/features/my_words/word_game_screen.dart';
+import 'package:capy_vocab/features/my_words/word_memory.dart';
 import 'package:capy_vocab/features/solo_arena/domain/arena_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../shared/fake_learning_repository.dart';
+
+const _userId = '00000000-0000-4000-8000-000000000001';
 
 PhotoWord _row(
   String photo,
@@ -27,6 +33,7 @@ PhotoWord _row(
   String? corrected,
   String? correctedMeaning,
   String? phonetic,
+  bool inLesson = true,
 }) =>
     (
       photoNoteId: photo,
@@ -38,6 +45,7 @@ PhotoWord _row(
       correctedWord: corrected,
       correctedPhonetic: null,
       correctedMeaningVi: correctedMeaning,
+      inLesson: inLesson,
     );
 
 MyWord _word(String word, String? meaning, [String language = 'en']) => MyWord(
@@ -335,7 +343,11 @@ void main() {
 
   group('screens', () {
     late _Audio audio;
-    setUp(() => audio = _Audio());
+    late FakeLearningRepository memory;
+    setUp(() {
+      audio = _Audio();
+      memory = FakeLearningRepository();
+    });
 
     Future<GoRouter> open(
       WidgetTester tester,
@@ -376,6 +388,8 @@ void main() {
       await tester.pumpWidget(ProviderScope(
         overrides: [
           myWordsProvider.overrideWith((_) async => words ?? _english),
+          currentLibraryUserIdProvider.overrideWithValue(_userId),
+          learningRepositoryProvider.overrideWith((_) async => memory),
           wordAudioProvider.overrideWithValue(audio),
           currentLanguageProfileUserIdProvider.overrideWithValue(null),
           languageProfileRepositoryProvider.overrideWithValue(_Profiles()),
@@ -539,11 +553,21 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text('Bạn đúng 3 trên 4 câu.'), findsOneWidget);
+      expect(memory.steps, {
+        for (final word in _english.take(4)) word.word: word == missed ? 0 : 1,
+      });
       expect(find.byTooltip('Nghe từ ${missed.word}'), findsOneWidget);
 
       await tap(tester, 'word-game-again');
       expect(find.text('1/4'), findsOneWidget);
       expect(asked(), missed);
+    });
+
+    testWidgets('words to practise today open as flashcards', (tester) async {
+      await open(tester, '/storage/words', words: _english.take(3).toList());
+      expect(find.text('Ôn hôm nay · 3 từ'), findsOneWidget);
+      await tap(tester, 'my-words-today');
+      expect(find.text('CARDS today'), findsOneWidget);
     });
 
     testWidgets('listening reads the word and hides it', (tester) async {

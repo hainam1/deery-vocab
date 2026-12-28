@@ -38,10 +38,12 @@ Map<String, dynamic> _matchJson({
   String? outcome,
   Object? opponent,
   List<Map<String, dynamic>>? review,
+  String language = 'en',
 }) =>
     {
       'id': id,
       'mode': mode,
+      'language': language,
       'status': status,
       'end_reason': endReason,
       'is_host': host,
@@ -136,6 +138,7 @@ class _FakeArena implements ArenaGateway {
                 opponentFinished: true,
                 opponentScore: 90,
                 outcome: score > 90 ? 'win' : 'loss',
+                language: extra['language'] as String? ?? 'en',
                 review: [
                   {
                     'prompt': 'word1',
@@ -1183,6 +1186,28 @@ void main() {
       expect(find.text('der Stuhl · Số nhiều: die Stühle'), findsOneWidget);
     });
 
+    testWidgets('tiếng Anh: không hiện số nhiều khi chơi và khi xem lại',
+        (tester) async {
+      await enter(tester, {
+        'game': 'quiz',
+        'language': 'en',
+        'prompt': 'chair',
+        'plurals': [
+          {'word': 'chair', 'plural': 'chairs'},
+        ],
+      });
+      await tester.ensureVisible(keyed('arena-option-0'));
+      await tester.tap(keyed('arena-option-0'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(keyed('arena-verdict'), findsOneWidget);
+      expect(keyed('arena-plural'), findsNothing);
+      await settle(tester);
+      await settle(tester);
+      await tester.scrollUntilVisible(find.textContaining('word2'), 200);
+      expect(
+          find.textContaining('Số nhiều', skipOffstage: false), findsNothing);
+    });
+
     testWidgets('xếp chữ: chỗ cho số nhiều có sẵn, thanh kỹ năng đứng yên',
         (tester) async {
       // Wide, because the test font is: no line may wrap here.
@@ -1190,8 +1215,9 @@ void main() {
           tester,
           {
             ...scramble,
+            'language': 'es',
             'plurals': [
-              {'word': 'apple', 'plural': 'apples'},
+              {'word': 'la apple', 'plural': 'apples'},
             ],
           },
           size: const Size(700, 1100));

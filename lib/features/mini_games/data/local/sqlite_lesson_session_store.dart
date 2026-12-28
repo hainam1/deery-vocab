@@ -235,11 +235,11 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
       final changed = await transaction.update(
         'lesson_sessions',
         {'status': 'active', 'updated_at': now.toIso8601String()},
-        where: "id = ? AND user_id = ? AND status = 'paused'",
+        where: "id = ? AND user_id = ? AND status IN ('paused', 'blocked')",
         whereArgs: [sessionId, userId],
       );
       if (changed != 1) {
-        throw StateError('Paused lesson session not found.');
+        throw StateError('Paused or blocked lesson session not found.');
       }
       return (await _getSession(
         transaction,
@@ -402,8 +402,7 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
         throw StateError('Lesson session not found.');
       }
 
-      final application = applyLessonAttempt(session.mastery, attempt,
-          allOrNothing: session.usesGameSequence);
+      final application = applyLessonAttempt(session.mastery, attempt);
       if (application.isReplay) {
         return PersistedLessonAttemptResult(
           session: session,
@@ -1007,7 +1006,11 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
         'payload_fingerprint': attempt.payloadFingerprint,
         'verdict_json': jsonEncode([
           for (final verdict in attempt.verdicts)
-            {'item_id': verdict.itemId, 'is_correct': verdict.isCorrect},
+            {
+              'item_id': verdict.itemId,
+              'is_correct': verdict.isCorrect,
+              if (verdict.answerShown) 'answer_shown': true,
+            },
         ]),
         'occurred_at': occurredAt.toIso8601String(),
       };
@@ -1025,6 +1028,7 @@ final class SqliteLessonSessionStore implements LessonCompletionSyncStore {
           LessonItemVerdict(
             itemId: verdict['item_id']! as String,
             isCorrect: verdict['is_correct']! as bool,
+            answerShown: verdict['answer_shown'] == true,
           ),
       ],
     );

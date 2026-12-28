@@ -158,7 +158,8 @@ class _VocabularyCard extends StatelessWidget {
                 ),
             ],
           ),
-          for (final line in readingLines(match.phonetic)) Text(line),
+          for (final line in readingLines(match.phonetic, word: match.word))
+            Text(line),
           if (match.meaningVi != null)
             Text(
               match.meaningVi!,

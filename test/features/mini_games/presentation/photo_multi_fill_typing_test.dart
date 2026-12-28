@@ -56,7 +56,7 @@ void main() {
             items: items,
             mediaLoader: _Media(),
             onChanged: (_) {},
-            onSubmit: (value) => submitted = value,
+            onSubmit: (value, _) => submitted = value,
           ),
         ),
       ),

@@ -1,5 +1,16 @@
 /// English interface text, keyed by the Vietnamese source.
 const enCatalog = <String, String>{
+  'Sửa vị trí vật': 'Fix object position',
+  'Không mở được ảnh này để sửa.': 'This photo cannot be opened for editing.',
+  'Chưa lưu được vị trí. Hãy thử lại.':
+      'The position was not saved. Please try again.',
+  'Đã dùng lại vị trí máy tìm được.': 'Back to the detected position.',
+  'Đã lưu vị trí mới.': 'New position saved.',
+  'Kéo khung cho vừa sát vật. Kéo góc để đổi cỡ, hoặc kéo ngoài khung để vẽ khung mới.':
+      'Drag the frame so it fits the object. Drag a corner to resize it, or drag outside it to draw a new one.',
+  'Lưu vị trí': 'Save position',
+  'Dùng lại vị trí máy tìm được': 'Use the detected position again',
+  'Ảnh có khung quanh {0}': 'Photo with a frame around {0}',
   'Người tạo lớp là giáo viên của lớp: duyệt học viên, giao bài và xem tiến độ.':
       'Whoever creates the class is its teacher: approves students, sets tasks and follows progress.',
   'Xem thêm {0} tin': '{0} more messages',
@@ -1288,7 +1299,6 @@ const enCatalog = <String, String>{
   'Chưa có phiên âm.': 'No phonetics yet.',
   'Số nhiều: {0}': 'Plural: {0}',
   'Từ vựng: {0}': 'Word: {0}',
-  'Về Library': 'Go to library',
   'Về Home': 'Go home',
   'Phiên đăng nhập không khớp chủ sở hữu bài học.':
       'Your session doesn\'t match the owner of this lesson.',
@@ -1312,7 +1322,22 @@ const enCatalog = <String, String>{
   'Bạn có thể tiếp tục từ Home bất cứ lúc nào.':
       'You can continue from Home at any time.',
   'Chưa mở được bài học': 'Couldn\'t open the lesson',
-  'Lỗi không xác định': 'Unknown error',
+  '{0} · đã xem đáp án': '{0} · answer shown',
+  'Những từ này sẽ được hỏi lại ở cuối bài.':
+      'These words come back at the end of the lesson.',
+  'Bài đã làm vẫn được giữ trên máy. Bạn hãy thử lại sau.':
+      'What you did is still on this device. Please try again later.',
+  'Phần đã làm vẫn được giữ trên máy. Bạn hãy bấm Thử lại.':
+      'What you did is still on this device. Please tap Try again.',
+  'Hôm nay bạn đã ôn xong.': 'You are done for today.',
+  'Từ đã nhớ sẽ quay lại sau vài ngày để bạn không quên.':
+      'Words you know come back in a few days, so you do not forget them.',
+  'Ôn hôm nay · {0} từ': 'Practise today · {0} words',
+  'Flashcard · ôn hôm nay {0} từ': 'Flashcards · {0} words today',
+  'Có {0} từ cũ để ôn lại.': 'With {0} older words to practise again.',
+  'Chụp thêm từ mới': 'Take photos for new words',
+  'Bạn đã học bài này trên thiết bị khác.':
+      'You did this lesson on another device.',
   '{0}/{1} từ đúng': '{0}/{1} words correct',
   'Đáp án: {0}': 'Answer: {0}',
   'Tiếp tục': 'Continue',

@@ -146,7 +146,7 @@ class _VerdictLabel extends StatelessWidget {
                 ),
               ),
               // Four pairs are too much to read here: they are in the review.
-              if (turn.game != ArenaGame.pairs)
+              if (turn.game != ArenaGame.pairs && showsPlural(turn.language))
                 for (final noun in verdict.plurals)
                   // One line, whatever the word: the room below is fixed.
                   FittedBox(

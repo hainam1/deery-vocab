@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/services/gemini_vision_service.dart';
 import '../../../../core/services/tts_service.dart';
-import '../../../vocab_scan/domain/forbidden_zone_builder.dart';
 import '../../../vocab_scan/domain/image_rect_calculator.dart';
 import '../../../vocab_scan/domain/label_placement_solver.dart';
 import '../../../vocab_scan/domain/label_size_measurer.dart';
@@ -468,7 +467,7 @@ class VocabOverlayPainter extends CustomPainter {
     if (!showLabels) return;
     final referenceSize = referenceCanvasSize;
     if (referenceSize == null) {
-      _paintOverlay(canvas, canvasSize: size);
+      _paintOverlay(canvas);
       return;
     }
 
@@ -480,17 +479,16 @@ class VocabOverlayPainter extends CustomPainter {
     // Scaling the canvas keeps geometry, text, corners, and strokes in one
     // coordinate system instead of rebuilding or selectively resizing them.
     transform.applyTo(canvas);
-    _paintOverlay(canvas, canvasSize: referenceSize);
+    _paintOverlay(canvas);
     canvas.restore();
   }
 
   /// The arrow alone points at the object; its box stays invisible.
-  void _paintOverlay(Canvas canvas, {required Size canvasSize}) {
+  void _paintOverlay(Canvas canvas) {
     paintAllConnectors(
       canvas,
       placedLabels,
       labelRectResolver: (placed) => geometryFor(placed).cardRect,
-      canvasSize: canvasSize,
       color: visualStyle.connectorColor,
       haloColor: visualStyle.connectorHaloColor,
       strokeWidth: visualStyle.connectorThickness.value,
@@ -595,7 +593,8 @@ class VocabOverlayPainter extends CustomPainter {
       if (showWord && placedLabel.word.word.isNotEmpty)
         (placedLabel.word.word, config.wordStyle),
       if (showPhonetic)
-        for (final line in readingLines(placedLabel.word.phonetic))
+        for (final line in readingLines(placedLabel.word.phonetic,
+            word: placedLabel.word.word))
           (line, config.phoneticStyle),
       if (showMeaning && placedLabel.word.meaningVi.isNotEmpty)
         (placedLabel.word.meaningVi, config.meaningStyle),
@@ -1085,7 +1084,7 @@ bool _shouldShowDeerSticker({
   final lines = [
     if (showWord && word.word.isNotEmpty) (word.word, config.wordStyle),
     if (showPhonetic)
-      for (final line in readingLines(word.phonetic))
+      for (final line in readingLines(word.phonetic, word: word.word))
         (line, config.phoneticStyle),
     if (showMeaning && word.meaningVi.isNotEmpty)
       (word.meaningVi, config.meaningStyle),
@@ -1200,42 +1199,20 @@ class _PlacementCache {
       final referenceCanvasSize = _calculateReferenceCanvasSize(
         sourceImageSize,
       );
-      final referenceImageRect = ImageRectCalculator.calculate(
-        sourceImageSize: sourceImageSize,
-        canvasSize: referenceCanvasSize,
-      );
-      final labelSizes = _labelSizeMeasurer.measureAll(
-        words,
-        fullStyleConfig,
-        showWord: showWord,
-        showPhonetic: showPhonetic,
-        showMeaning: showMeaning,
-      );
-      final anchorBoxes = List<Rect>.unmodifiable(
-        words.map(
-          (word) => ImageRectCalculator.detectionRect(
-            detection: word,
-            imageRect: referenceImageRect,
-          ),
-        ),
-      );
-      final forbiddenZones = ForbiddenZoneBuilder.build(
-        words: words,
-        sourceImageSize: sourceImageSize,
-        canvasSize: referenceCanvasSize,
-      );
+      List<LabelSize> measure(LabelStyleConfig config) =>
+          _labelSizeMeasurer.measureAll(
+            words,
+            config,
+            showWord: showWord,
+            showPhonetic: showPhonetic,
+            showMeaning: showMeaning,
+          );
       solveInvocationCount++;
       _placedLabels = solve(
         words: words,
-        labelSizes: labelSizes,
-        anchorBoxes: anchorBoxes,
-        forbiddenZones: forbiddenZones,
+        labelSizes: measure(fullStyleConfig),
+        compactLabelSizes: measure(compactStyleConfig),
         canvasSize: referenceCanvasSize,
-        measurer: _labelSizeMeasurer,
-        compactStyleConfig: compactStyleConfig,
-        showWord: showWord,
-        showPhonetic: showPhonetic,
-        showMeaning: showMeaning,
       );
     } on Object catch (error, stackTrace) {
       debugPrint('Vocabulary label placement failed: $error\n$stackTrace');
@@ -1320,7 +1297,9 @@ class _WordSnapshot {
         x = word.x,
         y = word.y,
         width = word.w,
-        height = word.h;
+        height = word.h,
+        fullBox = word.fullBox,
+        point = word.point;
 
   final int number;
   final String word;
@@ -1331,6 +1310,8 @@ class _WordSnapshot {
   final double y;
   final double width;
   final double height;
+  final Rect? fullBox;
+  final Offset? point;
 
   bool isEquivalentTo(_WordSnapshot other) {
     return number == other.number &&
@@ -1338,6 +1319,8 @@ class _WordSnapshot {
         phonetic == other.phonetic &&
         meaning == other.meaning &&
         partOfSpeech == other.partOfSpeech &&
+        fullBox == other.fullBox &&
+        point == other.point &&
         _sameDouble(x, other.x) &&
         _sameDouble(y, other.y) &&
         _sameDouble(width, other.width) &&

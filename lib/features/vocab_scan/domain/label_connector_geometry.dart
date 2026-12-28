@@ -198,6 +198,7 @@ ConnectorRoute selectConnectorRoute({
     canvasRect: canvasRect,
   );
   for (final candidate in candidates.skip(1)) {
+    if (bestScore == 0) break;
     final score = _routeCollisionScore(
       candidate,
       obstacleRects: obstacleRects,
@@ -327,54 +328,16 @@ bool segmentsIntersect({
           _pointOnSegment(secondFrom, secondTo, firstTo));
 }
 
-/// Whether a candidate would visually collide with an already placed
-/// label-connector unit.
-///
-/// The check is symmetric: it rejects a candidate connector through the old
-/// label, an old connector through the candidate label, or two crossing
-/// connectors.
-bool connectorConflictsWithPlacedGeometry({
-  required Rect candidateLabelRect,
-  required ConnectorPath candidateConnector,
-  required Rect placedLabelRect,
-  required ConnectorPath placedConnector,
-}) {
-  if (segmentIntersectsRect(
-    from: candidateConnector.from,
-    to: candidateConnector.to,
-    rect: placedLabelRect,
-  )) {
-    return true;
-  }
-  if (segmentIntersectsRect(
-    from: placedConnector.from,
-    to: placedConnector.to,
-    rect: candidateLabelRect,
-  )) {
-    return true;
-  }
-  if (segmentsIntersect(
-    firstFrom: candidateConnector.from,
-    firstTo: candidateConnector.to,
-    secondFrom: placedConnector.from,
-    secondTo: placedConnector.to,
-  )) {
-    return true;
-  }
-  return false;
-}
-
 bool connectorRouteIntersectsRect({
   required ConnectorRoute route,
   required Rect rect,
 }) {
   if (!_rectsOverlapInclusive(route.bounds, rect)) return false;
   for (var index = 0; index < route.sampledPoints.length - 1; index++) {
-    if (segmentIntersectsRect(
-      from: route.sampledPoints[index],
-      to: route.sampledPoints[index + 1],
-      rect: rect,
-    )) {
+    final from = route.sampledPoints[index];
+    final to = route.sampledPoints[index + 1];
+    if (_segmentNearRect(from, to, rect) &&
+        segmentIntersectsRect(from: from, to: to, rect: rect)) {
       return true;
     }
   }
@@ -389,37 +352,27 @@ bool connectorRoutesIntersect(
   for (var firstIndex = 0;
       firstIndex < first.sampledPoints.length - 1;
       firstIndex++) {
+    final firstFrom = first.sampledPoints[firstIndex];
+    final firstTo = first.sampledPoints[firstIndex + 1];
+    if (!_segmentNearRect(firstFrom, firstTo, second.bounds)) continue;
+    final firstBounds = Rect.fromPoints(firstFrom, firstTo);
     for (var secondIndex = 0;
         secondIndex < second.sampledPoints.length - 1;
         secondIndex++) {
-      if (segmentsIntersect(
-        firstFrom: first.sampledPoints[firstIndex],
-        firstTo: first.sampledPoints[firstIndex + 1],
-        secondFrom: second.sampledPoints[secondIndex],
-        secondTo: second.sampledPoints[secondIndex + 1],
-      )) {
+      final secondFrom = second.sampledPoints[secondIndex];
+      final secondTo = second.sampledPoints[secondIndex + 1];
+      if (_segmentNearRect(secondFrom, secondTo, firstBounds) &&
+          segmentsIntersect(
+            firstFrom: firstFrom,
+            firstTo: firstTo,
+            secondFrom: secondFrom,
+            secondTo: secondTo,
+          )) {
         return true;
       }
     }
   }
   return false;
-}
-
-bool connectorRouteConflictsWithPlacedGeometry({
-  required Rect candidateLabelRect,
-  required ConnectorRoute candidateConnector,
-  required Rect placedLabelRect,
-  required ConnectorRoute placedConnector,
-}) {
-  return connectorRouteIntersectsRect(
-        route: candidateConnector,
-        rect: placedLabelRect,
-      ) ||
-      connectorRouteIntersectsRect(
-        route: placedConnector,
-        rect: candidateLabelRect,
-      ) ||
-      connectorRoutesIntersect(candidateConnector, placedConnector);
 }
 
 ConnectorRouteKind _routeKindForLength(double length) {
@@ -510,6 +463,14 @@ bool _rectsOverlapInclusive(Rect first, Rect second) {
       first.right >= second.left &&
       first.top <= second.bottom &&
       first.bottom >= second.top;
+}
+
+/// A cheap test that rules out most pairs before the exact one.
+bool _segmentNearRect(Offset from, Offset to, Rect rect) {
+  return (from.dx <= rect.right || to.dx <= rect.right) &&
+      (from.dx >= rect.left || to.dx >= rect.left) &&
+      (from.dy <= rect.bottom || to.dy <= rect.bottom) &&
+      (from.dy >= rect.top || to.dy >= rect.top);
 }
 
 double _cross(Offset from, Offset to, Offset point) {

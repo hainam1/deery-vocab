@@ -7,15 +7,17 @@ bài ngày, lượt chơi lại và ôn tập Library. Trò "Nối từ" của �
 khác, không đổi.
 
 Bài ngày và lượt chơi lại đi lần lượt từng ảnh, mỗi câu tối đa bốn đồ vật chưa
-thuộc, có số đánh dấu. Điền đúng hết câu mới tính các từ của câu là đã thuộc;
-còn từ sai thì làm lại cả câu. Mỗi đồ vật có ô ký tự riêng, dùng một vùng nhập
+thuộc, có số đánh dấu. Từ 2026-12-28 mỗi từ tính riêng: từ đúng là đã thuộc, từ
+sai xuống cuối hàng và được hỏi lại sau các từ khác. Từ đã mở gợi ý mức 3 (hiện
+cả từ) thì dù gõ đúng cũng được hỏi lại một lần không có gợi ý; cờ
+`answer_shown` nằm trong `verdict_json` của lượt trả lời. Mỗi đồ vật có ô ký tự riêng, dùng một vùng nhập
 liên tục cho mỗi từ để giữ bộ gõ và Backspace hoạt động; chạm ô để sửa ký tự,
 giữ khoảng trắng của từ ghép và chấm theo normalizer Unicode hiện hành.
 
 Mỗi box có bóng đèn 3D nhỏ bên phải dòng đồ vật/số ký tự. Ba lần bấm mở
 lần lượt nghĩa tiếng Việt, phiên âm và từ vựng, giữ các gợi ý trước.
-Mức gợi ý của từng đồ vật lưu cùng bản nháp; không tự điền ô chữ và không thay
-đổi cách chấm/thưởng. Dữ liệu thiếu được báo rõ. Nguồn icon và giấy phép xem
+Mức gợi ý của từng đồ vật lưu cùng bản nháp; không tự điền ô chữ. Mức 1 và 2
+không đổi cách chấm, mức 3 khiến từ được hỏi lại. Dữ liệu thiếu được báo rõ. Nguồn icon và giấy phép xem
 [fluent_light_bulb_asset.md](fluent_light_bulb_asset.md).
 Khung gợi ý tự ẩn sau 5 giây đọc (tính sau khi tải xong dữ liệu). Bấm bóng đèn
 sau mức 3 để xem lại; mỗi đồ vật có thời gian riêng. Mức gợi ý được giữ khi mở

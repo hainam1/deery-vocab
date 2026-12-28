@@ -25,27 +25,28 @@ export class GeminiHierarchyShapeError extends Error {
 
 interface ParsedDetection {
   record: Record<string, unknown>;
-  id: string;
+  /** Null when the model left it out; a fallback ID is given later. */
+  id: string | null;
   kind: DetectionKind;
   parentId: string | null;
 }
 
+/**
+ * Only the learner's words matter to a scan, so a model answer that leaves out
+ * hierarchy details is completed here instead of rejecting every word. The
+ * result always follows version 2, whatever version number the model wrote.
+ */
 export function normalizeVersion2Hierarchy(
   value: unknown,
 ): NormalizedHierarchyResponse {
   if (!isRecord(value)) {
     throw new GeminiHierarchyShapeError("Response must be an object");
   }
-  if (value.schema_version !== HIERARCHY_SCHEMA_VERSION) {
-    throw new GeminiHierarchyShapeError(
-      `schema_version must be ${HIERARCHY_SCHEMA_VERSION}`,
-    );
-  }
   if (!Array.isArray(value.words)) {
     throw new GeminiHierarchyShapeError("words must be an array");
   }
 
-  const parsedWords = value.words.map(parseDetectionShape);
+  const parsedWords = value.words.filter(isRecord).map(parseDetectionShape);
   const idCounts = countIds(parsedWords);
   const ambiguousIds = new Set(
     [...idCounts.entries()]
@@ -57,8 +58,8 @@ export function normalizeVersion2Hierarchy(
 
   const uniqueWords = parsedWords.map((detection, index) => {
     let id = detection.id;
-    if (usedIds.has(id)) {
-      duplicateIdCount++;
+    if (id === null || usedIds.has(id)) {
+      if (id !== null) duplicateIdCount++;
       id = nextFallbackId(index, usedIds);
     }
     usedIds.add(id);
@@ -106,49 +107,23 @@ export function normalizeVersion2Hierarchy(
   };
 }
 
-function parseDetectionShape(
-  value: unknown,
-  index: number,
-): ParsedDetection {
-  if (!isRecord(value)) {
-    throw new GeminiHierarchyShapeError(`words[${index}] must be an object`);
-  }
-
-  const id = value.id;
-  if (typeof id !== "string" || id.trim().length === 0) {
-    throw new GeminiHierarchyShapeError(
-      `words[${index}].id must be a non-empty string`,
-    );
-  }
-
-  const kind = value.kind;
-  if (!isDetectionKind(kind)) {
-    throw new GeminiHierarchyShapeError(
-      `words[${index}].kind must be object, part, or unknown`,
-    );
-  }
-
-  const parentId = value.parent_id;
-  if (
-    parentId !== null &&
-    (typeof parentId !== "string" || parentId.trim().length === 0)
-  ) {
-    throw new GeminiHierarchyShapeError(
-      `words[${index}].parent_id must be null or a non-empty string`,
-    );
-  }
-
+function parseDetectionShape(value: Record<string, unknown>): ParsedDetection {
   return {
     record: value,
-    id: id.trim(),
-    kind,
-    parentId: typeof parentId === "string" ? parentId.trim() : null,
+    id: readId(value.id),
+    kind: isDetectionKind(value.kind) ? value.kind : "unknown",
+    parentId: readId(value.parent_id),
   };
+}
+
+function readId(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
 function countIds(words: ParsedDetection[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const word of words) {
+    if (word.id === null) continue;
     counts.set(word.id, (counts.get(word.id) ?? 0) + 1);
   }
   return counts;

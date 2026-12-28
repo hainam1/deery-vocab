@@ -64,8 +64,9 @@ final class LessonQuestionBuilder {
   const LessonQuestionBuilder();
 
   /// The next question for the words that are still pending, or null when all
-  /// are mastered. A [gameSequence] goes photo by photo, up to four numbered
-  /// objects at once; otherwise words are asked one at a time.
+  /// are mastered. A [gameSequence] asks up to four numbered objects of one
+  /// photo at once, in the order of the queue, so words to repeat come last;
+  /// otherwise words are asked one at a time.
   BuiltLessonQuestion? next({
     required LessonMasteryState mastery,
     required Iterable<LessonMasteryItem> items,
@@ -85,10 +86,9 @@ final class LessonQuestionBuilder {
     }
 
     if (gameSequence) {
-      final pending = mastery.pendingQueue.toSet();
-      final open = items.where((item) => pending.contains(item.id));
-      final group = open
-          .where((item) => item.photoNoteId == open.first.photoNoteId)
+      final queue = mastery.pendingQueue.map((id) => itemById[id]!);
+      final group = queue
+          .takeWhile((item) => item.photoNoteId == queue.first.photoNoteId)
           .take(4)
           .toList(growable: false);
       // A second game for the same photo goes here: ask it before or after the

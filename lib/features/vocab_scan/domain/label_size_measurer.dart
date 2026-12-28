@@ -295,7 +295,7 @@ class LabelSizeMeasurer {
       lineSizes.add(Size(wordRowWidth, wordRowHeight));
     }
     if (showPhonetic) {
-      for (final line in readingLines(word.phonetic)) {
+      for (final line in readingLines(word.phonetic, word: word.word)) {
         lineSizes.add(
           _measureText(
             TextSpan(text: line, style: config.phoneticStyle),

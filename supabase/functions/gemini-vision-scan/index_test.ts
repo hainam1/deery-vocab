@@ -246,6 +246,44 @@ test("scan handler preserves Vilao, auth, ledger replay and token accounting", a
       w: 177,
       h: 174,
     });
+    // The whole object travels beside the reduced box older apps read.
+    assert.deepEqual(partialBody.words[0].full_box, {
+      x: 169,
+      y: 127,
+      w: 707,
+      h: 697,
+    });
+    assert.equal("box_2d" in partialBody.words[0], false);
+    assert.equal("point" in partialBody.words[0], false);
+
+    // Missing hierarchy details cost nothing, and only a point on the object
+    // itself is passed on.
+    queuedGatewayContents.push(JSON.stringify({
+      words: [
+        {
+          word: "lamp",
+          phonetic: "/x/",
+          meaning_vi: "nghĩa",
+          box_2d: [100, 100, 300, 300],
+          point: [120, 280],
+        },
+        { ...detection("d1", "desk", [400, 0, 1000, 1000]), point: [1, 1] },
+      ],
+    }));
+    const loose = await handler(request(crypto.randomUUID()));
+    assert.equal(loose.status, 200);
+    const looseBody = await loose.json();
+    assert.equal(looseBody.schema_version, 2);
+    assert.deepEqual(
+      looseBody.words.map((
+        { word, number, kind, point }: Record<string, unknown>,
+      ) => [word, number, kind, point]),
+      [
+        ["desk", 1, "object", undefined],
+        ["lamp", 2, "unknown", { x: 280, y: 120 }],
+      ],
+    );
+    assert.match(prompts.at(-1)!, /In `point`, return one spot \[y, x\]/);
 
     // Broken JSON from a finished answer is a one-off slip, so it is retried.
     queuedGatewayContents.push('{"schema_version":2,"words":[{"number":1,');

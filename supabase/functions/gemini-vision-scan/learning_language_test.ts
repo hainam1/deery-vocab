@@ -89,7 +89,7 @@ test("the plural follows the reading, with an article only where it is certain",
     ["de", { word: "Stuhl", plural: "die stühle" }, "/x/ · Pl. die Stühle"],
     ["fr", { word: "chaise", plural: "des chaises" }, "/x/ · Pl. des chaises"],
     ["es", { word: "agua", plural: "las aguas" }, "/x/ · Pl. aguas"],
-    ["en", { word: "knife", plural: "knives" }, "/x/ · Pl. knives"],
+    ["en", { word: "knife", plural: "knives" }, "/x/"],
     [
       "ru",
       { word: "стул", gender: "m", plural: "стулья" },
@@ -207,6 +207,12 @@ test("a word that is a plural already gets no second one", () => {
     })!.phonetic,
     "/x/ · Pl. paraguas",
   );
+});
+
+test("English is not asked for a plural, the languages that need it are", () => {
+  const asked = (Object.keys(LEARNING_LANGUAGES) as LearningLanguageCode[])
+    .filter((code) => describeWordFields(code).includes("`plural`"));
+  assert.deepEqual(asked.sort(), ["de", "es", "fr", "it", "pt", "ru"]);
 });
 
 test("prompt and example ask only for the fields a language has", () => {

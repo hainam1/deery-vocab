@@ -28,6 +28,10 @@ extension LessonStageAdPolicy on LessonStage {
 String normalizeLessonAnswer(String value) =>
     unorm.nfc(value.trim()).toLowerCase();
 
+/// Whether a normalized word can be asked in a lesson.
+bool isLessonAnswer(String normalized) =>
+    normalized.isNotEmpty && normalized.runes.length <= 80;
+
 final class LessonNormalizedBoundingBox {
   LessonNormalizedBoundingBox({
     required this.x,
@@ -177,10 +181,19 @@ final class PhotoLetterFillSubmission {
 }
 
 final class LessonItemVerdict {
-  const LessonItemVerdict({required this.itemId, required this.isCorrect});
+  const LessonItemVerdict({
+    required this.itemId,
+    required this.isCorrect,
+    this.answerShown = false,
+  });
 
   final String itemId;
   final bool isCorrect;
+
+  /// The last hint had shown the word itself, so typing it proves nothing yet.
+  final bool answerShown;
+
+  bool get isMastered => isCorrect && !answerShown;
 }
 
 final class LessonGradedAttempt {
@@ -319,14 +332,12 @@ final class LessonAttemptConflict implements Exception {
   String toString() => 'LessonAttemptConflict: $attemptId';
 }
 
-/// With [allOrNothing] an attempt masters its words only when all of them are
-/// right; otherwise they stay in place and are asked again together. Without
-/// it each word counts alone and a wrong one goes to the back of the queue.
+/// Each word counts alone. A wrong one, or one whose answer had been shown,
+/// goes to the back of the queue and is asked again.
 LessonApplyResult applyLessonAttempt(
   LessonMasteryState state,
-  LessonGradedAttempt attempt, {
-  bool allOrNothing = false,
-}) {
+  LessonGradedAttempt attempt,
+) {
   final existing = state.attempts[attempt.attemptId];
   if (existing != null) {
     if (!_sameAttempt(existing, attempt)) {
@@ -345,30 +356,12 @@ LessonApplyResult applyLessonAttempt(
     throw StateError('attempt references an item that is no longer pending');
   }
 
-  if (allOrNothing) {
-    final mastered = attempt.verdicts.every((verdict) => verdict.isCorrect);
-    return LessonApplyResult(
-      state: LessonMasteryState(
-        itemIds: state.itemIds,
-        pendingQueue: state.pendingQueue
-            .where((id) => !mastered || !verdictItemIds.contains(id)),
-        masteredItemIds: {
-          ...state.masteredItemIds,
-          if (mastered) ...verdictItemIds,
-        },
-        attempts: {...state.attempts, attempt.attemptId: attempt},
-      ),
-      attempt: attempt,
-      isReplay: false,
-    );
-  }
-
   final nextQueue = state.pendingQueue
       .where((itemId) => !verdictItemIds.contains(itemId))
       .toList();
   final nextMastered = state.masteredItemIds.toSet();
   for (final verdict in attempt.verdicts) {
-    if (verdict.isCorrect) {
+    if (verdict.isMastered) {
       nextMastered.add(verdict.itemId);
     } else {
       nextQueue.add(verdict.itemId);
@@ -400,7 +393,8 @@ bool _sameAttempt(LessonGradedAttempt left, LessonGradedAttempt right) {
     final leftVerdict = left.verdicts[index];
     final rightVerdict = right.verdicts[index];
     if (leftVerdict.itemId != rightVerdict.itemId ||
-        leftVerdict.isCorrect != rightVerdict.isCorrect) {
+        leftVerdict.isCorrect != rightVerdict.isCorrect ||
+        leftVerdict.answerShown != rightVerdict.answerShown) {
       return false;
     }
   }

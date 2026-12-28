@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/supabase_service.dart';
+import '../../../mini_games/presentation/providers/lesson_receipts_provider.dart';
 import '../../domain/daily_mission.dart';
 import '../providers/daily_mission_provider.dart';
 
@@ -93,6 +94,8 @@ class _DailyMissionRuntimeState extends ConsumerState<DailyMissionRuntime>
     if (state == AppLifecycleState.resumed) {
       final userId = _currentUserId;
       if (userId != null) unawaited(_setUser(userId));
+      // Meanwhile a lesson may have been finished on another device.
+      ref.invalidate(lessonReceiptsProvider);
     }
   }
 
